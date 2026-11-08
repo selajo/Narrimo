@@ -1,3 +1,4 @@
+using Bard.App.Services;
 using Bard.App.ViewModels;
 using Bard.Core.Audiobooks;
 using Bard.Core.Library;
@@ -23,6 +24,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IAudiobookProgressStore>(_ =>
 			new SqliteAudiobookProgressStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
 		builder.Services.AddSingleton<AudiobookProgressTracker>();
+		builder.Services.AddSingleton<SubsonicAccount>();
 
 #if ANDROID
 		builder.Services.AddSingleton<IPlayer, Playback.AndroidPlayer>();
@@ -34,8 +36,14 @@ public static class MauiProgram
 		builder.Services.AddTransient<AudiobooksPage>();
 		builder.Services.AddTransient<LibraryViewModel>();
 		builder.Services.AddTransient<LibraryPage>();
-		builder.Services.AddTransient<MainViewModel>();
-		builder.Services.AddTransient<MainPage>();
+		builder.Services.AddTransient<SubsonicArtistsViewModel>();
+		builder.Services.AddTransient<SubsonicArtistsPage>();
+		builder.Services.AddTransient<SubsonicArtistViewModel>();
+		builder.Services.AddTransient<SubsonicArtistPage>();
+		builder.Services.AddTransient<SubsonicAlbumViewModel>();
+		builder.Services.AddTransient<SubsonicAlbumPage>();
+		builder.Services.AddTransient<ServerSettingsViewModel>();
+		builder.Services.AddTransient<ServerSettingsPage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();

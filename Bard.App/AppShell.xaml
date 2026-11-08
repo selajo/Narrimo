@@ -17,8 +17,8 @@
             Route="AudiobooksPage" />
         <ShellContent
             Title="Subsonic"
-            ContentTemplate="{DataTemplate local:MainPage}"
-            Route="MainPage" />
+            ContentTemplate="{DataTemplate local:SubsonicArtistsPage}"
+            Route="SubsonicArtistsPage" />
     </TabBar>
 
 </Shell>

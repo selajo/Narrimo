@@ -2,9 +2,9 @@ using Bard.App.ViewModels;
 
 namespace Bard.App;
 
-public partial class MainPage : ContentPage
+public partial class SubsonicAlbumPage : ContentPage
 {
-	public MainPage(MainViewModel viewModel)
+	public SubsonicAlbumPage(SubsonicAlbumViewModel viewModel)
 	{
 		InitializeComponent();
 		BindingContext = viewModel;

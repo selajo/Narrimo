@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Bard.Core.Models;
 
 namespace Bard.Core.Subsonic;
 
@@ -13,21 +14,58 @@ public sealed class SubsonicClient
     public const string ApiVersion = "1.16.1";
     public const string ClientName = "bard";
 
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     private readonly HttpClient _http;
     private readonly SubsonicCredentials _credentials;
-    private readonly Func<string> _saltFactory;
+    private readonly string _salt;
+    private readonly string _token;
 
+    /// <param name="saltFactory">Nur für Tests. Das Salt wird einmal pro Client erzeugt, damit
+    /// Cover-URLs gleich bleiben und der Bild-Cache greift.</param>
     public SubsonicClient(HttpClient http, SubsonicCredentials credentials, Func<string>? saltFactory = null)
     {
         _http = http;
         _credentials = credentials;
-        _saltFactory = saltFactory ?? (() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)));
+        _salt = saltFactory?.Invoke() ?? Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8));
+        _token = Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(credentials.Password + _salt)));
     }
 
     public async Task PingAsync(CancellationToken cancellationToken = default)
     {
         using var _ = await GetAsync("ping", cancellationToken: cancellationToken);
     }
+
+    /// <summary>
+    /// Alle Künstler, alphabetisch (so wie der Server sie in seinem Index sortiert).
+    /// </summary>
+    public async Task<IReadOnlyList<SubsonicArtist>> GetArtistsAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await GetAsync<ArtistsResponse>("getArtists", "artists", cancellationToken: cancellationToken);
+        return response?.Index?.SelectMany(i => i.Artist ?? []).ToList() ?? [];
+    }
+
+    public async Task<IReadOnlyList<SubsonicAlbum>> GetArtistAlbumsAsync(string artistId, CancellationToken cancellationToken = default)
+    {
+        var response = await GetAsync<ArtistResponse>("getArtist", "artist", [new("id", artistId)], cancellationToken);
+        return response?.Album ?? [];
+    }
+
+    public async Task<IReadOnlyList<SubsonicSong>> GetAlbumSongsAsync(string albumId, CancellationToken cancellationToken = default)
+    {
+        var response = await GetAsync<AlbumResponse>("getAlbum", "album", [new("id", albumId)], cancellationToken);
+        return response?.Song ?? [];
+    }
+
+    public Track ToTrack(SubsonicSong song) => new(
+        Id: $"subsonic:{song.Id}",
+        Title: song.Title,
+        Artist: song.Artist,
+        Album: song.Album,
+        Duration: song.Duration is { } seconds ? TimeSpan.FromSeconds(seconds) : null,
+        StreamUri: GetStreamUri(song.Id),
+        Source: TrackSource.Subsonic,
+        CoverUri: song.CoverArt is { } coverArt ? GetCoverArtUri(coverArt, 512) : null);
 
     public Uri GetStreamUri(string songId) => BuildUri("stream", [new("id", songId)]);
 
@@ -46,9 +84,6 @@ public sealed class SubsonicClient
 
     public Uri BuildUri(string endpoint, IEnumerable<KeyValuePair<string, string>>? parameters = null)
     {
-        var salt = _saltFactory();
-        var token = Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(_credentials.Password + salt)));
-
         var query = new StringBuilder();
         void Add(string key, string value)
         {
@@ -59,8 +94,8 @@ public sealed class SubsonicClient
         }
 
         Add("u", _credentials.Username);
-        Add("t", token);
-        Add("s", salt);
+        Add("t", _token);
+        Add("s", _salt);
         Add("v", ApiVersion);
         Add("c", ClientName);
         Add("f", "json");
@@ -71,6 +106,21 @@ public sealed class SubsonicClient
 
         var baseUrl = _credentials.ServerUrl.ToString().TrimEnd('/');
         return new Uri($"{baseUrl}/rest/{endpoint}{query}");
+    }
+
+    /// <summary>
+    /// Ruft einen Endpunkt auf und liest das Element <paramref name="property"/> aus der Antwort.
+    /// </summary>
+    private async Task<T?> GetAsync<T>(
+        string endpoint,
+        string property,
+        IEnumerable<KeyValuePair<string, string>>? parameters = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var document = await GetAsync(endpoint, parameters, cancellationToken);
+        return document.RootElement.GetProperty("subsonic-response").TryGetProperty(property, out var element)
+            ? element.Deserialize<T>(JsonOptions)
+            : default;
     }
 
     /// <summary>

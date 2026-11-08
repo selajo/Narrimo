@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Bard.App.ViewModels"
+             x:Class="Bard.App.ServerSettingsPage"
+             x:DataType="vm:ServerSettingsViewModel"
+             Title="Subsonic-Server">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Entry Placeholder="https://music.example.com" Text="{Binding ServerUrl}" Keyboard="Url" />
+            <Entry Placeholder="Benutzer" Text="{Binding Username}" />
+            <Entry Placeholder="Passwort" Text="{Binding Password}" IsPassword="True" />
+            <Button Text="Verbinden" Command="{Binding ConnectCommand}" />
+            <Label Text="{Binding Status}" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

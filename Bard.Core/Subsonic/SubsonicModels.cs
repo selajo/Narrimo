@@ -1,0 +1,52 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Bard.Core.Subsonic;
+
+public sealed record SubsonicArtist(
+    [property: JsonConverter(typeof(StringOrNumberConverter))] string Id,
+    string Name,
+    int AlbumCount,
+    string? CoverArt);
+
+public sealed record SubsonicAlbum(
+    [property: JsonConverter(typeof(StringOrNumberConverter))] string Id,
+    string Name,
+    string? Artist,
+    int? Year,
+    int SongCount,
+    int Duration,
+    string? CoverArt);
+
+public sealed record SubsonicSong(
+    [property: JsonConverter(typeof(StringOrNumberConverter))] string Id,
+    string Title,
+    string? Artist,
+    string? Album,
+    int? Track,
+    int? DiscNumber,
+    int? Duration,
+    string? CoverArt);
+
+/// <summary>
+/// Navidrome liefert IDs als Text, ältere Subsonic-Server teils als Zahl.
+/// </summary>
+internal sealed class StringOrNumberConverter : JsonConverter<string>
+{
+    public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        reader.TokenType == JsonTokenType.Number
+            ? reader.GetInt64().ToString()
+            : reader.GetString() ?? "";
+
+    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value);
+}
+
+// Antwort-Hüllen der einzelnen Endpunkte (nur das, was wir brauchen).
+internal sealed record ArtistsResponse(List<ArtistIndex>? Index);
+
+internal sealed record ArtistIndex(List<SubsonicArtist>? Artist);
+
+internal sealed record ArtistResponse(List<SubsonicAlbum>? Album);
+
+internal sealed record AlbumResponse(List<SubsonicSong>? Song);

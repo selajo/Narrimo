@@ -40,6 +40,49 @@ public class SubsonicClientTests
         Assert.Equal("Wrong username or password", ex.Message);
     }
 
+    [Fact]
+    public async Task GetArtistsAsync_FlattensIndex()
+    {
+        var client = CreateClient("""
+            {"subsonic-response":{"status":"ok","artists":{"index":[
+              {"name":"A","artist":[{"id":"ar-1","name":"Architects","albumCount":3,"coverArt":"ar-ar-1"}]},
+              {"name":"S","artist":[{"id":"ar-2","name":"Spiritbox","albumCount":2}]}
+            ]}}}
+            """);
+
+        var artists = await client.GetArtistsAsync();
+
+        Assert.Equal(["Architects", "Spiritbox"], artists.Select(a => a.Name));
+        Assert.Equal(3, artists[0].AlbumCount);
+        Assert.Null(artists[1].CoverArt);
+    }
+
+    [Fact]
+    public async Task GetAlbumSongsAsync_ReadsSongs_AndAcceptsNumericIds()
+    {
+        var client = CreateClient("""
+            {"subsonic-response":{"status":"ok","album":{"id":"al-1","name":"Tsunami Sea","song":[
+              {"id":17,"title":"Perfect Soul","artist":"Spiritbox","album":"Tsunami Sea","track":1,"duration":215,"coverArt":"al-1"}
+            ]}}}
+            """);
+
+        var song = Assert.Single(await client.GetAlbumSongsAsync("al-1"));
+        var track = client.ToTrack(song);
+
+        Assert.Equal("17", song.Id);
+        Assert.Equal("subsonic:17", track.Id);
+        Assert.Equal(TimeSpan.FromSeconds(215), track.Duration);
+        Assert.Contains("/rest/getCoverArt", track.CoverUri!.AbsoluteUri);
+    }
+
+    [Fact]
+    public void BuildUri_KeepsSameSaltPerClient_SoCoverUrlsCanBeCached()
+    {
+        var client = new SubsonicClient(new HttpClient(), Credentials);
+
+        Assert.Equal(client.GetCoverArtUri("al-1"), client.GetCoverArtUri("al-1"));
+    }
+
     private static SubsonicClient CreateClient(string json) =>
         new(new HttpClient(new StubHandler(json)), Credentials);
 
