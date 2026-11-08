@@ -42,10 +42,18 @@ public partial class PlayerViewModel : ObservableObject
 	public partial string? Artist { get; set; }
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(HasCover), nameof(HasNoCover))]
 	public partial ImageSource? Cover { get; set; }
 
+	public bool HasCover => Cover is not null;
+
+	/// <summary>
+	/// Für den Platzhalter mit Noten-Symbol (XAML kann bool nicht ohne Konverter umkehren).
+	/// </summary>
+	public bool HasNoCover => Cover is null;
+
 	[ObservableProperty]
-	public partial string PlayPauseText { get; set; } = "▶";
+	public partial string PlayPauseText { get; set; } = Icons.Play;
 
 	[ObservableProperty]
 	public partial string PositionText { get; set; } = "0:00";
@@ -145,7 +153,7 @@ public partial class PlayerViewModel : ObservableObject
 		HasTrack = track is not null;
 		Title = track?.Title ?? "";
 		Artist = track?.Artist;
-		PlayPauseText = _player.State is PlaybackState.Playing or PlaybackState.Buffering ? "⏸" : "▶";
+		PlayPauseText = _player.State is PlaybackState.Playing or PlaybackState.Buffering ? Icons.Pause : Icons.Play;
 		UpdateCover();
 		UpdatePosition();
 

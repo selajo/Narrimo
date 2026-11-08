@@ -2,12 +2,16 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
-             x:Class="Bard.App.ServerSettingsPage"
-             x:DataType="vm:ServerSettingsViewModel"
-             Title="Subsonic-Server">
+             x:Class="Bard.App.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="Einstellungen">
 
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Darstellung" FontSize="18" FontAttributes="Bold" />
+            <Picker Title="Design" ItemsSource="{Binding ThemeNames}" SelectedIndex="{Binding ThemeIndex}" />
+
+            <Label Text="Subsonic-Server" FontSize="18" FontAttributes="Bold" Margin="0,24,0,0" />
             <Entry Placeholder="https://music.example.com" Text="{Binding ServerUrl}" Keyboard="Url" />
             <Entry Placeholder="Benutzer" Text="{Binding Username}" />
             <Entry Placeholder="Passwort" Text="{Binding Password}" IsPassword="True" />

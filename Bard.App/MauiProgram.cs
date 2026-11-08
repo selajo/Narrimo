@@ -19,6 +19,7 @@ public static class MauiProgram
 			{
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
 				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+				fonts.AddFont("MaterialIcons-Regular.ttf", Icons.FontFamily);
 			});
 
 		builder.Services.AddSingleton<HttpClient>();
@@ -50,8 +51,8 @@ public static class MauiProgram
 		builder.Services.AddTransient<SubsonicArtistPage>();
 		builder.Services.AddTransient<SubsonicAlbumViewModel>();
 		builder.Services.AddTransient<SubsonicAlbumPage>();
-		builder.Services.AddTransient<ServerSettingsViewModel>();
-		builder.Services.AddTransient<ServerSettingsPage>();
+		builder.Services.AddTransient<SettingsViewModel>();
+		builder.Services.AddTransient<SettingsPage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();

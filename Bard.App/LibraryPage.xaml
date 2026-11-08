@@ -8,6 +8,10 @@
              x:DataType="vm:LibraryViewModel"
              Title="Bibliothek">
 
+    <ContentPage.ToolbarItems>
+        <controls:SettingsToolbarItem />
+    </ContentPage.ToolbarItems>
+
     <Grid RowDefinitions="Auto,*,Auto">
         <Label Text="{Binding Status}" Padding="16,8" />
 

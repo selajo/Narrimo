@@ -1,4 +1,4 @@
-﻿using Bard.App.Services;
+using Bard.App.Services;
 
 namespace Bard.App;
 
@@ -8,6 +8,7 @@ public partial class App : Application
 	public App(IDownloadNotifications downloadNotifications)
 	{
 		InitializeComponent();
+		ThemeService.Apply();
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)

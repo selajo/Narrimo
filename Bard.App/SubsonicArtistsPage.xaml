@@ -9,7 +9,7 @@
              Title="Subsonic">
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Server" Command="{Binding OpenSettingsCommand}" />
+        <controls:SettingsToolbarItem />
     </ContentPage.ToolbarItems>
 
     <Grid RowDefinitions="Auto,Auto,*,Auto">

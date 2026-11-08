@@ -5,17 +5,32 @@
 
     <!-- Note: For Android please see also Platforms\Android\Resources\values\colors.xml -->
 
-    <Color x:Key="Primary">#512BD4</Color>
-    <Color x:Key="PrimaryDark">#ac99ea</Color>
-    <Color x:Key="PrimaryDarkText">#242424</Color>
-    <Color x:Key="Secondary">#DFD8F7</Color>
-    <Color x:Key="SecondaryDarkText">#9880e5</Color>
-    <Color x:Key="Tertiary">#2B0B98</Color>
+    <!-- Farben angelehnt an PokeTracker (Stahlblau + Gold), Gold passend zur Leier im App-Icon. -->
+    <Color x:Key="Primary">#375971</Color>
+    <Color x:Key="PrimaryDark">#466D88</Color>
+    <Color x:Key="PrimaryDarkText">#FFFFFF</Color>
+    <Color x:Key="Secondary">#DBE6EF</Color>
+    <Color x:Key="SecondaryDarkText">#B8BCC2</Color>
+    <Color x:Key="Tertiary">#29465B</Color>
+
+    <!-- Kopfleiste / Statusleiste -->
+    <Color x:Key="Bar">#29465B</Color>
+    <Color x:Key="BarDark">#1E2228</Color>
+
+    <!-- Akzent für Player: Schieberegler, Fortschritt, Player-Knöpfe -->
+    <Color x:Key="Accent">#A67C00</Color>
+    <Color x:Key="AccentDark">#E8B04B</Color>
+
+    <!-- Hintergrund und erhöhte Flächen (z. B. Mini-Player) -->
+    <Color x:Key="Background">#FFFFFF</Color>
+    <Color x:Key="BackgroundDark">#1E2228</Color>
+    <Color x:Key="Surface">#DBE6EF</Color>
+    <Color x:Key="SurfaceDark">#2A2F36</Color>
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>
     <Color x:Key="Magenta">#D600AA</Color>
-    <Color x:Key="MidnightBlue">#190649</Color>
+    <Color x:Key="MidnightBlue">#29465B</Color>
     <Color x:Key="OffBlack">#1f1f1f</Color>
 
     <Color x:Key="Gray100">#E1E1E1</Color>

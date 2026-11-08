@@ -7,6 +7,10 @@
              x:DataType="vm:AudiobooksViewModel"
              Title="Hörbücher">
 
+    <ContentPage.ToolbarItems>
+        <controls:SettingsToolbarItem />
+    </ContentPage.ToolbarItems>
+
     <Grid RowDefinitions="Auto,*,Auto">
         <Label Text="{Binding Status}" Padding="16,8" />
 
@@ -22,7 +26,7 @@
                             </VerticalStackLayout.GestureRecognizers>
                             <Label Text="{Binding Book.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
                             <Label Text="{Binding Subtitle}" FontSize="13" TextColor="{StaticResource Gray500}" LineBreakMode="TailTruncation" />
-                            <Label Text="{Binding Progress}" FontSize="13" TextColor="{StaticResource Primary}" />
+                            <Label Text="{Binding Progress}" FontSize="13" Style="{StaticResource AccentLabel}" />
                         </VerticalStackLayout>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>

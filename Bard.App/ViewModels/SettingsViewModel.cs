@@ -5,14 +5,33 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Bard.App.ViewModels;
 
-public partial class ServerSettingsViewModel : ObservableObject
+public partial class SettingsViewModel : ObservableObject
 {
+	private static readonly AppTheme[] ThemeOptions = [AppTheme.Unspecified, AppTheme.Light, AppTheme.Dark];
+
 	private readonly SubsonicAccount _account;
 
-	public ServerSettingsViewModel(SubsonicAccount account)
+	public SettingsViewModel(SubsonicAccount account)
 	{
 		_account = account;
+		ThemeIndex = Math.Max(0, Array.IndexOf(ThemeOptions, ThemeService.Current));
 		_ = LoadAsync();
+	}
+
+	/// <summary>
+	/// Reihenfolge passend zu <see cref="ThemeOptions"/>.
+	/// </summary>
+	public IReadOnlyList<string> ThemeNames { get; } = ["System", "Hell", "Dunkel"];
+
+	[ObservableProperty]
+	public partial int ThemeIndex { get; set; }
+
+	partial void OnThemeIndexChanged(int value)
+	{
+		if (value >= 0 && value < ThemeOptions.Length)
+		{
+			ThemeService.Set(ThemeOptions[value]);
+		}
 	}
 
 	[ObservableProperty]

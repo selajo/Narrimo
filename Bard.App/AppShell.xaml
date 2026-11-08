@@ -9,14 +9,17 @@
     <TabBar>
         <ShellContent
             Title="Bibliothek"
+            Icon="{FontImageSource FontFamily=MaterialIcons, Glyph={x:Static local:Icons.LibraryMusic}}"
             ContentTemplate="{DataTemplate local:LibraryPage}"
             Route="LibraryPage" />
         <ShellContent
             Title="Hörbücher"
+            Icon="{FontImageSource FontFamily=MaterialIcons, Glyph={x:Static local:Icons.MenuBook}}"
             ContentTemplate="{DataTemplate local:AudiobooksPage}"
             Route="AudiobooksPage" />
         <ShellContent
             Title="Subsonic"
+            Icon="{FontImageSource FontFamily=MaterialIcons, Glyph={x:Static local:Icons.Cloud}}"
             ContentTemplate="{DataTemplate local:SubsonicArtistsPage}"
             Route="SubsonicArtistsPage" />
     </TabBar>
