@@ -82,6 +82,12 @@ public class AudiobookProgressTrackerTests
 
         public TimeSpan Position { get; set; }
 
+        public TimeSpan? Duration => null;
+
+        public bool HasNext => false;
+
+        public byte[]? Artwork => null;
+
         public int StartIndex { get; private set; }
 
         public TimeSpan? StartAt { get; private set; }
@@ -111,6 +117,12 @@ public class AudiobookProgressTrackerTests
         public Task ResumeAsync() => Task.CompletedTask;
 
         public Task SeekAsync(TimeSpan position) => Task.CompletedTask;
+
+        public Task SeekAsync(int trackIndex, TimeSpan position) => Task.CompletedTask;
+
+        public Task NextAsync() => Task.CompletedTask;
+
+        public Task PreviousAsync() => Task.CompletedTask;
 
         public Task StopAsync() => Task.CompletedTask;
 

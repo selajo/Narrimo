@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:subsonic="clr-namespace:Bard.Core.Subsonic;assembly=Bard.Core"
+             xmlns:controls="clr-namespace:Bard.App.Controls"
              x:Class="Bard.App.SubsonicArtistsPage"
              x:DataType="vm:SubsonicArtistsViewModel"
              Title="Subsonic">
@@ -11,7 +12,7 @@
         <ToolbarItem Text="Server" Command="{Binding OpenSettingsCommand}" />
     </ContentPage.ToolbarItems>
 
-    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
         <Label Text="{Binding Status}" Padding="16,8" />
         <Button Grid.Row="1" Text="Server einrichten" Command="{Binding OpenSettingsCommand}"
                 IsVisible="{Binding NeedsServer}" Margin="16,0" HorizontalOptions="Start" />
@@ -33,6 +34,8 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
+
+        <controls:MiniPlayer Grid.Row="3" />
     </Grid>
 
 </ContentPage>

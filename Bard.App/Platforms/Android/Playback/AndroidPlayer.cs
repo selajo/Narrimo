@@ -30,6 +30,14 @@ public sealed class AndroidPlayer : IPlayer
 
     public TimeSpan Position => _controller is { } c ? TimeSpan.FromMilliseconds(c.CurrentPosition) : TimeSpan.Zero;
 
+    // Media3 meldet eine unbekannte Länge als C.TIME_UNSET (negativ).
+    public TimeSpan? Duration => _controller is { Duration: > 0 } c ? TimeSpan.FromMilliseconds(c.Duration) : null;
+
+    public bool HasNext => _controller?.HasNextMediaItem ?? false;
+
+    // Kopiert die Bytes aus Java – nur beim Titelwechsel abfragen, nicht ständig.
+    public byte[]? Artwork => _controller?.MediaMetadata?.ArtworkData?.ToArray();
+
     public event EventHandler? StateChanged;
 
     public event EventHandler? TrackChanged;
@@ -67,6 +75,13 @@ public sealed class AndroidPlayer : IPlayer
     public async Task ResumeAsync() => (await GetControllerAsync()).Play();
 
     public async Task SeekAsync(TimeSpan position) => (await GetControllerAsync()).SeekTo((long)position.TotalMilliseconds);
+
+    public async Task SeekAsync(int trackIndex, TimeSpan position) =>
+        (await GetControllerAsync()).SeekTo(trackIndex, (long)position.TotalMilliseconds);
+
+    public async Task NextAsync() => (await GetControllerAsync()).SeekToNext();
+
+    public async Task PreviousAsync() => (await GetControllerAsync()).SeekToPrevious();
 
     public async Task StopAsync() => (await GetControllerAsync()).Stop();
 
@@ -114,5 +129,7 @@ public sealed class AndroidPlayer : IPlayer
         void IPlayerListener.OnPlaybackStateChanged(int playbackState) => owner.UpdateState();
 
         void IPlayerListener.OnMediaItemTransition(MediaItem? mediaItem, int reason) => owner.TrackChanged?.Invoke(owner, EventArgs.Empty);
+
+        void IPlayerListener.OnMediaMetadataChanged(MediaMetadata? mediaMetadata) => owner.TrackChanged?.Invoke(owner, EventArgs.Empty);
     }
 }

@@ -1,0 +1,213 @@
+using Bard.Core.Audiobooks;
+using Bard.Core.Playback;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Bard.App.ViewModels;
+
+/// <summary>
+/// Gemeinsamer Zustand für Mini-Player und Player-Seite. Singleton, damit alle Seiten dasselbe zeigen.
+/// </summary>
+public partial class PlayerViewModel : ObservableObject
+{
+	private readonly IPlayer _player;
+	private readonly AudiobookProgressTracker _tracker;
+	private readonly IDispatcherTimer _timer;
+	private string? _coverKey;
+	private bool _isSeeking;
+	private bool _isSeekingBook;
+
+	public PlayerViewModel(IPlayer player, AudiobookProgressTracker tracker)
+	{
+		_player = player;
+		_tracker = tracker;
+		_player.StateChanged += (_, _) => MainThread.BeginInvokeOnMainThread(Refresh);
+		_player.TrackChanged += (_, _) => MainThread.BeginInvokeOnMainThread(Refresh);
+
+		// Die Position meldet der Player nicht von selbst, deshalb zweimal pro Sekunde nachfragen.
+		_timer = Application.Current!.Dispatcher.CreateTimer();
+		_timer.Interval = TimeSpan.FromMilliseconds(500);
+		_timer.Tick += (_, _) => UpdatePosition();
+
+		Refresh();
+	}
+
+	[ObservableProperty]
+	public partial bool HasTrack { get; set; }
+
+	[ObservableProperty]
+	public partial string Title { get; set; } = "";
+
+	[ObservableProperty]
+	public partial string? Artist { get; set; }
+
+	[ObservableProperty]
+	public partial ImageSource? Cover { get; set; }
+
+	[ObservableProperty]
+	public partial string PlayPauseText { get; set; } = "▶";
+
+	[ObservableProperty]
+	public partial string PositionText { get; set; } = "0:00";
+
+	[ObservableProperty]
+	public partial string DurationText { get; set; } = "0:00";
+
+	/// <summary>
+	/// 0 bis 1. Wird beim Ziehen des Schiebereglers von der Seite gesetzt.
+	/// </summary>
+	[ObservableProperty]
+	public partial double Progress { get; set; }
+
+	/// <summary>
+	/// True, solange ein Hörbuch läuft – dann zeigt die Player-Seite zusätzlich den Fortschritt im ganzen Buch.
+	/// </summary>
+	[ObservableProperty]
+	public partial bool IsAudiobook { get; set; }
+
+	/// <summary>
+	/// 0 bis 1 über das ganze Buch. Wird beim Ziehen des Buch-Schiebereglers von der Seite gesetzt.
+	/// </summary>
+	[ObservableProperty]
+	public partial double BookProgress { get; set; }
+
+	[ObservableProperty]
+	public partial string BookProgressText { get; set; } = "";
+
+	[RelayCommand]
+	private Task TogglePlayPauseAsync() => _player.State switch
+	{
+		PlaybackState.Playing or PlaybackState.Buffering => _player.PauseAsync(),
+		PlaybackState.Ended => RestartAsync(),
+		_ => _player.ResumeAsync(),
+	};
+
+	[RelayCommand]
+	private Task NextAsync() => _player.NextAsync();
+
+	[RelayCommand]
+	private Task PreviousAsync() => _player.PreviousAsync();
+
+	[RelayCommand]
+	private void StartSeek() => _isSeeking = true;
+
+	[RelayCommand]
+	private async Task CompleteSeekAsync()
+	{
+		if (_player.Duration is { } duration)
+		{
+			await _player.SeekAsync(duration * Progress);
+		}
+
+		_isSeeking = false;
+	}
+
+	[RelayCommand]
+	private void StartBookSeek() => _isSeekingBook = true;
+
+	[RelayCommand]
+	private async Task CompleteBookSeekAsync()
+	{
+		if (_tracker.CurrentBook is { } book)
+		{
+			var (index, position) = book.PositionAt(BookProgress);
+			await _player.SeekAsync(index, position);
+		}
+
+		_isSeekingBook = false;
+	}
+
+	// Während des Ziehens schon anzeigen, wo man landen wird.
+	partial void OnBookProgressChanged(double value)
+	{
+		if (_isSeekingBook && _tracker.CurrentBook is { } book)
+		{
+			var (index, position) = book.PositionAt(value);
+			BookProgressText = book.DescribeProgress(index, position);
+		}
+	}
+
+	[RelayCommand]
+	private Task OpenPlayerAsync() => Shell.Current.GoToAsync(nameof(PlayerPage));
+
+	[RelayCommand]
+	private Task ClosePlayerAsync() => Shell.Current.GoToAsync("..");
+
+	private async Task RestartAsync()
+	{
+		await _player.SeekAsync(TimeSpan.Zero);
+		await _player.ResumeAsync();
+	}
+
+	private void Refresh()
+	{
+		var track = _player.CurrentTrack;
+		HasTrack = track is not null;
+		Title = track?.Title ?? "";
+		Artist = track?.Artist;
+		PlayPauseText = _player.State is PlaybackState.Playing or PlaybackState.Buffering ? "⏸" : "▶";
+		UpdateCover();
+		UpdatePosition();
+
+		if (HasTrack && !_timer.IsRunning)
+		{
+			_timer.Start();
+		}
+		else if (!HasTrack && _timer.IsRunning)
+		{
+			_timer.Stop();
+		}
+	}
+
+	/// <summary>
+	/// Eingebettetes Cover bevorzugen, sonst das vom Server. Nur neu setzen, wenn es sich geändert hat,
+	/// sonst flackert das Bild bei jedem Statuswechsel.
+	/// </summary>
+	private void UpdateCover()
+	{
+		var track = _player.CurrentTrack;
+		var artwork = track is null ? null : _player.Artwork;
+		var key = $"{track?.Id}|{artwork?.Length}";
+		if (key == _coverKey)
+		{
+			return;
+		}
+
+		_coverKey = key;
+		Cover = artwork is not null
+			? ImageSource.FromStream(() => new MemoryStream(artwork))
+			: track?.CoverUri is { } uri ? ImageSource.FromUri(uri) : null;
+	}
+
+	private void UpdatePosition()
+	{
+		if (_isSeeking)
+		{
+			return;
+		}
+
+		var position = _player.Position;
+		var duration = _player.Duration ?? TimeSpan.Zero;
+		PositionText = Format(position);
+		DurationText = Format(duration);
+		Progress = duration > TimeSpan.Zero ? Math.Clamp(position / duration, 0, 1) : 0;
+		UpdateBookProgress(position);
+	}
+
+	private void UpdateBookProgress(TimeSpan position)
+	{
+		var book = _tracker.CurrentBook;
+		var index = book is not null && _player.CurrentTrack is { } track ? book.IndexOfTrack(track.Id) : -1;
+		IsAudiobook = index >= 0;
+		if (!IsAudiobook || _isSeekingBook)
+		{
+			return;
+		}
+
+		BookProgress = book!.FractionAt(index, position);
+		BookProgressText = book.DescribeProgress(index, position);
+	}
+
+	private static string Format(TimeSpan time) =>
+		time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
+}

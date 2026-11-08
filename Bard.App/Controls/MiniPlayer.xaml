@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Bard.App.ViewModels"
+             x:Class="Bard.App.Controls.MiniPlayer"
+             x:DataType="vm:PlayerViewModel">
+
+    <Grid IsVisible="{Binding HasTrack}" RowDefinitions="Auto,Auto"
+          BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
+        <Grid.GestureRecognizers>
+            <TapGestureRecognizer Command="{Binding OpenPlayerCommand}" />
+        </Grid.GestureRecognizers>
+
+        <ProgressBar Progress="{Binding Progress}" HeightRequest="2" ProgressColor="{StaticResource Primary}" />
+
+        <Grid Grid.Row="1" ColumnDefinitions="48,*,Auto,Auto" Padding="12,8" ColumnSpacing="8">
+            <Image Source="{Binding Cover}" WidthRequest="48" HeightRequest="48" Aspect="AspectFill" />
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Margin="4,0,0,0">
+                <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                <Label Text="{Binding Artist}" FontSize="13" TextColor="{StaticResource Gray500}" LineBreakMode="TailTruncation" />
+            </VerticalStackLayout>
+            <Button Grid.Column="2" Text="{Binding PlayPauseText}" Command="{Binding TogglePlayPauseCommand}" Style="{StaticResource PlayerButton}" />
+            <Button Grid.Column="3" Text="⏭" Command="{Binding NextCommand}" Style="{StaticResource PlayerButton}" />
+        </Grid>
+    </Grid>
+
+</ContentView>

@@ -58,6 +58,7 @@ public partial class AudiobooksViewModel(
 	private async Task PlayAsync(AudiobookItem item)
 	{
 		await tracker.PlayAsync(item.Book);
+		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 
 	private async Task ShowBooksAsync()
@@ -88,8 +89,8 @@ public partial class AudiobooksViewModel(
 	private static AudiobookItem ToItem(Audiobook book, AudiobookProgress? progress)
 	{
 		var subtitle = book.Series is null
-			? $"{book.Tracks.Count} Kapitel · {Format(book.Duration)}"
-			: $"{book.Series} · {book.Tracks.Count} Kapitel · {Format(book.Duration)}";
+			? $"{book.Tracks.Count} Kapitel · {Audiobook.FormatDuration(book.Duration)}"
+			: $"{book.Series} · {book.Tracks.Count} Kapitel · {Audiobook.FormatDuration(book.Duration)}";
 
 		var index = progress is null ? -1 : book.IndexOfTrack(progress.TrackId);
 		if (index < 0)
@@ -97,11 +98,6 @@ public partial class AudiobooksViewModel(
 			return new AudiobookItem(book, subtitle, "Neu");
 		}
 
-		var elapsed = book.ElapsedAt(index, progress!.Position);
-		var percent = book.Duration > TimeSpan.Zero ? (int)(elapsed / book.Duration * 100) : 0;
-		return new AudiobookItem(book, subtitle, $"{percent} % · Kapitel {index + 1}/{book.Tracks.Count} · noch {Format(book.Duration - elapsed)}");
+		return new AudiobookItem(book, subtitle, book.DescribeProgress(index, progress!.Position));
 	}
-
-	private static string Format(TimeSpan duration) =>
-		duration.TotalHours >= 1 ? $"{(int)duration.TotalHours} h {duration.Minutes} min" : $"{duration.Minutes} min";
 }

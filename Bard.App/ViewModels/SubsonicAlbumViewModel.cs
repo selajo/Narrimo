@@ -81,6 +81,7 @@ public partial class SubsonicAlbumViewModel(
 
 		await tracker.StopTrackingAsync();
 		await player.PlayAsync(queue, index);
+		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 
 	/// <summary>

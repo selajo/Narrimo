@@ -431,4 +431,13 @@
         <Setter Property="SelectedTabColor" Value="{AppThemeBinding Light={StaticResource Gray950}, Dark={StaticResource Gray200}}" />
     </Style>
 
+    <!-- Knöpfe mit Symbol (▶ ⏸ ⏭ …) im Player: ohne Hintergrund, nur das Zeichen. -->
+    <Style TargetType="Button" x:Key="PlayerButton">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="MinimumWidthRequest" Value="44" />
+    </Style>
+
 </ResourceDictionary>

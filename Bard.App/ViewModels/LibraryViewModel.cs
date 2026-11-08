@@ -62,5 +62,6 @@ public partial class LibraryViewModel(ILocalLibrary library, IPlayer player, Aud
 	{
 		await tracker.StopTrackingAsync();
 		await player.PlayAsync(track);
+		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 }
