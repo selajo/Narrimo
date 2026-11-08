@@ -1,5 +1,6 @@
 using Bard.App.ViewModels;
 using Bard.Core.Audiobooks;
+using Bard.Core.Library;
 using Bard.Core.Playback;
 using Microsoft.Extensions.Logging;
 
@@ -25,9 +26,12 @@ public static class MauiProgram
 
 #if ANDROID
 		builder.Services.AddSingleton<IPlayer, Playback.AndroidPlayer>();
+		builder.Services.AddSingleton<ILocalLibrary, Library.AndroidLocalLibrary>();
 #endif
-		// iOS: hier später eine AVPlayer-Implementierung von IPlayer registrieren.
+		// iOS: hier später Implementierungen von IPlayer und ILocalLibrary registrieren.
 
+		builder.Services.AddTransient<LibraryViewModel>();
+		builder.Services.AddTransient<LibraryPage>();
 		builder.Services.AddTransient<MainViewModel>();
 		builder.Services.AddTransient<MainPage>();
 

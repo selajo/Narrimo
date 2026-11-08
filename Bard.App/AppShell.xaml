@@ -6,9 +6,15 @@
     xmlns:local="clr-namespace:Bard.App"
     Title="Bard">
 
-    <ShellContent
-        Title="Bard"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+    <TabBar>
+        <ShellContent
+            Title="Bibliothek"
+            ContentTemplate="{DataTemplate local:LibraryPage}"
+            Route="LibraryPage" />
+        <ShellContent
+            Title="Subsonic"
+            ContentTemplate="{DataTemplate local:MainPage}"
+            Route="MainPage" />
+    </TabBar>
 
 </Shell>
