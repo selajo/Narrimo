@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Bard.App/Bard.App.csproj" />
+  <Project Path="Bard.Core/Bard.Core.csproj" />
+  <Project Path="Bard.Core.Tests/Bard.Core.Tests.csproj" />
+</Solution>
