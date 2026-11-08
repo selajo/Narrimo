@@ -30,6 +30,8 @@ public static class MauiProgram
 #endif
 		// iOS: hier später Implementierungen von IPlayer und ILocalLibrary registrieren.
 
+		builder.Services.AddTransient<AudiobooksViewModel>();
+		builder.Services.AddTransient<AudiobooksPage>();
 		builder.Services.AddTransient<LibraryViewModel>();
 		builder.Services.AddTransient<LibraryPage>();
 		builder.Services.AddTransient<MainViewModel>();

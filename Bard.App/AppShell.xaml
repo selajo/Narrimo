@@ -12,6 +12,10 @@
             ContentTemplate="{DataTemplate local:LibraryPage}"
             Route="LibraryPage" />
         <ShellContent
+            Title="Hörbücher"
+            ContentTemplate="{DataTemplate local:AudiobooksPage}"
+            Route="AudiobooksPage" />
+        <ShellContent
             Title="Subsonic"
             ContentTemplate="{DataTemplate local:MainPage}"
             Route="MainPage" />

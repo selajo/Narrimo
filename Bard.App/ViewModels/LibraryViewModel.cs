@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Bard.Core.Audiobooks;
 using Bard.Core.Library;
 using Bard.Core.Models;
 using Bard.Core.Playback;
@@ -7,7 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Bard.App.ViewModels;
 
-public partial class LibraryViewModel(ILocalLibrary library, IPlayer player) : ObservableObject
+public partial class LibraryViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker) : ObservableObject
 {
 	private bool _loaded;
 
@@ -57,5 +58,9 @@ public partial class LibraryViewModel(ILocalLibrary library, IPlayer player) : O
 	}
 
 	[RelayCommand]
-	private Task PlayAsync(Track track) => player.PlayAsync(track);
+	private async Task PlayAsync(Track track)
+	{
+		await tracker.StopTrackingAsync();
+		await player.PlayAsync(track);
+	}
 }

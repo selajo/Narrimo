@@ -12,7 +12,7 @@ public sealed class AudiobookProgressTracker : IDisposable
     private readonly IPlayer _player;
     private readonly IAudiobookProgressStore _store;
     private readonly TimeSpan _interval;
-    private string? _bookId;
+    private Audiobook? _book;
     private CancellationTokenSource? _loop;
 
     public AudiobookProgressTracker(IPlayer player, IAudiobookProgressStore store, TimeSpan? interval = null)
@@ -21,44 +21,63 @@ public sealed class AudiobookProgressTracker : IDisposable
         _store = store;
         _interval = interval ?? TimeSpan.FromSeconds(10);
         _player.StateChanged += OnStateChanged;
+        _player.TrackChanged += OnTrackChanged;
     }
 
-    /// <summary>
-    /// Startet das Hörbuch an der zuletzt gespeicherten Stelle (falls vorhanden).
-    /// </summary>
-    public async Task PlayAsync(string bookId, Track track)
-    {
-        var saved = await _store.GetAsync(bookId);
-        var startAt = saved?.TrackId == track.Id ? saved.Position : (TimeSpan?)null;
+    public Audiobook? CurrentBook => _book;
 
-        _bookId = bookId;
-        await _player.PlayAsync(track, startAt);
+    /// <summary>
+    /// Startet das Hörbuch im zuletzt gehörten Kapitel an der gespeicherten Stelle (oder am Anfang).
+    /// </summary>
+    public async Task PlayAsync(Audiobook book)
+    {
+        if (book.Tracks.Count == 0)
+        {
+            return;
+        }
+
+        await StopTrackingAsync();
+
+        var saved = await _store.GetAsync(book.Id);
+        var index = saved is null ? -1 : book.IndexOfTrack(saved.TrackId);
+
+        _book = book;
+        if (index >= 0)
+        {
+            await _player.PlayAsync(book.Tracks, index, saved!.Position);
+        }
+        else
+        {
+            await _player.PlayAsync(book.Tracks);
+        }
+
         StartLoop();
     }
 
     public Task SaveNowAsync()
     {
-        if (_bookId is null || _player.CurrentTrack is not { } track)
+        if (_book is not { } book || _player.CurrentTrack is not { } track || book.IndexOfTrack(track.Id) < 0)
         {
             return Task.CompletedTask;
         }
 
-        return _store.SaveAsync(_bookId, track.Id, _player.Position);
+        return _store.SaveAsync(book.Id, track.Id, _player.Position);
     }
 
     /// <summary>
-    /// Aufrufen, wenn wieder normale Musik läuft.
+    /// Vor dem Abspielen von etwas anderem aufrufen: speichert die Stelle und hört auf mitzuschreiben.
     /// </summary>
     public async Task StopTrackingAsync()
     {
         await SaveNowAsync();
         _loop?.Cancel();
-        _bookId = null;
+        _book = null;
     }
 
     public void Dispose()
     {
         _player.StateChanged -= OnStateChanged;
+        _player.TrackChanged -= OnTrackChanged;
         _loop?.Cancel();
     }
 
@@ -86,6 +105,17 @@ public sealed class AudiobookProgressTracker : IDisposable
         }
         catch (OperationCanceledException)
         {
+        }
+    }
+
+    // Beim Kapitelwechsel wird nicht gespeichert (die Position kann da noch vom alten Kapitel sein);
+    // das übernimmt der nächste Timer-Tick. Hier nur aufhören, wenn etwas ganz anderes läuft.
+    private void OnTrackChanged(object? sender, EventArgs e)
+    {
+        if (_book is { } book && _player.CurrentTrack is { } track && book.IndexOfTrack(track.Id) < 0)
+        {
+            _loop?.Cancel();
+            _book = null;
         }
     }
 

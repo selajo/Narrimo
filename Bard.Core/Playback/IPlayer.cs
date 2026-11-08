@@ -25,7 +25,17 @@ public interface IPlayer
 
     event EventHandler? StateChanged;
 
-    Task PlayAsync(Track track, TimeSpan? startAt = null);
+    /// <summary>
+    /// Wird ausgelöst, wenn ein anderer Titel aus der Warteschlange dran ist.
+    /// </summary>
+    event EventHandler? TrackChanged;
+
+    /// <summary>
+    /// Ersetzt die Warteschlange und spielt ab <paramref name="startIndex"/> bzw. <paramref name="startAt"/>.
+    /// </summary>
+    Task PlayAsync(IReadOnlyList<Track> queue, int startIndex = 0, TimeSpan? startAt = null);
+
+    Task PlayAsync(Track track, TimeSpan? startAt = null) => PlayAsync([track], 0, startAt);
 
     Task PauseAsync();
 

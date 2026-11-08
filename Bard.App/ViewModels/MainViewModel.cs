@@ -1,3 +1,4 @@
+using Bard.Core.Audiobooks;
 using Bard.Core.Models;
 using Bard.Core.Playback;
 using Bard.Core.Subsonic;
@@ -13,11 +14,13 @@ public partial class MainViewModel : ObservableObject
 {
 	private readonly HttpClient _http;
 	private readonly IPlayer _player;
+	private readonly AudiobookProgressTracker _tracker;
 
-	public MainViewModel(HttpClient http, IPlayer player)
+	public MainViewModel(HttpClient http, IPlayer player, AudiobookProgressTracker tracker)
 	{
 		_http = http;
 		_player = player;
+		_tracker = tracker;
 		_player.StateChanged += (_, _) => PlayerState = _player.State.ToString();
 
 		ServerUrl = Preferences.Get(nameof(ServerUrl), "");
@@ -72,6 +75,7 @@ public partial class MainViewModel : ObservableObject
 				? new Track(input, uri.Segments.LastOrDefault() ?? input, null, null, null, uri, TrackSource.Local)
 				: new Track(input, $"Subsonic {input}", null, null, null, CreateClient().GetStreamUri(input), TrackSource.Subsonic);
 
+			await _tracker.StopTrackingAsync();
 			await _player.PlayAsync(track);
 		}
 		catch (Exception ex)

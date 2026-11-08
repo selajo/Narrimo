@@ -19,19 +19,33 @@ public sealed class AndroidPlayer : IPlayer
     private readonly Context _context = Android.App.Application.Context;
     private Task<MediaController>? _connecting;
     private MediaController? _controller;
+    private IReadOnlyList<Track> _queue = [];
 
     public PlaybackState State { get; private set; } = PlaybackState.Idle;
 
-    public Track? CurrentTrack { get; private set; }
+    public Track? CurrentTrack =>
+        _controller is { } c && c.CurrentMediaItemIndex >= 0 && c.CurrentMediaItemIndex < _queue.Count
+            ? _queue[c.CurrentMediaItemIndex]
+            : null;
 
     public TimeSpan Position => _controller is { } c ? TimeSpan.FromMilliseconds(c.CurrentPosition) : TimeSpan.Zero;
 
     public event EventHandler? StateChanged;
 
-    public async Task PlayAsync(Track track, TimeSpan? startAt = null)
+    public event EventHandler? TrackChanged;
+
+    public async Task PlayAsync(IReadOnlyList<Track> queue, int startIndex = 0, TimeSpan? startAt = null)
     {
         var controller = await GetControllerAsync();
 
+        _queue = queue;
+        controller.SetMediaItems(queue.Select(ToMediaItem).ToList(), startIndex, (long)(startAt?.TotalMilliseconds ?? 0));
+        controller.Prepare();
+        controller.Play();
+    }
+
+    private static MediaItem ToMediaItem(Track track)
+    {
         var metadata = new MediaMetadata.Builder()
             .SetTitle(track.Title)!
             .SetArtist(track.Artist)!
@@ -41,16 +55,11 @@ public sealed class AndroidPlayer : IPlayer
             metadata.SetArtworkUri(Android.Net.Uri.Parse(track.CoverUri.AbsoluteUri));
         }
 
-        var item = new MediaItem.Builder()
+        return new MediaItem.Builder()
             .SetMediaId(track.Id)!
             .SetUri(track.StreamUri.AbsoluteUri)!
             .SetMediaMetadata(metadata.Build())!
-            .Build();
-
-        CurrentTrack = track;
-        controller.SetMediaItem(item, (long)(startAt?.TotalMilliseconds ?? 0));
-        controller.Prepare();
-        controller.Play();
+            .Build()!;
     }
 
     public async Task PauseAsync() => (await GetControllerAsync()).Pause();
@@ -100,8 +109,10 @@ public sealed class AndroidPlayer : IPlayer
 
     private sealed class Listener(AndroidPlayer owner) : Java.Lang.Object, IPlayerListener
     {
-        public void OnIsPlayingChanged(bool isPlaying) => owner.UpdateState();
+        void IPlayerListener.OnIsPlayingChanged(bool isPlaying) => owner.UpdateState();
 
-        public void OnPlaybackStateChanged(int playbackState) => owner.UpdateState();
+        void IPlayerListener.OnPlaybackStateChanged(int playbackState) => owner.UpdateState();
+
+        void IPlayerListener.OnMediaItemTransition(MediaItem? mediaItem, int reason) => owner.TrackChanged?.Invoke(owner, EventArgs.Empty);
     }
 }

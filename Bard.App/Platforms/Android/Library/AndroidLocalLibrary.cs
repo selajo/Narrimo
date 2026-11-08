@@ -1,13 +1,14 @@
 using Android;
 using Android.Content;
 using Android.Provider;
+using Bard.Core.Audiobooks;
 using Bard.Core.Library;
 using Bard.Core.Models;
 
 namespace Bard.App.Library;
 
 /// <summary>
-/// Liest die Musik auf dem Gerät aus dem Android-MediaStore.
+/// Liest Musik und Hörbücher auf dem Gerät aus dem Android-MediaStore.
 /// Ein Cover wird bewusst nicht gesetzt: Media3 liest das in der Datei eingebettete Cover selbst aus.
 /// Die alte albumart-URI liefert auf neueren Android-Versionen kein Bild mehr.
 /// </summary>
@@ -20,33 +21,45 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
     }
 
     public Task<IReadOnlyList<Track>> GetTracksAsync(CancellationToken cancellationToken = default) =>
-        Task.Run(() => QueryTracks(cancellationToken), cancellationToken);
+        Task.Run<IReadOnlyList<Track>>(
+            () => Query($"{MediaStore.Audio.Media.InterfaceConsts.IsMusic} != 0", $"{MediaStore.Audio.Media.InterfaceConsts.Title} COLLATE NOCASE ASC", cancellationToken)
+                .Select(f => f.Track)
+                .ToList(),
+            cancellationToken);
 
-    private static IReadOnlyList<Track> QueryTracks(CancellationToken cancellationToken)
+    /// <summary>
+    /// Android markiert Dateien im Ordner "Audiobooks/" (und mit passenden Tags) selbst als Hörbuch.
+    /// </summary>
+    public Task<IReadOnlyList<Audiobook>> GetAudiobooksAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(
+            () => AudiobookGrouper.Group(Query($"{MediaStore.Audio.Media.InterfaceConsts.IsAudiobook} != 0", null, cancellationToken)),
+            cancellationToken);
+
+    private static List<AudiobookFile> Query(string selection, string? sortOrder, CancellationToken cancellationToken)
     {
         string[] projection =
         [
             MediaStore.Audio.Media.InterfaceConsts.Id,
+            MediaStore.Audio.Media.InterfaceConsts.RelativePath,
+            MediaStore.Audio.Media.InterfaceConsts.DisplayName,
             MediaStore.Audio.Media.InterfaceConsts.Title,
             MediaStore.Audio.Media.InterfaceConsts.Artist,
             MediaStore.Audio.Media.InterfaceConsts.Album,
             MediaStore.Audio.Media.InterfaceConsts.Duration,
         ];
 
-        var tracks = new List<Track>();
+        var files = new List<AudiobookFile>();
         using var cursor = Android.App.Application.Context.ContentResolver!.Query(
-            MediaStore.Audio.Media.ExternalContentUri!,
-            projection,
-            $"{MediaStore.Audio.Media.InterfaceConsts.IsMusic} != 0",
-            null,
-            $"{MediaStore.Audio.Media.InterfaceConsts.Title} COLLATE NOCASE ASC");
+            MediaStore.Audio.Media.ExternalContentUri!, projection, selection, null, sortOrder);
 
         if (cursor is null)
         {
-            return tracks;
+            return files;
         }
 
         var idColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Id);
+        var folderColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.RelativePath);
+        var fileNameColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.DisplayName);
         var titleColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Title);
         var artistColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Artist);
         var albumColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Album);
@@ -56,20 +69,24 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var id = cursor.GetLong(idColumn);
-            var contentUri = ContentUris.WithAppendedId(MediaStore.Audio.Media.ExternalContentUri!, id);
+            var contentUri = ContentUris.WithAppendedId(MediaStore.Audio.Media.ExternalContentUri!, cursor.GetLong(idColumn));
+            var folder = cursor.GetString(folderColumn) ?? "";
+            var fileName = cursor.GetString(fileNameColumn) ?? "";
 
-            tracks.Add(new Track(
-                Id: $"local:{id}",
-                Title: cursor.GetString(titleColumn) ?? "Unbekannt",
+            // Die ID kommt aus dem Dateipfad statt aus der MediaStore-ID, damit gespeicherter
+            // Hörbuch-Fortschritt auch nach einem Neu-Scan des Geräts noch passt.
+            var track = new Track(
+                Id: $"local:{folder}{fileName}",
+                Title: cursor.GetString(titleColumn) ?? fileName,
                 Artist: cursor.GetString(artistColumn),
                 Album: cursor.GetString(albumColumn),
                 Duration: TimeSpan.FromMilliseconds(cursor.GetLong(durationColumn)),
                 StreamUri: new Uri(contentUri.ToString()!),
-                Source: TrackSource.Local));
+                Source: TrackSource.Local);
+            files.Add(new AudiobookFile(folder, fileName, track));
         }
 
-        return tracks;
+        return files;
     }
 
     /// <summary>

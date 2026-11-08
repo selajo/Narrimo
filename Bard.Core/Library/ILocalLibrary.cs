@@ -3,7 +3,7 @@ using Bard.Core.Models;
 namespace Bard.Core.Library;
 
 /// <summary>
-/// Liefert die Musik, die auf dem Gerät liegt (Android: MediaStore).
+/// Liefert die Musik und Hörbücher, die auf dem Gerät liegen (Android: MediaStore).
 /// </summary>
 public interface ILocalLibrary
 {
@@ -13,4 +13,6 @@ public interface ILocalLibrary
     Task<bool> RequestAccessAsync();
 
     Task<IReadOnlyList<Track>> GetTracksAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Audiobook>> GetAudiobooksAsync(CancellationToken cancellationToken = default);
 }
