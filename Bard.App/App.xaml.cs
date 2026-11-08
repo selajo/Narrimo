@@ -1,10 +1,11 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Bard.App.Services;
 
 namespace Bard.App;
 
 public partial class App : Application
 {
-	public App()
+	// downloadNotifications wird nur angefordert, damit es ab dem Start auf Download-Ereignisse hört.
+	public App(IDownloadNotifications downloadNotifications)
 	{
 		InitializeComponent();
 	}

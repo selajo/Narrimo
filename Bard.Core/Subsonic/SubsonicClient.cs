@@ -57,8 +57,31 @@ public sealed class SubsonicClient
         return response?.Song ?? [];
     }
 
+    public static string TrackId(string songId) => $"subsonic:{songId}";
+
+    /// <summary>
+    /// Öffnet die Originaldatei zum Herunterladen.
+    /// </summary>
+    public async Task<Stream> DownloadAsync(string songId, CancellationToken cancellationToken = default)
+    {
+        var response = await _http.GetAsync(GetDownloadUri(songId), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        // Fehler meldet Subsonic als JSON mit Status 200 statt als Datei.
+        if (response.Content.Headers.ContentType?.MediaType is "application/json" or "text/xml")
+        {
+            using (response)
+            {
+                using var _ = await ParseResponseAsync(response, cancellationToken);
+                throw new SubsonicException(0, "Server hat statt der Datei eine Antwort geschickt.");
+            }
+        }
+
+        return await response.Content.ReadAsStreamAsync(cancellationToken);
+    }
+
     public Track ToTrack(SubsonicSong song) => new(
-        Id: $"subsonic:{song.Id}",
+        Id: TrackId(song.Id),
         Title: song.Title,
         Artist: song.Artist,
         Album: song.Album,
@@ -134,7 +157,11 @@ public sealed class SubsonicClient
     {
         using var response = await _http.GetAsync(BuildUri(endpoint, parameters), cancellationToken);
         response.EnsureSuccessStatusCode();
+        return await ParseResponseAsync(response, cancellationToken);
+    }
 
+    private static async Task<JsonDocument> ParseResponseAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
 

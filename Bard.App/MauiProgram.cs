@@ -1,6 +1,7 @@
 using Bard.App.Services;
 using Bard.App.ViewModels;
 using Bard.Core.Audiobooks;
+using Bard.Core.Downloads;
 using Bard.Core.Library;
 using Bard.Core.Playback;
 using Microsoft.Extensions.Logging;
@@ -25,12 +26,17 @@ public static class MauiProgram
 			new SqliteAudiobookProgressStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
 		builder.Services.AddSingleton<AudiobookProgressTracker>();
 		builder.Services.AddSingleton<SubsonicAccount>();
+		builder.Services.AddSingleton<IDownloadStore>(_ =>
+			new SqliteDownloadStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
+		builder.Services.AddSingleton<DownloadManager>();
 
 #if ANDROID
 		builder.Services.AddSingleton<IPlayer, Playback.AndroidPlayer>();
 		builder.Services.AddSingleton<ILocalLibrary, Library.AndroidLocalLibrary>();
+		builder.Services.AddSingleton<IMediaFileWriter, Downloads.AndroidMediaFileWriter>();
+		builder.Services.AddSingleton<IDownloadNotifications, Downloads.AndroidDownloadNotifications>();
 #endif
-		// iOS: hier später Implementierungen von IPlayer und ILocalLibrary registrieren.
+		// iOS: hier später Implementierungen von IPlayer, ILocalLibrary, IMediaFileWriter und IDownloadNotifications registrieren.
 
 		builder.Services.AddTransient<AudiobooksViewModel>();
 		builder.Services.AddTransient<AudiobooksPage>();

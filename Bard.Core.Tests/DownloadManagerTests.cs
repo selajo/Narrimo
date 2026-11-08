@@ -1,0 +1,249 @@
+using Bard.Core.Downloads;
+using Bard.Core.Models;
+using Bard.Core.Subsonic;
+
+namespace Bard.Core.Tests;
+
+public class DownloadManagerTests
+{
+    private static readonly SubsonicAlbum Album = new("al-1", "Tsunami Sea", "Spiritbox", 2025, 2, 400, null);
+
+    private static readonly SubsonicSong[] Songs =
+    [
+        new("s-1", "Black Rainbow", "Spiritbox", "Tsunami Sea", 1, 1, 200, null, "mp3", "audio/mpeg", 3),
+        new("s-2", "Perfect Soul", "Spiritbox", "Tsunami Sea", 2, 1, 200, null, "flac", "audio/flac", 3),
+    ];
+
+    private readonly InMemoryDownloadStore _store = new();
+    private readonly FakeWriter _writer = new();
+    private readonly StubHttpHandler _http = new(_ => StubHttpHandler.Content([1, 2, 3], "audio/mpeg"));
+
+    [Fact]
+    public async Task DownloadAlbumAsync_SavesFilesIntoArtistAlbumFolder()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        var events = new List<DownloadStatus>();
+        manager.StatusChanged += (_, status) => events.Add(status);
+
+        var result = await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        Assert.Equal(
+            ["Music/Bard/Spiritbox/Tsunami Sea/01 - Black Rainbow.mp3", "Music/Bard/Spiritbox/Tsunami Sea/02 - Perfect Soul.flac"],
+            _writer.Saved.Select(f => f.Folder + f.FileName));
+        Assert.Equal("audio/flac", _writer.Saved[1].MimeType);
+        Assert.Equal(DownloadPhase.Completed, result);
+        Assert.Equal(
+            [(DownloadPhase.Queued, 0), (DownloadPhase.Running, 0), (DownloadPhase.Running, 1), (DownloadPhase.Running, 2), (DownloadPhase.Completed, 2)],
+            events.Select(e => (e.Phase, e.Done)));
+        Assert.Equal([0, 0, 3, 6, 6], events.Select(e => e.BytesDone));
+        Assert.All(events, e => Assert.Equal(6, e.BytesTotal));
+        Assert.False(manager.HasActiveDownloads);
+        Assert.True(await manager.IsDownloadedAsync("subsonic:s-1"));
+    }
+
+    [Fact]
+    public async Task DownloadAlbumAsync_SkipsSongsThatAreAlreadyDownloaded()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs[..1]);
+        _http.Requests.Clear();
+
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        var request = Assert.Single(_http.Requests);
+        Assert.Contains("id=s-2", request.Query);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_UsesLocalFile_AndFallsBackToStreamWhenFileWasDeleted()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        var client = CreateClient();
+        await manager.DownloadAlbumAsync(client, Album, Songs[..1]);
+        var track = client.ToTrack(Songs[0]);
+
+        var resolved = await manager.ResolveAsync(track);
+        Assert.Equal(TrackSource.Downloaded, resolved.Source);
+        Assert.Equal("content", resolved.StreamUri.Scheme);
+
+        _writer.DeleteAll();
+        var fallback = await manager.ResolveAsync(track);
+        Assert.Equal(TrackSource.Subsonic, fallback.Source);
+        Assert.Null(await _store.GetAsync(track.Id));
+    }
+
+    [Fact]
+    public async Task AlreadyDownloadedSongs_CountTowardsBytesDone()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs[..1]);
+        DownloadStatus? last = null;
+        manager.StatusChanged += (_, s) => last = s;
+
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        Assert.Equal(6, last?.BytesDone);
+    }
+
+    [Fact]
+    public async Task Cancel_StopsDownload_AndKeepsFinishedSongs()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        _writer.OnSave = (fileName, token) =>
+        {
+            if (fileName.StartsWith("02"))
+            {
+                manager.Cancel(Album.Id);
+                token.ThrowIfCancellationRequested();
+            }
+        };
+
+        var result = await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        Assert.Equal(DownloadPhase.Cancelled, result);
+        Assert.True(await manager.IsDownloadedAsync("subsonic:s-1"));
+        Assert.False(await manager.IsDownloadedAsync("subsonic:s-2"));
+        Assert.Null(manager.GetStatus(Album.Id));
+    }
+
+    [Fact]
+    public async Task Cancel_IsReportedAsCancelled_EvenWhenConnectionThrowsIOException()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        DownloadStatus? last = null;
+        manager.StatusChanged += (_, s) => last = s;
+        _writer.OnSave = (_, _) =>
+        {
+            manager.Cancel(Album.Id);
+            throw new IOException("Socket closed");
+        };
+
+        var result = await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        Assert.Equal(DownloadPhase.Cancelled, result);
+        Assert.Null(last?.Error);
+    }
+
+    [Fact]
+    public async Task SecondAlbum_WaitsUntilFirstIsDone()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        var release = new TaskCompletionSource();
+        _writer.OnSaveAsync = _ => release.Task;
+        var otherAlbum = Album with { Id = "al-2", Name = "Eternal Blue" };
+
+        var first = manager.DownloadAlbumAsync(CreateClient(), Album, Songs[..1]);
+        var second = manager.DownloadAlbumAsync(CreateClient(), otherAlbum, [Songs[1] with { Id = "s-3" }]);
+
+        Assert.Equal(DownloadPhase.Running, manager.GetStatus(Album.Id)?.Phase);
+        Assert.Equal(DownloadPhase.Queued, manager.GetStatus(otherAlbum.Id)?.Phase);
+
+        release.SetResult();
+        Assert.Equal(DownloadPhase.Completed, await first);
+        Assert.Equal(DownloadPhase.Completed, await second);
+    }
+
+    [Fact]
+    public async Task Failure_IsReportedInsteadOfThrown()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        _writer.OnSave = (_, _) => throw new IOException("Speicher voll");
+
+        DownloadStatus? last = null;
+        manager.StatusChanged += (_, s) => last = s;
+
+        var result = await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        Assert.Equal(DownloadPhase.Failed, result);
+        Assert.Equal(DownloadPhase.Failed, last?.Phase);
+        Assert.Equal("Speicher voll", last?.Error);
+    }
+
+    [Theory]
+    [InlineData("AC/DC", "AC_DC")]
+    [InlineData("What?", "What_")]
+    [InlineData("Album...", "Album")]
+    public void SanitizeFileName_ReplacesInvalidCharacters(string name, string expected) =>
+        Assert.Equal(expected, DownloadManager.SanitizeFileName(name));
+
+    private SubsonicClient CreateClient() =>
+        new(new HttpClient(_http), new SubsonicCredentials(new Uri("https://music.example.com"), "josef", "sesame"));
+
+    private sealed class FakeWriter : IMediaFileWriter
+    {
+        private readonly HashSet<Uri> _existing = [];
+
+        public List<(string Folder, string FileName, string MimeType)> Saved { get; } = [];
+
+        public Action<string, CancellationToken>? OnSave { get; set; }
+
+        public Func<string, Task>? OnSaveAsync { get; set; }
+
+        public async Task<Uri> SaveAsync(Stream content, string folder, string fileName, string mimeType, CancellationToken cancellationToken = default)
+        {
+            OnSave?.Invoke(fileName, cancellationToken);
+            if (OnSaveAsync is not null)
+            {
+                await OnSaveAsync(fileName);
+            }
+
+            await content.CopyToAsync(Stream.Null, cancellationToken);
+            Saved.Add((folder, fileName, mimeType));
+            var uri = new Uri($"content://media/external/audio/media/{Saved.Count}");
+            _existing.Add(uri);
+            return uri;
+        }
+
+        public bool Exists(Uri uri) => _existing.Contains(uri);
+
+        public void DeleteAll() => _existing.Clear();
+    }
+
+    private sealed class InMemoryDownloadStore : IDownloadStore
+    {
+        private readonly Dictionary<string, DownloadedTrack> _items = [];
+
+        public Task<DownloadedTrack?> GetAsync(string trackId) => Task.FromResult(_items.GetValueOrDefault(trackId));
+
+        public Task SaveAsync(string trackId, Uri localUri)
+        {
+            _items[trackId] = new DownloadedTrack { TrackId = trackId, LocalUri = localUri.ToString(), DownloadedAtUtc = DateTime.UtcNow };
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAsync(string trackId)
+        {
+            _items.Remove(trackId);
+            return Task.CompletedTask;
+        }
+    }
+}
+
+public class DownloadStatusTests
+{
+    [Fact]
+    public void ProgressText_ShowsMegabytes_WhenSizesAreKnown()
+    {
+        using var _ = new CultureScope("de-DE");
+        var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running, BytesDone: 47_500_000, BytesTotal: 126_700_000);
+
+        Assert.Equal("3/12 Titel · 45,3 / 120,8 MB", status.ProgressText);
+    }
+
+    [Fact]
+    public void ProgressText_OmitsMegabytes_WithoutSizes()
+    {
+        var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running);
+
+        Assert.Equal("3/12 Titel", status.ProgressText);
+    }
+
+    private sealed class CultureScope : IDisposable
+    {
+        private readonly System.Globalization.CultureInfo _previous = System.Globalization.CultureInfo.CurrentCulture;
+
+        public CultureScope(string name) => System.Globalization.CultureInfo.CurrentCulture = new(name);
+
+        public void Dispose() => System.Globalization.CultureInfo.CurrentCulture = _previous;
+    }
+}

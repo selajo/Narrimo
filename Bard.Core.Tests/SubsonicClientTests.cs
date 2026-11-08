@@ -1,5 +1,3 @@
-using System.Net;
-using System.Text;
 using Bard.Core.Subsonic;
 
 namespace Bard.Core.Tests;
@@ -84,14 +82,5 @@ public class SubsonicClientTests
     }
 
     private static SubsonicClient CreateClient(string json) =>
-        new(new HttpClient(new StubHandler(json)), Credentials);
-
-    private sealed class StubHandler(string json) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(json, Encoding.UTF8, "application/json"),
-            });
-    }
+        new(new HttpClient(new StubHttpHandler(_ => StubHttpHandler.Json(json))), Credentials);
 }

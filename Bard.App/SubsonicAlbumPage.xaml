@@ -12,6 +12,8 @@
                 <Image Source="{Binding Cover}" WidthRequest="220" HeightRequest="220" Aspect="AspectFill" HorizontalOptions="Center" />
                 <Label Text="{Binding Title}" FontSize="20" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                 <Label Text="{Binding Artist}" TextColor="{StaticResource Gray500}" HorizontalTextAlignment="Center" />
+                <Button Text="{Binding DownloadText}" Command="{Binding DownloadCommand}" HorizontalOptions="Center" />
+                <Button Text="Download abbrechen" Command="{Binding CancelDownloadCommand}" IsVisible="{Binding IsDownloading}" HorizontalOptions="Center" />
                 <Label Text="{Binding Status}" />
                 <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" />
             </VerticalStackLayout>
