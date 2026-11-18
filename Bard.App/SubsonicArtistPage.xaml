@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:controls="clr-namespace:Bard.App.Controls"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="Bard.App.SubsonicArtistPage"
              x:DataType="vm:SubsonicArtistViewModel"
              Title="{Binding Title}">
@@ -14,12 +15,11 @@
         <CollectionView Grid.Row="1" ItemsSource="{Binding Albums}" SelectionMode="None">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="vm:AlbumItem">
-                    <Grid Padding="16,8" ColumnDefinitions="56,*" ColumnSpacing="12">
-                        <Grid.GestureRecognizers>
-                            <TapGestureRecognizer
-                                Command="{Binding OpenAlbumCommand, Source={RelativeSource AncestorType={x:Type vm:SubsonicArtistViewModel}}, x:DataType=vm:SubsonicArtistViewModel}"
-                                CommandParameter="{Binding .}" />
-                        </Grid.GestureRecognizers>
+                    <Grid x:Name="Row" Padding="16,8" ColumnDefinitions="56,*" ColumnSpacing="12">
+                        <Grid.Behaviors>
+                            <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
+                                                   Command="{Binding OpenCommand}" LongPressCommand="{Binding ShowActionsCommand}" />
+                        </Grid.Behaviors>
                         <Image Source="{Binding Cover}" WidthRequest="56" HeightRequest="56" Aspect="AspectFill" />
                         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                             <Label Text="{Binding Album.Name}" FontAttributes="Bold" LineBreakMode="TailTruncation" />

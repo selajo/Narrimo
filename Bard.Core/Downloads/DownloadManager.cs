@@ -13,10 +13,12 @@ public enum DownloadPhase
     Cancelled,
 }
 
-/// <param name="BytesTotal">Größe des ganzen Albums laut Server; 0, wenn der Server keine Größen liefert.</param>
+/// <param name="Id">Album-ID bzw. <see cref="DownloadManager.SongJobId"/> bei einzelnen Titeln.</param>
+/// <param name="Name">Album- bzw. Titelname für die Anzeige.</param>
+/// <param name="BytesTotal">Größe aller Titel laut Server; 0, wenn der Server keine Größen liefert.</param>
 public sealed record DownloadStatus(
-    string AlbumId,
-    string AlbumName,
+    string Id,
+    string Name,
     int Done,
     int Total,
     DownloadPhase Phase,
@@ -37,8 +39,16 @@ public sealed record DownloadStatus(
 }
 
 /// <summary>
-/// Lädt Subsonic-Alben nach Music/Bard/&lt;Interpret&gt;/&lt;Album&gt;/ und merkt sich, wo die Titel liegen,
-/// damit sie danach offline abgespielt werden. Alben werden nacheinander geladen und können abgebrochen werden.
+/// Ein Album in der Download-Übersicht (auch wenn nur einzelne Titel daraus heruntergeladen sind).
+/// </summary>
+public sealed record DownloadedAlbum(string AlbumId, string Name, string? Artist, IReadOnlyList<DownloadedTrack> Tracks)
+{
+    public long SizeBytes => Tracks.Sum(t => t.SizeBytes);
+}
+
+/// <summary>
+/// Lädt Subsonic-Alben und -Titel nach Music/Bard/&lt;Interpret&gt;/&lt;Album&gt;/ und merkt sich, wo sie liegen,
+/// damit sie danach offline abgespielt werden. Downloads laufen nacheinander und können abgebrochen werden.
 /// </summary>
 public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter writer)
 {
@@ -59,13 +69,18 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     public bool HasActiveDownloads => !_status.IsEmpty;
 
     /// <summary>
+    /// Kennung, unter der der Download eines einzelnen Titels läuft (für Status und Abbrechen).
+    /// </summary>
+    public static string SongJobId(string songId) => $"song:{songId}";
+
+    /// <summary>
     /// Status eines laufenden oder wartenden Downloads, sonst null.
     /// </summary>
-    public DownloadStatus? GetStatus(string albumId) => _status.GetValueOrDefault(albumId);
+    public DownloadStatus? GetStatus(string id) => _status.GetValueOrDefault(id);
 
-    public void Cancel(string albumId)
+    public void Cancel(string id)
     {
-        if (_cancellation.TryGetValue(albumId, out var cts))
+        if (_cancellation.TryGetValue(id, out var cts))
         {
             cts.Cancel();
         }
@@ -82,19 +97,140 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     public async Task<bool> IsDownloadedAsync(string trackId) => await GetLocalUriAsync(trackId) is not null;
 
     /// <summary>
+    /// Alle heruntergeladenen Titel, nach Album gruppiert. Einträge, deren Datei außerhalb der App
+    /// gelöscht wurde, werden dabei entfernt.
+    /// </summary>
+    public async Task<IReadOnlyList<DownloadedAlbum>> GetDownloadedAlbumsAsync()
+    {
+        var existing = new List<DownloadedTrack>();
+        foreach (var track in await store.GetAllAsync())
+        {
+            if (writer.Exists(new Uri(track.LocalUri)))
+            {
+                existing.Add(track);
+            }
+            else
+            {
+                await store.DeleteAsync(track.TrackId);
+            }
+        }
+
+        return existing
+            .GroupBy(t => t.AlbumId ?? "")
+            .Select(g => new DownloadedAlbum(
+                g.Key,
+                g.First().AlbumName ?? "Unbekanntes Album",
+                g.First().Artist,
+                g.OrderBy(t => t.DiscNumber ?? 1)
+                    .ThenBy(t => t.TrackNumber ?? int.MaxValue)
+                    .ThenBy(t => t.Title, NaturalStringComparer.Instance)
+                    .ToList()))
+            .OrderBy(a => a.Artist, NaturalStringComparer.Instance)
+            .ThenBy(a => a.Name, NaturalStringComparer.Instance)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Ergänzt Titel/Album bei Downloads aus älteren Versionen, die das noch nicht gespeichert haben.
+    /// </summary>
+    public async Task FillMissingMetadataAsync(SubsonicAlbum album, IReadOnlyList<SubsonicSong> songs)
+    {
+        foreach (var song in songs)
+        {
+            if (await store.GetAsync(SubsonicClient.TrackId(song.Id)) is { AlbumId: null } track)
+            {
+                track.Title = song.Title;
+                track.Artist = album.Artist ?? song.Artist;
+                track.AlbumId = album.Id;
+                track.AlbumName = album.Name;
+                track.TrackNumber = song.Track;
+                track.DiscNumber = song.DiscNumber;
+                track.DurationSeconds = song.Duration;
+                track.SizeBytes = song.Size ?? 0;
+                await store.SaveAsync(track);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Macht aus einem Download einen abspielbaren Titel – ohne Server, direkt aus der lokalen Datei.
+    /// </summary>
+    public static Track ToTrack(DownloadedTrack track) => new(
+        Id: track.TrackId,
+        Title: track.Title ?? "Unbekannt",
+        Artist: track.Artist,
+        Album: track.AlbumName,
+        Duration: track.DurationSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null,
+        StreamUri: new Uri(track.LocalUri),
+        Source: TrackSource.Downloaded);
+
+    /// <summary>
+    /// Löscht eine heruntergeladene Datei anhand ihrer MediaStore-Adresse (z. B. aus der lokalen Bibliothek).
+    /// Die Adressen können sich im Speicher-Namen unterscheiden ("external" vs. "external_primary"),
+    /// deshalb wird über die Datei-ID am Ende verglichen.
+    /// </summary>
+    public async Task DeleteLocalFileAsync(Uri localUri)
+    {
+        var mediaId = localUri.Segments.LastOrDefault();
+        var entry = (await store.GetAllAsync()).FirstOrDefault(t => new Uri(t.LocalUri).Segments.LastOrDefault() == mediaId);
+
+        await writer.DeleteAsync(localUri);
+        if (entry is not null)
+        {
+            await store.DeleteAsync(entry.TrackId);
+        }
+    }
+
+    /// <summary>
+    /// True für Dateien, die Bard selbst heruntergeladen hat (Ordner Music/Bard/).
+    /// </summary>
+    public static bool IsBardDownloadFolder(string relativeFolder) =>
+        relativeFolder.StartsWith(RootFolder, StringComparison.OrdinalIgnoreCase);
+
+    public async Task DeleteTrackAsync(string trackId)
+    {
+        if (await store.GetAsync(trackId) is { } track)
+        {
+            await writer.DeleteAsync(new Uri(track.LocalUri));
+            await store.DeleteAsync(trackId);
+        }
+    }
+
+    /// <summary>
+    /// Löscht alle heruntergeladenen Titel des Albums.
+    /// </summary>
+    public async Task DeleteAlbumAsync(string albumId)
+    {
+        foreach (var track in (await store.GetAllAsync()).Where(t => t.AlbumId == albumId))
+        {
+            await writer.DeleteAsync(new Uri(track.LocalUri));
+            await store.DeleteAsync(track.TrackId);
+        }
+    }
+
+    /// <summary>
     /// Lädt alle noch fehlenden Titel des Albums. Wirft nicht, sondern meldet das Ergebnis über
     /// <see cref="StatusChanged"/> und den Rückgabewert.
     /// </summary>
-    public async Task<DownloadPhase> DownloadAlbumAsync(SubsonicClient client, SubsonicAlbum album, IReadOnlyList<SubsonicSong> songs)
+    public Task<DownloadPhase> DownloadAlbumAsync(SubsonicClient client, SubsonicAlbum album, IReadOnlyList<SubsonicSong> songs) =>
+        RunAsync(client, album.Id, album.Name, album, songs);
+
+    /// <summary>
+    /// Lädt einen einzelnen Titel in denselben Ordner, in dem auch das ganze Album landen würde.
+    /// </summary>
+    public Task<DownloadPhase> DownloadSongAsync(SubsonicClient client, SubsonicAlbum album, SubsonicSong song) =>
+        RunAsync(client, SongJobId(song.Id), song.Title, album, [song]);
+
+    private async Task<DownloadPhase> RunAsync(SubsonicClient client, string id, string name, SubsonicAlbum album, IReadOnlyList<SubsonicSong> songs)
     {
         using var cts = new CancellationTokenSource();
-        if (!_cancellation.TryAdd(album.Id, cts))
+        if (!_cancellation.TryAdd(id, cts))
         {
             return DownloadPhase.Queued; // läuft schon
         }
 
         var bytesTotal = songs.Sum(s => s.Size ?? 0);
-        var status = Report(new DownloadStatus(album.Id, album.Name, 0, songs.Count, DownloadPhase.Queued, BytesTotal: bytesTotal));
+        var status = Report(new DownloadStatus(id, name, 0, songs.Count, DownloadPhase.Queued, BytesTotal: bytesTotal));
         try
         {
             await _queue.WaitAsync(cts.Token);
@@ -122,8 +258,21 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
                             }
                         });
                         var localUri = await writer.SaveAsync(content, folder, FileName(song), MimeType(song), cts.Token);
-                        await store.SaveAsync(trackId, localUri);
                         songBytes = song.Size ?? content.BytesRead;
+                        await store.SaveAsync(new DownloadedTrack
+                        {
+                            TrackId = trackId,
+                            LocalUri = localUri.ToString(),
+                            Title = song.Title,
+                            Artist = album.Artist ?? song.Artist,
+                            AlbumId = album.Id,
+                            AlbumName = album.Name,
+                            TrackNumber = song.Track,
+                            DiscNumber = song.DiscNumber,
+                            DurationSeconds = song.Duration,
+                            SizeBytes = songBytes,
+                            DownloadedAtUtc = DateTime.UtcNow,
+                        });
                         status = status with { BytesDone = bytesBefore };
                     }
 
@@ -149,8 +298,8 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         }
         finally
         {
-            _cancellation.TryRemove(album.Id, out _);
-            _status.TryRemove(album.Id, out _);
+            _cancellation.TryRemove(id, out _);
+            _status.TryRemove(id, out _);
         }
 
         // Erst nach dem Aufräumen melden, damit HasActiveDownloads beim Empfänger schon stimmt.
@@ -178,7 +327,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
 
     private DownloadStatus Report(DownloadStatus status)
     {
-        _status[status.AlbumId] = status;
+        _status[status.Id] = status;
         StatusChanged?.Invoke(this, status);
         return status;
     }

@@ -12,4 +12,9 @@ public interface IMediaFileWriter
     /// False, wenn die Datei inzwischen gelöscht wurde.
     /// </summary>
     bool Exists(Uri uri);
+
+    /// <summary>
+    /// Löscht die Datei. Ist sie schon weg, passiert nichts.
+    /// </summary>
+    Task DeleteAsync(Uri uri);
 }

@@ -4,11 +4,14 @@
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:subsonic="clr-namespace:Bard.Core.Subsonic;assembly=Bard.Core"
              xmlns:controls="clr-namespace:Bard.App.Controls"
+             xmlns:app="clr-namespace:Bard.App"
              x:Class="Bard.App.SubsonicArtistsPage"
              x:DataType="vm:SubsonicArtistsViewModel"
              Title="Subsonic">
 
     <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Downloads" Command="{Binding OpenDownloadsCommand}"
+                     IconImageSource="{FontImageSource FontFamily=MaterialIcons, Glyph={x:Static app:Icons.DownloadDone}, Color={StaticResource White}}" />
         <controls:SettingsToolbarItem />
     </ContentPage.ToolbarItems>
 

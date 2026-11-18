@@ -18,4 +18,5 @@ public static class Icons
 	public const string Cloud = "\ue2bd";
 	public const string Settings = "\ue8b8";
 	public const string MusicNote = "\ue405";
+	public const string DownloadDone = "\uf091";
 }

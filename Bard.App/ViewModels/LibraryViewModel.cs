@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Bard.Core.Audiobooks;
+using Bard.Core.Downloads;
 using Bard.Core.Library;
 using Bard.Core.Models;
 using Bard.Core.Playback;
@@ -8,11 +9,35 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Bard.App.ViewModels;
 
-public partial class LibraryViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker) : ObservableObject
+/// <summary>
+/// Ein Titel in der lokalen Bibliothek. Antippen spielt ihn, langes Drücken bietet Löschen an
+/// (funktioniert offline; bei fremden Dateien fragt Android per Systemdialog nach).
+/// </summary>
+public partial class TrackItem(Track track, Func<TrackItem, Task> play, Func<TrackItem, Task> showActions)
 {
+	public Track Track { get; } = track;
+
+	public bool IsBardDownload { get; } = track.Folder is { } folder && DownloadManager.IsBardDownloadFolder(folder);
+
+	[RelayCommand]
+	private Task PlayAsync() => play(this);
+
+	[RelayCommand]
+	private Task ShowActionsAsync() => showActions(this);
+}
+
+public partial class LibraryViewModel(
+	ILocalLibrary library,
+	IPlayer player,
+	AudiobookProgressTracker tracker,
+	DownloadManager downloads) : ObservableObject
+{
+	private const string DeleteDownloadAction = "Download löschen";
+	private const string DeleteFileAction = "Vom Gerät löschen";
+
 	private bool _loaded;
 
-	public ObservableCollection<Track> Tracks { get; } = [];
+	public ObservableCollection<TrackItem> Tracks { get; } = [];
 
 	[ObservableProperty]
 	public partial string Status { get; set; } = "";
@@ -41,10 +66,10 @@ public partial class LibraryViewModel(ILocalLibrary library, IPlayer player, Aud
 			Tracks.Clear();
 			foreach (var track in tracks)
 			{
-				Tracks.Add(track);
+				Tracks.Add(new TrackItem(track, PlayAsync, ShowActionsAsync));
 			}
 
-			Status = tracks.Count == 0 ? "Keine Musik auf dem Gerät gefunden." : $"{tracks.Count} Titel";
+			UpdateStatus();
 			_loaded = true;
 		}
 		catch (Exception ex)
@@ -57,11 +82,39 @@ public partial class LibraryViewModel(ILocalLibrary library, IPlayer player, Aud
 		}
 	}
 
-	[RelayCommand]
-	private async Task PlayAsync(Track track)
+	private async Task PlayAsync(TrackItem item)
 	{
 		await tracker.StopTrackingAsync();
-		await player.PlayAsync(track);
+		await player.PlayAsync(item.Track);
 		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
+
+	private async Task ShowActionsAsync(TrackItem item)
+	{
+		var deleteAction = item.IsBardDownload ? DeleteDownloadAction : DeleteFileAction;
+		var action = await Shell.Current.DisplayActionSheetAsync(item.Track.Title, "Abbrechen", null, deleteAction);
+		if (action != deleteAction)
+		{
+			return;
+		}
+
+		try
+		{
+			// Bei fremden Dateien zeigt Android selbst einen Bestätigungsdialog.
+			await downloads.DeleteLocalFileAsync(item.Track.StreamUri);
+			Tracks.Remove(item);
+			UpdateStatus();
+		}
+		catch (OperationCanceledException)
+		{
+			// Im Systemdialog abgelehnt: nichts zu tun.
+		}
+		catch (Exception ex)
+		{
+			Status = $"Löschen fehlgeschlagen: {ex.Message}";
+		}
+	}
+
+	private void UpdateStatus() =>
+		Status = Tracks.Count == 0 ? "Keine Musik auf dem Gerät gefunden." : $"{Tracks.Count} Titel";
 }

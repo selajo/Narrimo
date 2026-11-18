@@ -9,13 +9,13 @@ namespace Bard.App.Downloads;
 [BroadcastReceiver(Exported = false)]
 public class CancelDownloadReceiver : BroadcastReceiver
 {
-    public const string AlbumIdExtra = "albumId";
+    public const string DownloadIdExtra = "downloadId";
 
     public override void OnReceive(Context? context, Intent? intent)
     {
-        if (intent?.GetStringExtra(AlbumIdExtra) is { } albumId)
+        if (intent?.GetStringExtra(DownloadIdExtra) is { } downloadId)
         {
-            IPlatformApplication.Current?.Services.GetService<DownloadManager>()?.Cancel(albumId);
+            IPlatformApplication.Current?.Services.GetService<DownloadManager>()?.Cancel(downloadId);
         }
     }
 }

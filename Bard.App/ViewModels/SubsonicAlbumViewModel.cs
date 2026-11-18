@@ -10,7 +10,35 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Bard.App.ViewModels;
 
-public sealed record SongItem(Track Track, string Number, string Duration);
+/// <summary>
+/// Ein Titel in der Albumliste. Antippen und langes Drücken leiten an die Seite weiter
+/// (die Befehle liegen am Eintrag, weil das TouchBehavior die Seite nicht erreicht).
+/// </summary>
+public partial class SongItem(
+	SubsonicSong song,
+	Track track,
+	string number,
+	string duration,
+	Func<SongItem, Task> play,
+	Func<SongItem, Task> showActions) : ObservableObject
+{
+	public SubsonicSong Song { get; } = song;
+
+	public Track Track { get; } = track;
+
+	public string Number { get; } = number;
+
+	public string Duration { get; } = duration;
+
+	[ObservableProperty]
+	public partial bool IsDownloaded { get; set; }
+
+	[RelayCommand]
+	private Task PlayAsync() => play(this);
+
+	[RelayCommand]
+	private Task ShowActionsAsync() => showActions(this);
+}
 
 public partial class SubsonicAlbumViewModel(
 	SubsonicAccount account,
@@ -19,6 +47,9 @@ public partial class SubsonicAlbumViewModel(
 	DownloadManager downloads,
 	IDownloadNotifications notifications) : ObservableObject, IQueryAttributable
 {
+	private const string DownloadAction = "Herunterladen";
+	private const string DeleteAction = "Download löschen";
+
 	private SubsonicAlbum? _album;
 	private IReadOnlyList<SubsonicSong> _songs = [];
 
@@ -49,6 +80,12 @@ public partial class SubsonicAlbumViewModel(
 	[ObservableProperty]
 	public partial bool IsDownloading { get; set; }
 
+	/// <summary>
+	/// True, wenn mindestens ein Titel des Albums heruntergeladen ist und gerade nichts lädt.
+	/// </summary>
+	[ObservableProperty]
+	public partial bool CanDeleteDownload { get; set; }
+
 	public async void ApplyQueryAttributes(IDictionary<string, object> query)
 	{
 		if (query.TryGetValue("Album", out var value) && value is SubsonicAlbum album)
@@ -69,7 +106,6 @@ public partial class SubsonicAlbumViewModel(
 	/// <summary>
 	/// Spielt das ganze Album ab dem angetippten Titel – heruntergeladene Titel aus der lokalen Datei.
 	/// </summary>
-	[RelayCommand]
 	private async Task PlayAsync(SongItem item)
 	{
 		var index = Songs.IndexOf(item);
@@ -82,6 +118,25 @@ public partial class SubsonicAlbumViewModel(
 		await tracker.StopTrackingAsync();
 		await player.PlayAsync(queue, index);
 		await Shell.Current.GoToAsync(nameof(PlayerPage));
+	}
+
+	/// <summary>
+	/// Langes Drücken auf einen Titel: einzeln herunterladen oder den Download löschen.
+	/// </summary>
+	private async Task ShowSongActionsAsync(SongItem item)
+	{
+		var action = await Shell.Current.DisplayActionSheetAsync(
+			item.Track.Title, "Abbrechen", null, item.IsDownloaded ? DeleteAction : DownloadAction);
+
+		if (action == DownloadAction && _album is not null && await account.GetClientAsync() is { } client)
+		{
+			await notifications.RequestPermissionAsync();
+			_ = downloads.DownloadSongAsync(client, _album, item.Song);
+		}
+		else if (action == DeleteAction)
+		{
+			await DeleteAsync(() => downloads.DeleteTrackAsync(item.Track.Id));
+		}
 	}
 
 	/// <summary>
@@ -110,11 +165,59 @@ public partial class SubsonicAlbumViewModel(
 		}
 	}
 
+	[RelayCommand]
+	private async Task DeleteDownloadAsync()
+	{
+		if (_album is null)
+		{
+			return;
+		}
+
+		var confirmed = await Shell.Current.DisplayAlertAsync(
+			"Download löschen?", $"Alle heruntergeladenen Titel von „{_album.Name}“ werden vom Gerät gelöscht.", "Löschen", "Abbrechen");
+		if (confirmed)
+		{
+			await DeleteAsync(() => downloads.DeleteAlbumAsync(_album.Id));
+		}
+	}
+
+	private async Task DeleteAsync(Func<Task> delete)
+	{
+		try
+		{
+			await delete();
+			Status = "";
+		}
+		catch (OperationCanceledException)
+		{
+			// Im Systemdialog abgelehnt: nichts zu tun.
+		}
+		catch (Exception ex)
+		{
+			Status = $"Löschen fehlgeschlagen: {ex.Message}";
+		}
+
+		await UpdateDownloadStateAsync();
+	}
+
 	private void OnDownloadStatusChanged(object? sender, DownloadStatus status)
 	{
-		if (status.AlbumId == _album?.Id)
+		if (status.Id == _album?.Id)
 		{
 			MainThread.BeginInvokeOnMainThread(() => ApplyDownloadStatus(status));
+		}
+		else if (!status.IsActive && Songs.Any(s => DownloadManager.SongJobId(s.Song.Id) == status.Id))
+		{
+			// Einzelner Titel dieses Albums ist fertig (oder abgebrochen): Häkchen aktualisieren.
+			MainThread.BeginInvokeOnMainThread(() =>
+			{
+				if (status.Phase == DownloadPhase.Failed)
+				{
+					Status = $"Download fehlgeschlagen: {status.Error}";
+				}
+
+				_ = UpdateDownloadStateAsync();
+			});
 		}
 	}
 
@@ -125,10 +228,12 @@ public partial class SubsonicAlbumViewModel(
 		{
 			case DownloadPhase.Queued:
 				CanDownload = false;
+				CanDeleteDownload = false;
 				DownloadText = "Wartet auf anderen Download …";
 				break;
 			case DownloadPhase.Running:
 				CanDownload = false;
+				CanDeleteDownload = false;
 				DownloadText = $"Lädt herunter … {status.ProgressText}";
 				break;
 			case DownloadPhase.Failed:
@@ -152,12 +257,14 @@ public partial class SubsonicAlbumViewModel(
 		var downloaded = 0;
 		foreach (var song in Songs)
 		{
-			if (await downloads.IsDownloadedAsync(song.Track.Id))
+			song.IsDownloaded = await downloads.IsDownloadedAsync(song.Track.Id);
+			if (song.IsDownloaded)
 			{
 				downloaded++;
 			}
 		}
 
+		CanDeleteDownload = downloaded > 0;
 		(DownloadText, CanDownload) = downloaded switch
 		{
 			_ when Songs.Count == 0 => ("Album herunterladen", false),
@@ -188,9 +295,10 @@ public partial class SubsonicAlbumViewModel(
 			foreach (var song in _songs)
 			{
 				var duration = song.Duration is { } seconds ? TimeSpan.FromSeconds(seconds).ToString(@"m\:ss") : "";
-				Songs.Add(new SongItem(client.ToTrack(song), song.Track?.ToString() ?? "", duration));
+				Songs.Add(new SongItem(song, client.ToTrack(song), song.Track?.ToString() ?? "", duration, PlayAsync, ShowSongActionsAsync));
 			}
 
+			await downloads.FillMissingMetadataAsync(album, _songs);
 			await UpdateDownloadStateAsync();
 			Status = "";
 		}

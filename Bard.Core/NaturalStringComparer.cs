@@ -3,7 +3,7 @@ namespace Bard.Core;
 /// <summary>
 /// Vergleicht Zahlen in Texten nach ihrem Wert: "2 - Kapitel" kommt vor "10 - Kapitel".
 /// </summary>
-public sealed class NaturalStringComparer : IComparer<string>
+public sealed class NaturalStringComparer : IComparer<string?>
 {
     public static NaturalStringComparer Instance { get; } = new();
 

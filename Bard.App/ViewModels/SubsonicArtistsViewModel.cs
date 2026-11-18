@@ -73,5 +73,8 @@ public partial class SubsonicArtistsViewModel(SubsonicAccount account) : Observa
 		Shell.Current.GoToAsync(nameof(SubsonicArtistPage), new ShellNavigationQueryParameters { ["Artist"] = artist });
 
 	[RelayCommand]
+	private Task OpenDownloadsAsync() => Shell.Current.GoToAsync(nameof(DownloadsPage));
+
+	[RelayCommand]
 	private Task OpenSettingsAsync() => Shell.Current.GoToAsync(nameof(SettingsPage));
 }

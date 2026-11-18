@@ -9,7 +9,8 @@ public enum TrackSource
 
 /// <summary>
 /// Ein abspielbarer Titel – egal ob lokale Datei, Subsonic-Stream oder Download.
-/// Für den Player zählt nur <see cref="StreamUri"/>.
+/// Für den Player zählt nur <see cref="StreamUri"/>. <see cref="Folder"/> ist bei lokalen Dateien
+/// der Ordner relativ zum Speicher (z. B. "Music/Bard/Spiritbox/Tsunami Sea/").
 /// </summary>
 public sealed record Track(
     string Id,
@@ -19,4 +20,5 @@ public sealed record Track(
     TimeSpan? Duration,
     Uri StreamUri,
     TrackSource Source,
-    Uri? CoverUri = null);
+    Uri? CoverUri = null,
+    string? Folder = null);

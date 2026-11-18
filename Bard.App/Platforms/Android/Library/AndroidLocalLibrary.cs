@@ -82,7 +82,8 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
                 Album: cursor.GetString(albumColumn),
                 Duration: TimeSpan.FromMilliseconds(cursor.GetLong(durationColumn)),
                 StreamUri: new Uri(contentUri.ToString()!),
-                Source: TrackSource.Local);
+                Source: TrackSource.Local,
+                Folder: folder);
             files.Add(new AudiobookFile(folder, fileName, track));
         }
 

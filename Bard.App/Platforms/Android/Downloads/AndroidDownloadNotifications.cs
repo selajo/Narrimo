@@ -61,7 +61,7 @@ public sealed class AndroidDownloadNotifications : IDownloadNotifications
 
             case DownloadPhase.Completed:
                 Notify(ResultId(status), BuildResult(status, Android.Resource.Drawable.StatSysDownloadDone, status.BytesTotal > 0
-                    ? $"Heruntergeladen ({status.Total} Titel, {status.BytesTotal / 1024d / 1024d:0.0} MB)"
+                    ? status.Total == 1 ? $"Heruntergeladen ({status.BytesTotal / 1024d / 1024d:0.0} MB)" : $"Heruntergeladen ({status.Total} Titel, {status.BytesTotal / 1024d / 1024d:0.0} MB)"
                     : $"Heruntergeladen ({status.Total} Titel)"));
                 break;
 
@@ -95,14 +95,14 @@ public sealed class AndroidDownloadNotifications : IDownloadNotifications
     private Notification BuildProgress(DownloadStatus status) =>
         new NotificationCompat.Builder(_context, ChannelId)
             .SetSmallIcon(Android.Resource.Drawable.StatSysDownload)!
-            .SetContentTitle(status.AlbumName)!
+            .SetContentTitle(status.Name)!
             .SetContentText(status.ProgressText)!
             .SetProgress(ProgressMax, ProgressValue(status), false)!
             .SetOngoing(true)!
             .SetOnlyAlertOnce(true)!
             .SetSilent(true)!
             .SetContentIntent(OpenAppIntent())!
-            .AddAction(0, "Abbrechen", CancelIntent(status.AlbumId))!
+            .AddAction(0, "Abbrechen", CancelIntent(status.Id))!
             .Build()!;
 
     private const int ProgressMax = 1000;
@@ -116,7 +116,7 @@ public sealed class AndroidDownloadNotifications : IDownloadNotifications
     private Notification BuildResult(DownloadStatus status, int icon, string text) =>
         new NotificationCompat.Builder(_context, ChannelId)
             .SetSmallIcon(icon)!
-            .SetContentTitle(status.AlbumName)!
+            .SetContentTitle(status.Name)!
             .SetContentText(text)!
             .SetAutoCancel(true)!
             .SetContentIntent(OpenAppIntent())!
@@ -128,15 +128,15 @@ public sealed class AndroidDownloadNotifications : IDownloadNotifications
         return PendingIntent.GetActivity(_context, 0, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
     }
 
-    private PendingIntent CancelIntent(string albumId)
+    private PendingIntent CancelIntent(string downloadId)
     {
-        var intent = new Intent(_context, typeof(CancelDownloadReceiver)).PutExtra(CancelDownloadReceiver.AlbumIdExtra, albumId);
-        return PendingIntent.GetBroadcast(_context, albumId.GetHashCode(), intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
+        var intent = new Intent(_context, typeof(CancelDownloadReceiver)).PutExtra(CancelDownloadReceiver.DownloadIdExtra, downloadId);
+        return PendingIntent.GetBroadcast(_context, downloadId.GetHashCode(), intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
     }
 
     private void Notify(int id, Notification notification) => NotificationManagerCompat.From(_context)!.Notify(id, notification);
 
-    private static int ResultId(DownloadStatus status) => 2000 + (status.AlbumId.GetHashCode() & 0xFFFF);
+    private static int ResultId(DownloadStatus status) => 2000 + (status.Id.GetHashCode() & 0xFFFF);
 
     private void CreateChannel()
     {

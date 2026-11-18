@@ -4,6 +4,7 @@ using Bard.Core.Audiobooks;
 using Bard.Core.Downloads;
 using Bard.Core.Library;
 using Bard.Core.Playback;
+using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
 
 namespace Bard.App;
@@ -15,6 +16,7 @@ public static class MauiProgram
 		var builder = MauiApp.CreateBuilder();
 		builder
 			.UseMauiApp<App>()
+			.UseMauiCommunityToolkit()
 			.ConfigureFonts(fonts =>
 			{
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -51,6 +53,10 @@ public static class MauiProgram
 		builder.Services.AddTransient<SubsonicArtistPage>();
 		builder.Services.AddTransient<SubsonicAlbumViewModel>();
 		builder.Services.AddTransient<SubsonicAlbumPage>();
+		builder.Services.AddTransient<DownloadsViewModel>();
+		builder.Services.AddTransient<DownloadsPage>();
+		builder.Services.AddTransient<DownloadedAlbumViewModel>();
+		builder.Services.AddTransient<DownloadedAlbumPage>();
 		builder.Services.AddTransient<SettingsViewModel>();
 		builder.Services.AddTransient<SettingsPage>();
 

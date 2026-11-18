@@ -159,6 +159,127 @@ public class DownloadManagerTests
         Assert.Equal("Speicher voll", last?.Error);
     }
 
+    [Fact]
+    public async Task DownloadSongAsync_LoadsOnlyThatSong_IntoAlbumFolder()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        DownloadStatus? last = null;
+        manager.StatusChanged += (_, s) => last = s;
+
+        await manager.DownloadSongAsync(CreateClient(), Album, Songs[1]);
+
+        var saved = Assert.Single(_writer.Saved);
+        Assert.Equal("Music/Bard/Spiritbox/Tsunami Sea/02 - Perfect Soul.flac", saved.Folder + saved.FileName);
+        Assert.Equal(DownloadManager.SongJobId("s-2"), last?.Id);
+        Assert.Equal("Perfect Soul", last?.Name);
+    }
+
+    [Fact]
+    public async Task GetDownloadedAlbumsAsync_GroupsByAlbum_WithMetadataAndSize()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        var album = Assert.Single(await manager.GetDownloadedAlbumsAsync());
+
+        Assert.Equal("al-1", album.AlbumId);
+        Assert.Equal("Tsunami Sea", album.Name);
+        Assert.Equal("Spiritbox", album.Artist);
+        Assert.Equal(["Black Rainbow", "Perfect Soul"], album.Tracks.Select(t => t.Title));
+        Assert.Equal(6, album.SizeBytes);
+    }
+
+    [Fact]
+    public async Task GetDownloadedAlbumsAsync_DropsEntriesWhoseFileIsGone()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        _writer.DeleteAll();
+
+        Assert.Empty(await manager.GetDownloadedAlbumsAsync());
+        Assert.Empty(await _store.GetAllAsync());
+    }
+
+    [Fact]
+    public async Task FillMissingMetadataAsync_CompletesEntriesFromOlderVersions()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs[..1]);
+        var old = (await _store.GetAsync("subsonic:s-1"))!;
+        old.AlbumId = null;
+        old.AlbumName = null;
+        old.Title = null;
+
+        await manager.FillMissingMetadataAsync(Album, Songs);
+
+        var album = Assert.Single(await manager.GetDownloadedAlbumsAsync());
+        Assert.Equal("al-1", album.AlbumId);
+        Assert.Equal("Black Rainbow", Assert.Single(album.Tracks).Title);
+    }
+
+    [Fact]
+    public async Task GetDownloadedAlbumsAsync_OrdersTracksByDiscAndNumber()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        SubsonicSong[] songs =
+        [
+            new("s-10", "Zebra", null, null, 2, 1, 100, null),
+            new("s-11", "Alpha", null, null, 1, 2, 100, null),
+            new("s-12", "Mitte", null, null, 10, 1, 100, null),
+        ];
+        await manager.DownloadAlbumAsync(CreateClient(), Album, songs);
+
+        var album = Assert.Single(await manager.GetDownloadedAlbumsAsync());
+
+        Assert.Equal(["Zebra", "Mitte", "Alpha"], album.Tracks.Select(t => t.Title));
+        Assert.Equal(TimeSpan.FromSeconds(100), DownloadManager.ToTrack(album.Tracks[0]).Duration);
+    }
+
+    [Fact]
+    public async Task DeleteLocalFileAsync_MatchesByMediaId_EvenWithDifferentVolumeName()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs[..1]);
+        var stored = (await _store.GetAsync("subsonic:s-1"))!.LocalUri;  // content://media/external/audio/media/1
+
+        await manager.DeleteLocalFileAsync(new Uri(stored.Replace("/external/", "/external_primary/")));
+
+        Assert.Empty(await _store.GetAllAsync());
+    }
+
+    [Theory]
+    [InlineData("Music/Bard/Spiritbox/Tsunami Sea/", true)]
+    [InlineData("Download/Symfonium/Spiritbox/", false)]
+    public void IsBardDownloadFolder_RecognizesOwnFolder(string folder, bool expected) =>
+        Assert.Equal(expected, DownloadManager.IsBardDownloadFolder(folder));
+
+    [Fact]
+    public async Task DeleteTrackAsync_RemovesFileAndEntry()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        await manager.DeleteTrackAsync("subsonic:s-1");
+
+        Assert.False(await manager.IsDownloadedAsync("subsonic:s-1"));
+        Assert.True(await manager.IsDownloadedAsync("subsonic:s-2"));
+    }
+
+    [Fact]
+    public async Task DeleteAlbumAsync_RemovesAllSongsOfThatAlbum()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        var otherAlbum = Album with { Id = "al-2", Name = "Eternal Blue" };
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+        await manager.DownloadSongAsync(CreateClient(), otherAlbum, Songs[0] with { Id = "s-3" });
+
+        await manager.DeleteAlbumAsync(Album.Id);
+
+        var remaining = Assert.Single(await manager.GetDownloadedAlbumsAsync());
+        Assert.Equal("al-2", remaining.AlbumId);
+    }
+
     [Theory]
     [InlineData("AC/DC", "AC_DC")]
     [InlineData("What?", "What_")]
@@ -196,6 +317,12 @@ public class DownloadManagerTests
 
         public bool Exists(Uri uri) => _existing.Contains(uri);
 
+        public Task DeleteAsync(Uri uri)
+        {
+            _existing.Remove(uri);
+            return Task.CompletedTask;
+        }
+
         public void DeleteAll() => _existing.Clear();
     }
 
@@ -205,9 +332,11 @@ public class DownloadManagerTests
 
         public Task<DownloadedTrack?> GetAsync(string trackId) => Task.FromResult(_items.GetValueOrDefault(trackId));
 
-        public Task SaveAsync(string trackId, Uri localUri)
+        public Task<IReadOnlyList<DownloadedTrack>> GetAllAsync() => Task.FromResult<IReadOnlyList<DownloadedTrack>>(_items.Values.ToList());
+
+        public Task SaveAsync(DownloadedTrack track)
         {
-            _items[trackId] = new DownloadedTrack { TrackId = trackId, LocalUri = localUri.ToString(), DownloadedAtUtc = DateTime.UtcNow };
+            _items[track.TrackId] = track;
             return Task.CompletedTask;
         }
 

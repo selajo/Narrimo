@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Bard.App.ViewModels"
+             xmlns:controls="clr-namespace:Bard.App.Controls"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             x:Class="Bard.App.DownloadsPage"
+             x:DataType="vm:DownloadsViewModel"
+             Title="Downloads">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Label Text="{Binding Summary}" Padding="16,8" />
+
+        <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}">
+            <CollectionView ItemsSource="{Binding Albums}" SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DownloadedAlbumItem">
+                        <VerticalStackLayout x:Name="Row" Padding="16,10">
+                            <VerticalStackLayout.Behaviors>
+                                <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=VerticalStackLayout}"
+                                                       Command="{Binding OpenCommand}" LongPressCommand="{Binding DeleteCommand}" />
+                            </VerticalStackLayout.Behaviors>
+                            <Label Text="{Binding Album.Name}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                            <Label Text="{Binding Subtitle}" FontSize="13" TextColor="{StaticResource Gray500}" LineBreakMode="TailTruncation" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <controls:MiniPlayer Grid.Row="2" />
+    </Grid>
+
+</ContentPage>
