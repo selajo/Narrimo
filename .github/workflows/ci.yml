@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: MAUI-Android-Workload installieren
+        run: dotnet workload install maui-android
+
+      - name: Android-SDK-Abhängigkeiten installieren
+        run: >
+          dotnet build Bard.App/Bard.App.csproj
+          -t:InstallAndroidDependencies
+          -f net10.0-android
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:AcceptAndroidSDKLicenses=True
+
+      - name: Restore
+        run: dotnet restore Bard.slnx
+
+      - name: Build
+        run: dotnet build Bard.slnx --no-restore -c Release -p:AndroidSdkDirectory="$ANDROID_HOME"
+
+      - name: Test
+        run: dotnet test Bard.Core.Tests/Bard.Core.Tests.csproj --no-build -c Release --logger "trx" --results-directory TestResults
+
+      - name: Testergebnisse hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
