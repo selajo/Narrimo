@@ -2,21 +2,120 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:app="clr-namespace:Bard.App"
              x:Class="Bard.App.SettingsPage"
              x:DataType="vm:SettingsViewModel"
              Title="Einstellungen">
 
-    <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="12">
-            <Label Text="Darstellung" FontSize="18" FontAttributes="Bold" />
-            <Picker Title="Design" ItemsSource="{Binding ThemeNames}" SelectedIndex="{Binding ThemeIndex}" />
+    <ContentPage.Resources>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
 
-            <Label Text="Subsonic-Server" FontSize="18" FontAttributes="Bold" Margin="0,24,0,0" />
-            <Entry Placeholder="https://music.example.com" Text="{Binding ServerUrl}" Keyboard="Url" />
-            <Entry Placeholder="Benutzer" Text="{Binding Username}" />
-            <Entry Placeholder="Passwort" Text="{Binding Password}" IsPassword="True" />
-            <Button Text="Verbinden" Command="{Binding ConnectCommand}" />
-            <Label Text="{Binding Status}" />
+        <Style TargetType="Label" x:Key="FieldIcon">
+            <Setter Property="FontFamily" Value="MaterialIcons" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,0,16,24" Spacing="8">
+
+            <Label Text="DARSTELLUNG" Style="{StaticResource SectionHeader}" Margin="4,8,0,4" />
+            <Border Style="{StaticResource Card}" Padding="6" StrokeShape="RoundRectangle 28">
+                <FlexLayout BindableLayout.ItemsSource="{Binding ThemeOptions}" Direction="Row">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ThemeOption">
+                            <Border FlexLayout.Grow="1" FlexLayout.Basis="0" HeightRequest="44" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 22" BackgroundColor="Transparent">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectCommand}" />
+                                </Border.GestureRecognizers>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <HorizontalStackLayout Spacing="6" HorizontalOptions="Center" VerticalOptions="Center">
+                                    <Label Text="{Binding Icon}" FontFamily="MaterialIcons" FontSize="18" VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Text="{Binding Name}" FontSize="14" VerticalOptions="Center">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                                                <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </HorizontalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </Border>
+
+            <Label Text="SUBSONIC-SERVER" Style="{StaticResource SectionHeader}" />
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Eigene Musik vom Server streamen und für unterwegs herunterladen." FontSize="13"
+                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" Margin="4,0,4,4" />
+
+                    <Label Text="Adresse" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource CardInputField}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <Label Text="{x:Static app:Icons.Dns}" Style="{StaticResource FieldIcon}" />
+                            <Entry Grid.Column="1" Placeholder="https://music.example.com" Text="{Binding ServerUrl}" Keyboard="Url" ReturnType="Next" />
+                        </Grid>
+                    </Border>
+
+                    <Label Text="Benutzer" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource CardInputField}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <Label Text="{x:Static app:Icons.Person}" Style="{StaticResource FieldIcon}" />
+                            <Entry Grid.Column="1" Placeholder="Benutzername" Text="{Binding Username}" ReturnType="Next" />
+                        </Grid>
+                    </Border>
+
+                    <Label Text="Passwort" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource CardInputField}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Label Text="{x:Static app:Icons.Lock}" Style="{StaticResource FieldIcon}" />
+                            <Entry Grid.Column="1" Placeholder="Passwort" Text="{Binding Password}" IsPassword="{Binding IsPasswordHidden}"
+                                   ReturnType="Go" ReturnCommand="{Binding ConnectCommand}" />
+                            <Button Grid.Column="2" Text="{Binding PasswordToggleIcon}" Command="{Binding TogglePasswordCommand}"
+                                    Style="{StaticResource PlayerButton}" FontSize="20"
+                                    TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                        </Grid>
+                    </Border>
+
+                    <Button Text="Verbinden" Command="{Binding ConnectCommand}" Style="{StaticResource PillButton}" Margin="0,8,0,0">
+                        <Button.ImageSource>
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Link}" Size="22"
+                                             Color="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                        </Button.ImageSource>
+                    </Button>
+
+                    <Label Text="{Binding Status}" FontSize="13" HorizontalTextAlignment="Center"
+                           IsVisible="{Binding Status, Converter={StaticResource HasText}}"
+                           Style="{StaticResource AccentLabel}">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsStatusError}" Value="True">
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Error}, Dark={StaticResource ErrorDark}}" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding Version}" FontSize="12" HorizontalOptions="Center" Margin="0,24,0,0"
+                   TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray500}}" />
         </VerticalStackLayout>
     </ScrollView>
 

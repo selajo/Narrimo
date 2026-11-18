@@ -27,6 +27,10 @@
     <Color x:Key="Surface">#DBE6EF</Color>
     <Color x:Key="SurfaceDark">#2A2F36</Color>
 
+    <!-- Fehlermeldungen -->
+    <Color x:Key="Error">#C62828</Color>
+    <Color x:Key="ErrorDark">#FF8A80</Color>
+
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>
     <Color x:Key="Magenta">#D600AA</Color>

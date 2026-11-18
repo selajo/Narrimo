@@ -21,4 +21,13 @@ public static class Icons
 	public const string DownloadDone = "\uf091";
 	public const string Shuffle = "\ue043";
 	public const string GraphicEq = "\ue1b8";
+	public const string BrightnessAuto = "\ue1ab";
+	public const string LightMode = "\ue518";
+	public const string DarkMode = "\ue51c";
+	public const string Dns = "\ue875";
+	public const string Person = "\ue7fd";
+	public const string Lock = "\ue897";
+	public const string Visibility = "\ue8f4";
+	public const string VisibilityOff = "\ue8f5";
+	public const string Link = "\ue157";
 }

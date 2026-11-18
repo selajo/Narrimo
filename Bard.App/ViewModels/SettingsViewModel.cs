@@ -5,32 +5,56 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Bard.App.ViewModels;
 
+/// <summary>
+/// Ein Feld im Design-Umschalter (System, Hell, Dunkel).
+/// </summary>
+public partial class ThemeOption(string name, string icon, AppTheme theme, Action<ThemeOption> select) : ObservableObject
+{
+	public string Name { get; } = name;
+
+	public string Icon { get; } = icon;
+
+	public AppTheme Theme { get; } = theme;
+
+	[ObservableProperty]
+	public partial bool IsSelected { get; set; }
+
+	[RelayCommand]
+	private void Select() => select(this);
+}
+
 public partial class SettingsViewModel : ObservableObject
 {
-	private static readonly AppTheme[] ThemeOptions = [AppTheme.Unspecified, AppTheme.Light, AppTheme.Dark];
-
 	private readonly SubsonicAccount _account;
 
 	public SettingsViewModel(SubsonicAccount account)
 	{
 		_account = account;
-		ThemeIndex = Math.Max(0, Array.IndexOf(ThemeOptions, ThemeService.Current));
+		ThemeOptions =
+		[
+			new ThemeOption("System", Icons.BrightnessAuto, AppTheme.Unspecified, SelectTheme),
+			new ThemeOption("Hell", Icons.LightMode, AppTheme.Light, SelectTheme),
+			new ThemeOption("Dunkel", Icons.DarkMode, AppTheme.Dark, SelectTheme),
+		];
+		MarkSelectedTheme();
 		_ = LoadAsync();
 	}
 
-	/// <summary>
-	/// Reihenfolge passend zu <see cref="ThemeOptions"/>.
-	/// </summary>
-	public IReadOnlyList<string> ThemeNames { get; } = ["System", "Hell", "Dunkel"];
+	public IReadOnlyList<ThemeOption> ThemeOptions { get; }
 
-	[ObservableProperty]
-	public partial int ThemeIndex { get; set; }
+	public string Version { get; } = $"Bard {AppInfo.VersionString} ({AppInfo.BuildString})";
 
-	partial void OnThemeIndexChanged(int value)
+	private void SelectTheme(ThemeOption option)
 	{
-		if (value >= 0 && value < ThemeOptions.Length)
+		ThemeService.Set(option.Theme);
+		MarkSelectedTheme();
+	}
+
+	private void MarkSelectedTheme()
+	{
+		foreach (var option in ThemeOptions)
 		{
-			ThemeService.Set(ThemeOptions[value]);
+			option.IsSelected = option.Theme == ThemeService.Current;
 		}
 	}
 
@@ -44,7 +68,22 @@ public partial class SettingsViewModel : ObservableObject
 	public partial string Password { get; set; } = "";
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(PasswordToggleIcon))]
+	public partial bool IsPasswordHidden { get; set; } = true;
+
+	public string PasswordToggleIcon => IsPasswordHidden ? Icons.Visibility : Icons.VisibilityOff;
+
+	[ObservableProperty]
 	public partial string Status { get; set; } = "";
+
+	/// <summary>
+	/// True, wenn <see cref="Status"/> einen Fehler meldet (wird dann rot angezeigt).
+	/// </summary>
+	[ObservableProperty]
+	public partial bool IsStatusError { get; set; }
+
+	[RelayCommand]
+	private void TogglePassword() => IsPasswordHidden = !IsPasswordHidden;
 
 	[RelayCommand]
 	private async Task ConnectAsync()
@@ -52,11 +91,13 @@ public partial class SettingsViewModel : ObservableObject
 		if (!Uri.TryCreate(ServerUrl.Trim(), UriKind.Absolute, out var serverUrl))
 		{
 			Status = "Bitte eine vollständige Adresse eingeben, z. B. https://music.example.com";
+			IsStatusError = true;
 			return;
 		}
 
 		try
 		{
+			IsStatusError = false;
 			Status = "Verbinde …";
 			await _account.ConnectAsync(new SubsonicCredentials(serverUrl, Username.Trim(), Password));
 			Status = "Verbunden ✓";
@@ -64,6 +105,7 @@ public partial class SettingsViewModel : ObservableObject
 		catch (Exception ex)
 		{
 			Status = $"Fehler: {ex.Message}";
+			IsStatusError = true;
 		}
 	}
 

@@ -455,12 +455,42 @@
         <Setter Property="VerticalTextAlignment" Value="Center" />
     </Style>
 
-    <!-- Abgerundeter Hintergrund um eine SearchBar -->
-    <Style TargetType="Border" x:Key="SearchField">
+    <!-- Abgerundeter Hintergrund um eine SearchBar oder ein Entry -->
+    <Style TargetType="Border" x:Key="InputField">
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}" />
         <Setter Property="StrokeThickness" Value="0" />
         <Setter Property="StrokeShape" Value="RoundRectangle 24" />
         <Setter Property="Padding" Value="4,0" />
+    </Style>
+
+    <!-- Eingabefeld innerhalb einer Card: hebt sich mit der Seitenfarbe von der Card ab -->
+    <Style TargetType="Border" x:Key="CardInputField" BasedOn="{StaticResource InputField}">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}" />
+        <Setter Property="Padding" Value="14,0,4,0" />
+    </Style>
+
+    <!-- Erhöhte Fläche, die zusammengehörige Einstellungen bündelt -->
+    <Style TargetType="Border" x:Key="Card">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 20" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <!-- Überschrift über einer Card, z. B. in den Einstellungen -->
+    <Style TargetType="Label" x:Key="SectionHeader">
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="CharacterSpacing" Value="1" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+        <Setter Property="Margin" Value="4,20,0,4" />
+    </Style>
+
+    <!-- Kleine Beschriftung über einem Eingabefeld -->
+    <Style TargetType="Label" x:Key="FieldLabel">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+        <Setter Property="Margin" Value="4,0,0,-4" />
     </Style>
 
     <!-- Runde Knöpfe für die Hauptaktion (gefüllt) und eine Nebenaktion (getönt) -->
@@ -472,6 +502,18 @@
         <Setter Property="CornerRadius" Value="24" />
         <Setter Property="HeightRequest" Value="48" />
         <Setter Property="ContentLayout" Value="Left,8" />
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Property="Opacity" Value="0.5" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
     </Style>
 
     <Style TargetType="Button" x:Key="TonalPillButton" BasedOn="{StaticResource PillButton}">

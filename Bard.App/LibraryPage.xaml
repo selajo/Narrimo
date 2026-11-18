@@ -19,7 +19,7 @@
 
     <Grid RowDefinitions="Auto,*,Auto">
         <VerticalStackLayout Padding="16,4,16,12" Spacing="12">
-            <Border Style="{StaticResource SearchField}">
+            <Border Style="{StaticResource InputField}">
                 <SearchBar Text="{Binding SearchText}" Placeholder="Titel, Künstler oder Album" />
             </Border>
 
