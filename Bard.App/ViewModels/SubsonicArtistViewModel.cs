@@ -204,16 +204,24 @@ public partial class SubsonicArtistViewModel(
 
 	private void OnDownloadStatusChanged(object? sender, DownloadStatus status)
 	{
-		var item = Albums.FirstOrDefault(a => a.Album.Id == status.Id);
-		if (item is not null && status.Phase == DownloadPhase.Running)
+		// Auch einzelne Titel melden ihr Album, damit die Karte im Raster den Fortschritt zeigt.
+		var item = Albums.FirstOrDefault(a => a.Album.Id == status.AlbumId);
+		if (item is not null && status.IsActive)
 		{
-			MainThread.BeginInvokeOnMainThread(() => item.DownloadInfo = $"lädt {status.Fraction:P0}");
+			MainThread.BeginInvokeOnMainThread(() => item.DownloadInfo = ActiveInfo(status));
 		}
 		else if (!status.IsActive)
 		{
 			MainThread.BeginInvokeOnMainThread(() => _ = UpdateDownloadInfoAsync());
 		}
 	}
+
+	private static string ActiveInfo(DownloadStatus status) => (status.Phase, status.IsSongJob) switch
+	{
+		(DownloadPhase.Queued, _) => "wartet auf Download",
+		(_, true) => $"lädt Titel · {status.Fraction:P0}",
+		_ => $"lädt {status.Fraction:P0}",
+	};
 
 	private async Task UpdateDownloadInfoAsync()
 	{
@@ -228,6 +236,15 @@ public partial class SubsonicArtistViewModel(
 				var n when n >= item.Album.SongCount => "Heruntergeladen",
 				var n => $"{n}/{item.Album.SongCount} heruntergeladen",
 			};
+		}
+
+		// Laufende Downloads (z. B. vor dem Öffnen der Seite gestartet) haben Vorrang.
+		foreach (var active in downloads.ActiveDownloads)
+		{
+			if (Albums.FirstOrDefault(a => a.Album.Id == active.AlbumId) is { } item)
+			{
+				item.DownloadInfo = ActiveInfo(active);
+			}
 		}
 	}
 

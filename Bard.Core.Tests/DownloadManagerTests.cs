@@ -153,10 +153,13 @@ public class DownloadManagerTests
 
         Assert.Equal(DownloadPhase.Running, manager.GetStatus(Album.Id)?.Phase);
         Assert.Equal(DownloadPhase.Queued, manager.GetStatus(otherAlbum.Id)?.Phase);
+        Assert.Equal([Album.Id, otherAlbum.Id], manager.ActiveDownloads.Select(d => d.Id));
+        Assert.All(manager.ActiveDownloads, d => Assert.False(d.IsSongJob));
 
         release.SetResult();
         Assert.Equal(DownloadPhase.Completed, await first);
         Assert.Equal(DownloadPhase.Completed, await second);
+        Assert.Empty(manager.ActiveDownloads);
     }
 
     [Fact]
@@ -188,6 +191,8 @@ public class DownloadManagerTests
         Assert.Equal("Music/Bard/Spiritbox/Tsunami Sea/02 - Perfect Soul.flac", saved.Folder + saved.FileName);
         Assert.Equal(DownloadManager.SongJobId("s-2"), last?.Id);
         Assert.Equal("Perfect Soul", last?.Name);
+        Assert.Equal(Album.Id, last?.AlbumId);
+        Assert.True(last?.IsSongJob);
     }
 
     [Fact]

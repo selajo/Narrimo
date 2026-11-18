@@ -521,4 +521,12 @@
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
     </Style>
 
+    <!-- Runder Knopf nur mit Symbol (Material Icons), z. B. Löschen neben dem Download-Knopf -->
+    <Style TargetType="Button" x:Key="RoundIconButton" BasedOn="{StaticResource TonalPillButton}">
+        <Setter Property="FontFamily" Value="MaterialIcons" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="WidthRequest" Value="48" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
 </ResourceDictionary>

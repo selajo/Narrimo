@@ -3,6 +3,8 @@ using Bard.App.Controls;
 using Bard.App.Services;
 using Bard.Core.Audiobooks;
 using Bard.Core.Downloads;
+using Bard.Core.Library;
+using Bard.Core.Models;
 using Bard.Core.Playback;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,7 +14,7 @@ namespace Bard.App.ViewModels;
 /// <summary>
 /// Ein heruntergeladener Titel in der Offline-Albumansicht.
 /// </summary>
-public partial class DownloadedTrackItem(DownloadedTrack track, Func<DownloadedTrackItem, Task> play, Func<DownloadedTrackItem, Task> showActions)
+public partial class DownloadedTrackItem(DownloadedTrack track, Func<DownloadedTrackItem, Task> play, Func<DownloadedTrackItem, Task> showActions) : ObservableObject
 {
 	public DownloadedTrack Track { get; } = track;
 
@@ -21,6 +23,12 @@ public partial class DownloadedTrackItem(DownloadedTrack track, Func<DownloadedT
 	public string Number { get; } = track.TrackNumber?.ToString() ?? "";
 
 	public string Size { get; } = DownloadsViewModel.FormatSize(track.SizeBytes);
+
+	/// <summary>
+	/// True, wenn dieser Titel gerade im Player ist.
+	/// </summary>
+	[ObservableProperty]
+	public partial bool IsCurrent { get; set; }
 
 	[RelayCommand]
 	private Task PlayAsync() => play(this);
@@ -35,6 +43,7 @@ public partial class DownloadedTrackItem(DownloadedTrack track, Func<DownloadedT
 /// </summary>
 public partial class DownloadedAlbumViewModel(
 	DownloadManager downloads,
+	ILocalLibrary library,
 	IPlayer player,
 	AudiobookProgressTracker tracker) : ObservableObject, IQueryAttributable
 {
@@ -48,7 +57,30 @@ public partial class DownloadedAlbumViewModel(
 	public partial string Title { get; set; } = "";
 
 	[ObservableProperty]
+	public partial string? Artist { get; set; }
+
+	/// <summary>
+	/// Z. B. "11 Titel · 43 min · 332,9 MB".
+	/// </summary>
+	[ObservableProperty]
 	public partial string Summary { get; set; } = "";
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(HasNoCover))]
+	public partial ImageSource? Cover { get; set; }
+
+	public bool HasNoCover => Cover is null;
+
+	/// <summary>
+	/// Beim Anzeigen der Seite: den gerade gespielten Titel mitverfolgen.
+	/// </summary>
+	public void Attach()
+	{
+		player.TrackChanged += OnTrackChanged;
+		UpdateCurrentTrack();
+	}
+
+	public void Detach() => player.TrackChanged -= OnTrackChanged;
 
 	public async void ApplyQueryAttributes(IDictionary<string, object> query)
 	{
@@ -72,12 +104,36 @@ public partial class DownloadedAlbumViewModel(
 		await Shell.Current.GoToAsync("..");
 	}
 
-	private async Task PlayAsync(DownloadedTrackItem item)
+	[RelayCommand]
+	private Task PlayAllAsync() => Tracks.Count == 0 ? Task.CompletedTask : PlayAsync(Tracks[0]);
+
+	[RelayCommand]
+	private Task ShuffleAsync()
 	{
-		var queue = Tracks.Select(t => DownloadManager.ToTrack(t.Track)).ToList();
+		var queue = Tracks.Select(t => DownloadManager.ToTrack(t.Track)).ToArray();
+		Random.Shared.Shuffle(queue);
+		return PlayQueueAsync(queue, 0);
+	}
+
+	private Task PlayAsync(DownloadedTrackItem item) =>
+		PlayQueueAsync(Tracks.Select(t => DownloadManager.ToTrack(t.Track)).ToList(), Tracks.IndexOf(item));
+
+	private async Task PlayQueueAsync(IReadOnlyList<Track> queue, int startIndex)
+	{
 		await tracker.StopTrackingAsync();
-		await player.PlayAsync(queue, Tracks.IndexOf(item));
+		await player.PlayAsync(queue, startIndex);
 		await Shell.Current.GoToAsync(nameof(PlayerPage));
+	}
+
+	private void OnTrackChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);
+
+	private void UpdateCurrentTrack()
+	{
+		var currentId = player.CurrentTrack?.Id;
+		foreach (var item in Tracks)
+		{
+			item.IsCurrent = item.Track.TrackId == currentId;
+		}
 	}
 
 	private async Task ShowActionsAsync(DownloadedTrackItem item)
@@ -116,10 +172,23 @@ public partial class DownloadedAlbumViewModel(
 		}
 
 		Title = album.Name;
-		Summary = $"{album.Artist ?? "Unbekannt"} · {album.Tracks.Count} Titel · {DownloadsViewModel.FormatSize(album.SizeBytes)}";
+		Artist = album.Artist;
+		var duration = TimeSpan.FromSeconds(album.Tracks.Sum(t => t.DurationSeconds ?? 0));
+		Summary = string.Join(" · ", new[]
+		{
+			DownloadsViewModel.FormatTrackCount(album.Tracks.Count),
+			duration > TimeSpan.Zero ? Audiobook.FormatDuration(duration) : null,
+			DownloadsViewModel.FormatSize(album.SizeBytes),
+		}.Where(s => s is not null));
 		foreach (var track in album.Tracks)
 		{
 			Tracks.Add(new DownloadedTrackItem(track, PlayAsync, ShowActionsAsync));
+		}
+
+		UpdateCurrentTrack();
+		if (Cover is null && await DownloadsViewModel.LoadCoverAsync(library, album) is { } cover)
+		{
+			Cover = ImageSource.FromStream(() => new MemoryStream(cover));
 		}
 	}
 }

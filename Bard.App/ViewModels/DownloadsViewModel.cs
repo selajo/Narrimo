@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Bard.App.Services;
 using Bard.Core.Downloads;
+using Bard.Core.Library;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -9,12 +10,22 @@ namespace Bard.App.ViewModels;
 /// <summary>
 /// Ein heruntergeladenes Album in der Übersicht. Antippen öffnet es, langes Drücken bietet Löschen an.
 /// </summary>
-public partial class DownloadedAlbumItem(DownloadedAlbum album, Func<DownloadedAlbumItem, Task> open, Func<DownloadedAlbumItem, Task> delete)
+public partial class DownloadedAlbumItem(DownloadedAlbum album, Func<DownloadedAlbumItem, Task> open, Func<DownloadedAlbumItem, Task> delete) : ObservableObject
 {
 	public DownloadedAlbum Album { get; } = album;
 
-	public string Subtitle { get; } =
-		$"{album.Artist ?? "Unbekannt"} · {album.Tracks.Count} Titel · {DownloadsViewModel.FormatSize(album.SizeBytes)}";
+	public string Subtitle { get; } = $"{album.Artist ?? "Unbekannt"} · {DownloadsViewModel.FormatTrackCount(album.Tracks.Count)}";
+
+	public string Size { get; } = DownloadsViewModel.FormatSize(album.SizeBytes);
+
+	/// <summary>
+	/// Aus der ersten heruntergeladenen Datei gelesen (geht also auch offline); wird im Hintergrund nachgereicht.
+	/// </summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(HasNoCover))]
+	public partial ImageSource? Cover { get; set; }
+
+	public bool HasNoCover => Cover is null;
 
 	[RelayCommand]
 	private Task OpenAsync() => open(this);
@@ -23,12 +34,84 @@ public partial class DownloadedAlbumItem(DownloadedAlbum album, Func<DownloadedA
 	private Task DeleteAsync() => delete(this);
 }
 
-public partial class DownloadsViewModel(DownloadManager downloads) : ObservableObject
+/// <summary>
+/// Ein laufender oder wartender Download im Bereich "Läuft gerade". Wird bei jedem Fortschritt aktualisiert.
+/// </summary>
+public partial class ActiveDownloadItem(string id, Action<ActiveDownloadItem> cancel) : ObservableObject
 {
-	public ObservableCollection<DownloadedAlbumItem> Albums { get; } = [];
+	public string Id { get; } = id;
 
 	[ObservableProperty]
+	public partial string Name { get; set; } = "";
+
+	/// <summary>
+	/// Z. B. "Album · 3/12 Titel · 45,3 / 120,8 MB" oder "Titel · wartet".
+	/// </summary>
+	[ObservableProperty]
+	public partial string ProgressText { get; set; } = "";
+
+	[ObservableProperty]
+	public partial double Fraction { get; set; }
+
+	public void Update(DownloadStatus status)
+	{
+		Name = status.Name;
+		Fraction = status.Fraction;
+		var kind = status.IsSongJob ? "Titel" : "Album";
+		ProgressText = status.Phase == DownloadPhase.Queued ? $"{kind} · wartet" : $"{kind} · {status.ProgressText}";
+	}
+
+	[RelayCommand]
+	private void Cancel() => cancel(this);
+}
+
+public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary library) : ObservableObject
+{
+	/// <summary>
+	/// Kantenlänge der Vorschaubilder in Pixeln (groß genug auch für die Albumseite).
+	/// </summary>
+	public const int CoverSize = 480;
+
+	/// <summary>
+	/// Cover je Album, damit sie beim erneuten Anzeigen der Seite nicht neu gelesen werden.
+	/// </summary>
+	private readonly Dictionary<string, byte[]?> _covers = [];
+
+	private CancellationTokenSource? _coverLoading;
+
+	public ObservableCollection<DownloadedAlbumItem> Albums { get; } = [];
+
+	/// <summary>
+	/// Laufende und wartende Downloads, der laufende zuerst.
+	/// </summary>
+	public ObservableCollection<ActiveDownloadItem> Active { get; } = [];
+
+	[ObservableProperty]
+	public partial bool HasActive { get; set; }
+
+	/// <summary>
+	/// Belegter Speicher, groß in der Karte oben, z. B. "447,8 MB".
+	/// </summary>
+	[ObservableProperty]
+	public partial string TotalSize { get; set; } = "";
+
+	/// <summary>
+	/// Z. B. "2 Alben · 15 Titel".
+	/// </summary>
+	[ObservableProperty]
 	public partial string Summary { get; set; } = "";
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(HasAlbums))]
+	public partial bool IsEmpty { get; set; }
+
+	public bool HasAlbums => !IsEmpty;
+
+	/// <summary>
+	/// Fehlermeldung; leer, wenn alles geklappt hat.
+	/// </summary>
+	[ObservableProperty]
+	public partial string Error { get; set; } = "";
 
 	[ObservableProperty]
 	public partial bool IsLoading { get; set; }
@@ -36,12 +119,69 @@ public partial class DownloadsViewModel(DownloadManager downloads) : ObservableO
 	public static string FormatSize(long bytes) =>
 		bytes >= 1024L * 1024 * 1024 ? $"{bytes / 1024d / 1024 / 1024:0.0} GB" : $"{bytes / 1024d / 1024:0.0} MB";
 
+	public static string FormatTrackCount(int count) => count == 1 ? "1 Titel" : $"{count} Titel";
+
+	/// <summary>
+	/// Beim Anzeigen der Seite: Downloads laden und laufende mitverfolgen.
+	/// </summary>
+	public async Task AttachAsync()
+	{
+		downloads.StatusChanged += OnDownloadStatusChanged;
+		SyncActive();
+		await LoadAsync();
+	}
+
+	public void Detach() => downloads.StatusChanged -= OnDownloadStatusChanged;
+
+	private void OnDownloadStatusChanged(object? sender, DownloadStatus status) =>
+		MainThread.BeginInvokeOnMainThread(() =>
+		{
+			SyncActive();
+			if (!status.IsActive)
+			{
+				// Fertig, abgebrochen oder fehlgeschlagen: Alben und Speicher neu zählen.
+				_ = LoadAsync();
+			}
+		});
+
+	/// <summary>
+	/// Gleicht <see cref="Active"/> mit dem DownloadManager ab; vorhandene Einträge werden aktualisiert statt ersetzt,
+	/// damit die Fortschrittsbalken nicht flackern.
+	/// </summary>
+	private void SyncActive()
+	{
+		var current = downloads.ActiveDownloads;
+		for (var i = Active.Count - 1; i >= 0; i--)
+		{
+			if (current.All(s => s.Id != Active[i].Id))
+			{
+				Active.RemoveAt(i);
+			}
+		}
+
+		for (var i = 0; i < current.Count; i++)
+		{
+			var item = Active.FirstOrDefault(a => a.Id == current[i].Id);
+			if (item is null)
+			{
+				item = new ActiveDownloadItem(current[i].Id, a => downloads.Cancel(a.Id));
+				Active.Insert(Math.Min(i, Active.Count), item);
+			}
+
+			item.Update(current[i]);
+		}
+
+		HasActive = Active.Count > 0;
+		IsEmpty = Albums.Count == 0 && !HasActive;
+	}
+
 	[RelayCommand]
 	public async Task LoadAsync()
 	{
 		try
 		{
 			IsLoading = true;
+			Error = "";
 			var albums = await downloads.GetDownloadedAlbumsAsync();
 			Albums.Clear();
 			foreach (var album in albums)
@@ -49,17 +189,54 @@ public partial class DownloadsViewModel(DownloadManager downloads) : ObservableO
 				Albums.Add(new DownloadedAlbumItem(album, OpenAlbumAsync, DeleteAlbumAsync));
 			}
 
-			Summary = albums.Count == 0
-				? "Noch nichts heruntergeladen. Lange auf ein Album oder einen Titel drücken, um ihn herunterzuladen."
-				: $"{albums.Count} Alben · {albums.Sum(a => a.Tracks.Count)} Titel · {FormatSize(albums.Sum(a => a.SizeBytes))}";
+			IsEmpty = albums.Count == 0 && !HasActive;
+			TotalSize = FormatSize(albums.Sum(a => a.SizeBytes));
+			var albumCount = albums.Count == 1 ? "1 Album" : $"{albums.Count} Alben";
+			Summary = $"{albumCount} · {FormatTrackCount(albums.Sum(a => a.Tracks.Count))}";
+
+			_coverLoading?.Cancel();
+			_coverLoading = new CancellationTokenSource();
+			_ = LoadCoversAsync([.. Albums], _coverLoading.Token);
 		}
 		catch (Exception ex)
 		{
-			Summary = $"Fehler: {ex.Message}";
+			Error = $"Fehler: {ex.Message}";
 		}
 		finally
 		{
 			IsLoading = false;
+		}
+	}
+
+	/// <summary>
+	/// Cover aus der ersten Datei des Albums. Auch von der Albumseite genutzt.
+	/// </summary>
+	public static async Task<byte[]?> LoadCoverAsync(ILocalLibrary library, DownloadedAlbum album, CancellationToken cancellationToken = default) =>
+		album.Tracks.Count == 0
+			? null
+			: await library.GetCoverThumbnailAsync(DownloadManager.ToTrack(album.Tracks[0]), CoverSize, cancellationToken);
+
+	private async Task LoadCoversAsync(IReadOnlyList<DownloadedAlbumItem> items, CancellationToken cancellationToken)
+	{
+		try
+		{
+			foreach (var item in items)
+			{
+				if (!_covers.TryGetValue(item.Album.AlbumId, out var cover))
+				{
+					cover = await LoadCoverAsync(library, item.Album, cancellationToken);
+					_covers[item.Album.AlbumId] = cover;
+				}
+
+				if (cover is not null)
+				{
+					item.Cover = ImageSource.FromStream(() => new MemoryStream(cover));
+				}
+			}
+		}
+		catch (Exception)
+		{
+			// Neu geladen oder Cover nicht lesbar: dann bleibt der Platzhalter.
 		}
 	}
 
@@ -70,7 +247,7 @@ public partial class DownloadsViewModel(DownloadManager downloads) : ObservableO
 	private async Task DeleteAlbumAsync(DownloadedAlbumItem item)
 	{
 		var confirmed = await Dialogs.ConfirmAsync(
-			"Download löschen?", $"„{item.Album.Name}“ ({item.Subtitle}) wird vom Gerät gelöscht.", "Löschen", isDestructive: true);
+			"Download löschen?", $"„{item.Album.Name}“ ({item.Subtitle} · {item.Size}) wird vom Gerät gelöscht.", "Löschen", isDestructive: true);
 		if (!confirmed)
 		{
 			return;

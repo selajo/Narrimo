@@ -16,6 +16,7 @@ public enum DownloadPhase
 /// <param name="Id">Album-ID bzw. <see cref="DownloadManager.SongJobId"/> bei einzelnen Titeln.</param>
 /// <param name="Name">Album- bzw. Titelname für die Anzeige.</param>
 /// <param name="BytesTotal">Größe aller Titel laut Server; 0, wenn der Server keine Größen liefert.</param>
+/// <param name="AlbumId">Album, zu dem der Download gehört – auch bei einzelnen Titeln.</param>
 public sealed record DownloadStatus(
     string Id,
     string Name,
@@ -24,8 +25,13 @@ public sealed record DownloadStatus(
     DownloadPhase Phase,
     string? Error = null,
     long BytesDone = 0,
-    long BytesTotal = 0)
+    long BytesTotal = 0,
+    string? AlbumId = null)
 {
+    public bool IsSongJob => Id.StartsWith(SongJobPrefix, StringComparison.Ordinal);
+
+    internal const string SongJobPrefix = "song:";
+
     public bool IsActive => Phase is DownloadPhase.Queued or DownloadPhase.Running;
 
     /// <summary>
@@ -76,9 +82,15 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     public bool HasActiveDownloads => !_status.IsEmpty;
 
     /// <summary>
+    /// Alle laufenden und wartenden Downloads, der laufende zuerst.
+    /// </summary>
+    public IReadOnlyList<DownloadStatus> ActiveDownloads =>
+        _status.Values.OrderBy(s => s.Phase == DownloadPhase.Running ? 0 : 1).ThenBy(s => s.Name, StringComparer.CurrentCulture).ToList();
+
+    /// <summary>
     /// Kennung, unter der der Download eines einzelnen Titels läuft (für Status und Abbrechen).
     /// </summary>
-    public static string SongJobId(string songId) => $"song:{songId}";
+    public static string SongJobId(string songId) => $"{DownloadStatus.SongJobPrefix}{songId}";
 
     /// <summary>
     /// Status eines laufenden oder wartenden Downloads, sonst null.
@@ -237,7 +249,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         }
 
         var bytesTotal = songs.Sum(s => s.Size ?? 0);
-        var status = Report(new DownloadStatus(id, name, 0, songs.Count, DownloadPhase.Queued, BytesTotal: bytesTotal));
+        var status = Report(new DownloadStatus(id, name, 0, songs.Count, DownloadPhase.Queued, BytesTotal: bytesTotal, AlbumId: album.Id));
         try
         {
             await _queue.WaitAsync(cts.Token);

@@ -15,6 +15,12 @@ public partial class DownloadsPage : ContentPage
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
-		await _viewModel.LoadAsync();
+		await _viewModel.AttachAsync();
+	}
+
+	protected override void OnDisappearing()
+	{
+		_viewModel.Detach();
+		base.OnDisappearing();
 	}
 }

@@ -35,6 +35,18 @@ public partial class SongItem(
 	public partial bool IsDownloaded { get; set; }
 
 	/// <summary>
+	/// True, solange dieser Titel einzeln heruntergeladen wird (oder darauf wartet).
+	/// </summary>
+	[ObservableProperty]
+	public partial bool IsDownloading { get; set; }
+
+	/// <summary>
+	/// Neben dem Lade-Kreis, z. B. "37 %" oder "wartet".
+	/// </summary>
+	[ObservableProperty]
+	public partial string DownloadState { get; set; } = "";
+
+	/// <summary>
 	/// True, wenn dieser Titel gerade im Player ist.
 	/// </summary>
 	[ObservableProperty]
@@ -270,11 +282,17 @@ public partial class SubsonicAlbumViewModel(
 		{
 			MainThread.BeginInvokeOnMainThread(() => ApplyDownloadStatus(status));
 		}
-		else if (!status.IsActive && Songs.Any(s => DownloadManager.SongJobId(s.Song.Id) == status.Id))
+		else if (Songs.FirstOrDefault(s => DownloadManager.SongJobId(s.Song.Id) == status.Id) is { } song)
 		{
-			// Einzelner Titel dieses Albums ist fertig (oder abgebrochen): Häkchen aktualisieren.
 			MainThread.BeginInvokeOnMainThread(() =>
 			{
+				ApplySongStatus(song, status);
+				if (status.IsActive)
+				{
+					return;
+				}
+
+				// Einzelner Titel dieses Albums ist fertig (oder abgebrochen): Häkchen aktualisieren.
 				if (status.Phase == DownloadPhase.Failed)
 				{
 					Status = $"Download fehlgeschlagen: {status.Error}";
@@ -314,6 +332,12 @@ public partial class SubsonicAlbumViewModel(
 		}
 	}
 
+	private static void ApplySongStatus(SongItem song, DownloadStatus status)
+	{
+		song.IsDownloading = status.IsActive;
+		song.DownloadState = status.Phase == DownloadPhase.Queued ? "wartet" : $"{status.Fraction:P0}";
+	}
+
 	private async Task UpdateDownloadStateAsync()
 	{
 		if (_album is not null && downloads.GetStatus(_album.Id) is { } active)
@@ -325,6 +349,16 @@ public partial class SubsonicAlbumViewModel(
 		var downloaded = 0;
 		foreach (var song in Songs)
 		{
+			// Läuft ein Einzel-Download schon (z. B. vor dem Öffnen der Seite gestartet), gleich anzeigen.
+			if (downloads.GetStatus(DownloadManager.SongJobId(song.Song.Id)) is { } songStatus)
+			{
+				ApplySongStatus(song, songStatus);
+			}
+			else
+			{
+				song.IsDownloading = false;
+			}
+
 			song.IsDownloaded = await downloads.IsDownloadedAsync(song.Track.Id);
 			if (song.IsDownloaded)
 			{

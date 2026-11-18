@@ -11,14 +11,6 @@
 
     <ContentPage.Resources>
         <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
-
-        <!-- Runder Knopf nur mit Symbol neben dem Download-Knopf -->
-        <Style TargetType="Button" x:Key="RoundIconButton" BasedOn="{StaticResource TonalPillButton}">
-            <Setter Property="FontFamily" Value="MaterialIcons" />
-            <Setter Property="FontSize" Value="22" />
-            <Setter Property="WidthRequest" Value="48" />
-            <Setter Property="Padding" Value="0" />
-        </Style>
     </ContentPage.Resources>
 
     <Grid RowDefinitions="*,Auto">
@@ -119,6 +111,12 @@
                         </Label>
                         <Label Grid.Column="2" Text="{x:Static app:Icons.DownloadDone}" FontFamily="MaterialIcons" FontSize="16"
                                Style="{StaticResource AccentLabel}" VerticalOptions="Center" IsVisible="{Binding IsDownloaded}" />
+                        <!-- Einzel-Download läuft: kleiner Lade-Kreis mit Prozent -->
+                        <HorizontalStackLayout Grid.Column="2" Spacing="6" VerticalOptions="Center" IsVisible="{Binding IsDownloading}">
+                            <ActivityIndicator IsRunning="{Binding IsDownloading}" WidthRequest="16" HeightRequest="16" VerticalOptions="Center"
+                                               Color="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                            <Label Text="{Binding DownloadState}" FontSize="12" Style="{StaticResource AccentLabel}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
                         <Label Grid.Column="3" Text="{Binding Duration}" FontSize="12" VerticalOptions="Center"
                                TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
                     </Grid>

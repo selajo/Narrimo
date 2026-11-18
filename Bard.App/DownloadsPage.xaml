@@ -4,31 +4,112 @@
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:controls="clr-namespace:Bard.App.Controls"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:app="clr-namespace:Bard.App"
              x:Class="Bard.App.DownloadsPage"
              x:DataType="vm:DownloadsViewModel"
              Title="Downloads">
 
-    <Grid RowDefinitions="Auto,*,Auto">
-        <Label Text="{Binding Summary}" Padding="16,8" />
+    <ContentPage.Resources>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+    </ContentPage.Resources>
 
-        <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}">
+    <Grid RowDefinitions="*,Auto">
+        <RefreshView Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}">
             <CollectionView ItemsSource="{Binding Albums}" SelectionMode="None">
+                <CollectionView.Header>
+                    <VerticalStackLayout Padding="16,8,16,0" Spacing="8">
+                        <!-- Laufende und wartende Downloads mit Fortschritt und Abbrechen -->
+                        <Label Text="LÄUFT GERADE" Style="{StaticResource SectionHeader}" Margin="4,0,0,0" IsVisible="{Binding HasActive}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Active}" Spacing="8" IsVisible="{Binding HasActive}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ActiveDownloadItem">
+                                    <Border Style="{StaticResource Card}" Padding="16,12">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                                                <Label Text="{Binding Name}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation" />
+                                                <ProgressBar Progress="{Binding Fraction}" />
+                                                <Label Text="{Binding ProgressText}" FontSize="12"
+                                                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                                            </VerticalStackLayout>
+                                            <Button Grid.Column="1" Text="{x:Static app:Icons.Close}" Command="{Binding CancelCommand}"
+                                                    Style="{StaticResource RoundIconButton}" VerticalOptions="Center"
+                                                    BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}"
+                                                    SemanticProperties.Description="Download abbrechen" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <!-- Speicherplatz auf einen Blick -->
+                        <Border Style="{StaticResource Card}" IsVisible="{Binding HasAlbums}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 28"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}">
+                                    <Label Text="{x:Static app:Icons.DownloadDone}" FontFamily="MaterialIcons" FontSize="28"
+                                           HorizontalOptions="Center" VerticalOptions="Center" Style="{StaticResource AccentLabel}" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                    <Label Text="{Binding TotalSize}" FontFamily="OpenSansSemibold" FontSize="24" />
+                                    <Label Text="{Binding Summary, StringFormat='{0} · offline verfügbar'}" FontSize="13"
+                                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+
+                        <Label Text="{Binding Error}" FontSize="13" IsVisible="{Binding Error, Converter={StaticResource HasText}}"
+                               TextColor="{AppThemeBinding Light={StaticResource Error}, Dark={StaticResource ErrorDark}}" />
+
+                        <Label Text="ALBEN" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasAlbums}" />
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="32,64" Spacing="12" IsVisible="{Binding IsEmpty}">
+                        <Label Text="{x:Static app:Icons.Download}" FontFamily="MaterialIcons" FontSize="64" HorizontalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+                        <Label Text="Noch nichts heruntergeladen" FontFamily="OpenSansSemibold" FontSize="16" HorizontalTextAlignment="Center" />
+                        <Label Text="Lange auf ein Album oder einen Titel drücken, um ihn für unterwegs herunterzuladen."
+                               HorizontalTextAlignment="Center" FontSize="14"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="vm:DownloadedAlbumItem">
-                        <VerticalStackLayout x:Name="Row" Padding="16,10">
-                            <VerticalStackLayout.Behaviors>
-                                <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=VerticalStackLayout}"
-                                                       Command="{Binding OpenCommand}" LongPressCommand="{Binding DeleteCommand}" />
-                            </VerticalStackLayout.Behaviors>
-                            <Label Text="{Binding Album.Name}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-                            <Label Text="{Binding Subtitle}" FontSize="13" TextColor="{StaticResource Gray500}" LineBreakMode="TailTruncation" />
-                        </VerticalStackLayout>
+                        <Grid x:Name="Row" Padding="16,8" ColumnDefinitions="64,*,Auto,Auto" ColumnSpacing="14">
+                            <Grid.Behaviors>
+                                <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
+                                                       Command="{Binding OpenCommand}" LongPressCommand="{Binding DeleteCommand}" PressedOpacity="0.6" />
+                            </Grid.Behaviors>
+
+                            <Border WidthRequest="64" HeightRequest="64" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                                <Grid>
+                                    <Label Text="{x:Static app:Icons.MusicNote}" FontFamily="MaterialIcons" FontSize="28"
+                                           HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding HasNoCover}"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                                    <Image Source="{Binding Cover}" Aspect="AspectFill" />
+                                </Grid>
+                            </Border>
+
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                <Label Text="{Binding Album.Name}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding Subtitle}" FontSize="13" LineBreakMode="TailTruncation"
+                                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                            </VerticalStackLayout>
+
+                            <Label Grid.Column="2" Text="{Binding Size}" FontSize="12" VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                            <Label Grid.Column="3" Text="{x:Static app:Icons.ChevronRight}" FontFamily="MaterialIcons" FontSize="22"
+                                   VerticalOptions="Center" TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+                        </Grid>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
 
-        <controls:MiniPlayer Grid.Row="2" />
+        <controls:MiniPlayer Grid.Row="1" />
     </Grid>
 
 </ContentPage>
