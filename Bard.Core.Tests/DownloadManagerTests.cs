@@ -86,6 +86,22 @@ public class DownloadManagerTests
     }
 
     [Fact]
+    public async Task AlreadyDownloadedSongs_CountAsDone_FromTheStart()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs[1..]);
+        var events = new List<DownloadStatus>();
+        manager.StatusChanged += (_, s) => events.Add(s);
+
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        var firstRunning = events.First(e => e.Phase == DownloadPhase.Running);
+        Assert.Equal(1, firstRunning.Done);
+        Assert.Equal(3, firstRunning.BytesDone);
+        Assert.Equal(2, events[^1].Done);
+    }
+
+    [Fact]
     public async Task Cancel_StopsDownload_AndKeepsFinishedSongs()
     {
         var manager = new DownloadManager(_store, _writer);
@@ -365,6 +381,22 @@ public class DownloadStatusTests
         var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running);
 
         Assert.Equal("3/12 Titel", status.ProgressText);
+    }
+
+    [Fact]
+    public void Fraction_UsesBytes_WhenSizesAreKnown()
+    {
+        var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running, BytesDone: 50, BytesTotal: 200);
+
+        Assert.Equal(0.25, status.Fraction);
+    }
+
+    [Fact]
+    public void Fraction_FallsBackToTracks_WithoutSizes()
+    {
+        var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running);
+
+        Assert.Equal(0.25, status.Fraction);
     }
 
     private sealed class CultureScope : IDisposable

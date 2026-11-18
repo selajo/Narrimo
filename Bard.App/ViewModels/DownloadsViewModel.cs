@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Bard.App.Services;
 using Bard.Core.Downloads;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -68,8 +69,8 @@ public partial class DownloadsViewModel(DownloadManager downloads) : ObservableO
 
 	private async Task DeleteAlbumAsync(DownloadedAlbumItem item)
 	{
-		var confirmed = await Shell.Current.DisplayAlertAsync(
-			"Download löschen?", $"„{item.Album.Name}“ ({item.Subtitle}) wird vom Gerät gelöscht.", "Löschen", "Abbrechen");
+		var confirmed = await Dialogs.ConfirmAsync(
+			"Download löschen?", $"„{item.Album.Name}“ ({item.Subtitle}) wird vom Gerät gelöscht.", "Löschen", isDestructive: true);
 		if (!confirmed)
 		{
 			return;
@@ -85,7 +86,7 @@ public partial class DownloadsViewModel(DownloadManager downloads) : ObservableO
 		}
 		catch (Exception ex)
 		{
-			await Shell.Current.DisplayAlertAsync("Löschen fehlgeschlagen", ex.Message, "OK");
+			await Dialogs.AlertAsync("Löschen fehlgeschlagen", ex.Message);
 		}
 
 		await LoadAsync();

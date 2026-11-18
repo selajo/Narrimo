@@ -1,3 +1,5 @@
+using Bard.App.Controls;
+using Bard.App.Services;
 using Bard.Core.Audiobooks;
 using Bard.Core.Downloads;
 using Bard.Core.Library;
@@ -169,7 +171,7 @@ public partial class LibraryViewModel : ObservableObject
 	private async Task ShowActionsAsync(TrackItem item)
 	{
 		var deleteAction = item.IsBardDownload ? DeleteDownloadAction : DeleteFileAction;
-		var action = await Shell.Current.DisplayActionSheetAsync(item.Track.Title, "Abbrechen", null, deleteAction);
+		var action = await Dialogs.ChooseAsync(item.Track.Title, new SheetAction(deleteAction, Icons.Delete, isDestructive: true));
 		if (action != deleteAction)
 		{
 			return;

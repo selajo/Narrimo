@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using Bard.App.Controls;
+using Bard.App.Services;
 using Bard.Core.Audiobooks;
 using Bard.Core.Downloads;
 using Bard.Core.Playback;
@@ -61,7 +63,7 @@ public partial class DownloadedAlbumViewModel(
 	private async Task DeleteAlbumAsync()
 	{
 		if (_albumId is null
-			|| !await Shell.Current.DisplayAlertAsync("Download löschen?", $"Alle heruntergeladenen Titel von „{Title}“ werden vom Gerät gelöscht.", "Löschen", "Abbrechen"))
+			|| !await Dialogs.ConfirmAsync("Download löschen?", $"Alle heruntergeladenen Titel von „{Title}“ werden vom Gerät gelöscht.", "Löschen", isDestructive: true))
 		{
 			return;
 		}
@@ -80,7 +82,7 @@ public partial class DownloadedAlbumViewModel(
 
 	private async Task ShowActionsAsync(DownloadedTrackItem item)
 	{
-		if (await Shell.Current.DisplayActionSheetAsync(item.Title, "Abbrechen", null, DeleteAction) == DeleteAction)
+		if (await Dialogs.ChooseAsync(item.Title, new SheetAction(DeleteAction, Icons.Delete, isDestructive: true)) == DeleteAction)
 		{
 			await DeleteAsync(() => downloads.DeleteTrackAsync(item.Track.TrackId));
 			await LoadAsync();
@@ -99,7 +101,7 @@ public partial class DownloadedAlbumViewModel(
 		}
 		catch (Exception ex)
 		{
-			await Shell.Current.DisplayAlertAsync("Löschen fehlgeschlagen", ex.Message, "OK");
+			await Dialogs.AlertAsync("Löschen fehlgeschlagen", ex.Message);
 		}
 	}
 

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+               xmlns:controls="clr-namespace:Bard.App.Controls"
+               x:Class="Bard.App.Controls.ConfirmPopup"
+               x:TypeArguments="x:Boolean"
+               x:DataType="controls:ConfirmPopup"
+               Padding="24" Margin="24,0" HorizontalOptions="Fill" VerticalOptions="Center"
+               BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource SurfaceDark}}">
+
+    <VerticalStackLayout Spacing="16">
+        <Border WidthRequest="56" HeightRequest="56" StrokeThickness="0" StrokeShape="RoundRectangle 28" HorizontalOptions="Center"
+                BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource BackgroundDark}}">
+            <Label Text="{Binding Icon}" FontFamily="MaterialIcons" FontSize="28" HorizontalOptions="Center" VerticalOptions="Center"
+                   TextColor="{Binding IconColor}" />
+        </Border>
+
+        <VerticalStackLayout Spacing="8">
+            <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" FontSize="20" HorizontalTextAlignment="Center" />
+            <Label Text="{Binding Message}" FontSize="14" HorizontalTextAlignment="Center"
+                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+        </VerticalStackLayout>
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,8,0,0">
+            <Button x:Name="CancelButton" Text="{Binding CancelText}" Clicked="OnCancelClicked" Style="{StaticResource TonalPillButton}"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource BackgroundDark}}" />
+            <Button x:Name="AcceptButton" Grid.Column="1" Text="{Binding AcceptText}" Clicked="OnAcceptClicked" Style="{StaticResource PillButton}" />
+        </Grid>
+    </VerticalStackLayout>
+
+</toolkit:Popup>

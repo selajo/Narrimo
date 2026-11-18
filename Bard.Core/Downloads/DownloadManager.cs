@@ -35,6 +35,13 @@ public sealed record DownloadStatus(
         ? $"{Done}/{Total} Titel · {ToMegabytes(Math.Min(BytesDone, BytesTotal)):0.0} / {ToMegabytes(BytesTotal):0.0} MB"
         : $"{Done}/{Total} Titel";
 
+    /// <summary>
+    /// 0 bis 1 für einen Fortschrittsbalken: nach Bytes, wenn der Server Größen liefert, sonst nach Titeln.
+    /// </summary>
+    public double Fraction => BytesTotal > 0
+        ? Math.Clamp((double)BytesDone / BytesTotal, 0, 1)
+        : Total > 0 ? (double)Done / Total : 0;
+
     private static double ToMegabytes(long bytes) => bytes / 1024d / 1024d;
 }
 
@@ -236,15 +243,31 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
             await _queue.WaitAsync(cts.Token);
             try
             {
+                // Vorhandene Titel gleich als erledigt zählen, damit der Fortschritt zum Stand
+                // auf der Albumseite passt (z. B. "10/11" statt "8/11", wenn Titel 9 fehlt).
+                var missing = new List<SubsonicSong>();
+                foreach (var song in songs)
+                {
+                    if (await IsDownloadedAsync(SubsonicClient.TrackId(song.Id)))
+                    {
+                        status = status with { Done = status.Done + 1, BytesDone = status.BytesDone + (song.Size ?? 0) };
+                    }
+                    else
+                    {
+                        missing.Add(song);
+                    }
+                }
+
                 status = Report(status with { Phase = DownloadPhase.Running });
                 var folder = $"{RootFolder}{SanitizeFileName(album.Artist ?? "Unbekannt")}/{SanitizeFileName(album.Name)}/";
 
-                foreach (var song in songs)
+                foreach (var song in missing)
                 {
                     cts.Token.ThrowIfCancellationRequested();
                     var trackId = SubsonicClient.TrackId(song.Id);
 
                     var songBytes = song.Size ?? 0;
+                    // Kann inzwischen über einen Einzel-Download dazugekommen sein.
                     if (!await IsDownloadedAsync(trackId))
                     {
                         var bytesBefore = status.BytesDone;

@@ -9,33 +9,118 @@
              x:DataType="vm:SubsonicAlbumViewModel"
              Title="{Binding Title}">
 
+    <ContentPage.Resources>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+
+        <!-- Runder Knopf nur mit Symbol neben dem Download-Knopf -->
+        <Style TargetType="Button" x:Key="RoundIconButton" BasedOn="{StaticResource TonalPillButton}">
+            <Setter Property="FontFamily" Value="MaterialIcons" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="WidthRequest" Value="48" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+    </ContentPage.Resources>
+
     <Grid RowDefinitions="*,Auto">
         <CollectionView ItemsSource="{Binding Songs}" SelectionMode="None">
             <CollectionView.Header>
-                <VerticalStackLayout Padding="16" Spacing="8">
-                    <Image Source="{Binding Cover}" WidthRequest="220" HeightRequest="220" Aspect="AspectFill" HorizontalOptions="Center" />
-                    <Label Text="{Binding Title}" FontSize="20" FontAttributes="Bold" HorizontalTextAlignment="Center" />
-                    <Label Text="{Binding Artist}" TextColor="{StaticResource Gray500}" HorizontalTextAlignment="Center" />
-                    <Button Text="{Binding DownloadText}" Command="{Binding DownloadCommand}" HorizontalOptions="Center" />
-                    <Button Text="Download abbrechen" Command="{Binding CancelDownloadCommand}" IsVisible="{Binding IsDownloading}" HorizontalOptions="Center" />
-                    <Button Text="Download löschen" Command="{Binding DeleteDownloadCommand}" IsVisible="{Binding CanDeleteDownload}" HorizontalOptions="Center"
-                            BackgroundColor="Transparent" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray200}}" />
-                    <Label Text="{Binding Status}" />
+                <VerticalStackLayout Padding="16,12,16,8" Spacing="12">
+                    <Border WidthRequest="240" HeightRequest="240" StrokeThickness="0" StrokeShape="RoundRectangle 16" HorizontalOptions="Center"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                        <Border.Shadow>
+                            <Shadow Brush="Black" Opacity="0.35" Radius="24" Offset="0,8" />
+                        </Border.Shadow>
+                        <Grid>
+                            <Label Text="{x:Static app:Icons.MusicNote}" FontFamily="MaterialIcons" FontSize="72"
+                                   HorizontalOptions="Center" VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                            <Image Source="{Binding Cover}" Aspect="AspectFill" />
+                        </Grid>
+                    </Border>
+
+                    <VerticalStackLayout Spacing="2" Margin="0,8,0,0">
+                        <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" FontSize="22" HorizontalTextAlignment="Center" />
+                        <Label Text="{Binding Artist}" FontSize="15" HorizontalTextAlignment="Center" Style="{StaticResource AccentLabel}" />
+                        <Label Text="{Binding Info}" FontSize="13" HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,4,0,0">
+                        <Button Text="Abspielen" Command="{Binding PlayAllCommand}" Style="{StaticResource PillButton}">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Play}" Size="22"
+                                                 Color="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                            </Button.ImageSource>
+                        </Button>
+                        <Button Grid.Column="1" Text="Zufällig" Command="{Binding ShuffleCommand}" Style="{StaticResource TonalPillButton}">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Shuffle}" Size="22"
+                                                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                            </Button.ImageSource>
+                        </Button>
+                    </Grid>
+
+                    <!-- Download-Knopf; daneben Abbrechen (während des Downloads) oder Löschen (wenn etwas heruntergeladen ist) -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Button Text="{Binding DownloadText}" Command="{Binding DownloadCommand}" Style="{StaticResource TonalPillButton}">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Download}" Size="22"
+                                                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                            </Button.ImageSource>
+                        </Button>
+                        <Button Grid.Column="1" Text="{x:Static app:Icons.Close}" Command="{Binding CancelDownloadCommand}"
+                                IsVisible="{Binding IsDownloading}" Style="{StaticResource RoundIconButton}"
+                                SemanticProperties.Description="Download abbrechen" />
+                        <Button Grid.Column="1" Text="{x:Static app:Icons.Delete}" Command="{Binding DeleteDownloadCommand}"
+                                IsVisible="{Binding CanDeleteDownload}" Style="{StaticResource RoundIconButton}"
+                                TextColor="{AppThemeBinding Light={StaticResource Error}, Dark={StaticResource ErrorDark}}"
+                                SemanticProperties.Description="Download löschen" />
+                    </Grid>
+
+                    <VerticalStackLayout IsVisible="{Binding IsDownloading}" Spacing="4" Margin="8,0">
+                        <ProgressBar Progress="{Binding DownloadProgress}" />
+                        <Label Text="{Binding DownloadProgressText}" FontSize="12" HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+
+                    <Label Text="{Binding Status}" FontSize="13" HorizontalTextAlignment="Center"
+                           IsVisible="{Binding Status, Converter={StaticResource HasText}}"
+                           TextColor="{AppThemeBinding Light={StaticResource Error}, Dark={StaticResource ErrorDark}}" />
                     <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" />
                 </VerticalStackLayout>
             </CollectionView.Header>
+
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="vm:SongItem">
-                    <Grid x:Name="Row" Padding="16,10" ColumnDefinitions="32,*,Auto,Auto" ColumnSpacing="8">
+                    <Grid x:Name="Row" Padding="16,12" ColumnDefinitions="32,*,Auto,Auto" ColumnSpacing="10">
                         <Grid.Behaviors>
                             <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
-                                                   Command="{Binding PlayCommand}" LongPressCommand="{Binding ShowActionsCommand}" />
+                                                   Command="{Binding PlayCommand}" LongPressCommand="{Binding ShowActionsCommand}" PressedOpacity="0.6" />
                         </Grid.Behaviors>
-                        <Label Text="{Binding Number}" TextColor="{StaticResource Gray500}" VerticalOptions="Center" />
-                        <Label Grid.Column="1" Text="{Binding Track.Title}" LineBreakMode="TailTruncation" VerticalOptions="Center" />
-                        <Label Grid.Column="2" Text="{x:Static app:Icons.DownloadDone}" FontFamily="MaterialIcons" FontSize="18"
+
+                        <Label Text="{Binding Number}" FontSize="14" VerticalOptions="Center" HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding IsCurrent}" Value="True">
+                                    <Setter Property="IsVisible" Value="False" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                        <Label Text="{x:Static app:Icons.GraphicEq}" FontFamily="MaterialIcons" FontSize="20" VerticalOptions="Center"
+                               HorizontalTextAlignment="Center" Style="{StaticResource AccentLabel}" IsVisible="{Binding IsCurrent}" />
+
+                        <Label Grid.Column="1" Text="{Binding Track.Title}" FontSize="15" LineBreakMode="TailTruncation" VerticalOptions="Center">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding IsCurrent}" Value="True">
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                                    <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                        <Label Grid.Column="2" Text="{x:Static app:Icons.DownloadDone}" FontFamily="MaterialIcons" FontSize="16"
                                Style="{StaticResource AccentLabel}" VerticalOptions="Center" IsVisible="{Binding IsDownloaded}" />
-                        <Label Grid.Column="3" Text="{Binding Duration}" TextColor="{StaticResource Gray500}" VerticalOptions="Center" />
+                        <Label Grid.Column="3" Text="{Binding Duration}" FontSize="12" VerticalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
                     </Grid>
                 </DataTemplate>
             </CollectionView.ItemTemplate>

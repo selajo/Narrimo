@@ -32,4 +32,9 @@ public static class Icons
 	public const string Link = "\ue157";
 	public const string Folder = "\ue2c7";
 	public const string ChevronRight = "\ue5cc";
+	public const string Download = "\ue2c4";
+	public const string Delete = "\ue872";
+	public const string Close = "\ue5cd";
+	public const string Info = "\ue88e";
+	public const string Error = "\ue000";
 }

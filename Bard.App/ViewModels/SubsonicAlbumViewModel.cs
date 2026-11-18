@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Bard.App.Controls;
 using Bard.App.Services;
 using Bard.Core.Audiobooks;
 using Bard.Core.Downloads;
@@ -33,6 +34,12 @@ public partial class SongItem(
 	[ObservableProperty]
 	public partial bool IsDownloaded { get; set; }
 
+	/// <summary>
+	/// True, wenn dieser Titel gerade im Player ist.
+	/// </summary>
+	[ObservableProperty]
+	public partial bool IsCurrent { get; set; }
+
 	[RelayCommand]
 	private Task PlayAsync() => play(this);
 
@@ -64,6 +71,12 @@ public partial class SubsonicAlbumViewModel(
 	[ObservableProperty]
 	public partial Uri? Cover { get; set; }
 
+	/// <summary>
+	/// Z. B. "2024 · 12 Titel · 48 min".
+	/// </summary>
+	[ObservableProperty]
+	public partial string Info { get; set; } = "";
+
 	[ObservableProperty]
 	public partial string Status { get; set; } = "";
 
@@ -81,6 +94,18 @@ public partial class SubsonicAlbumViewModel(
 	public partial bool IsDownloading { get; set; }
 
 	/// <summary>
+	/// 0 bis 1 für den Fortschrittsbalken unter dem Download-Knopf.
+	/// </summary>
+	[ObservableProperty]
+	public partial double DownloadProgress { get; set; }
+
+	/// <summary>
+	/// Z. B. "3/12 Titel · 45,3 / 120,8 MB".
+	/// </summary>
+	[ObservableProperty]
+	public partial string DownloadProgressText { get; set; } = "";
+
+	/// <summary>
 	/// True, wenn mindestens ein Titel des Albums heruntergeladen ist und gerade nichts lädt.
 	/// </summary>
 	[ObservableProperty]
@@ -92,32 +117,70 @@ public partial class SubsonicAlbumViewModel(
 		{
 			Title = album.Name;
 			Artist = album.Artist;
+			Info = string.Join(" · ", new[]
+			{
+				album.Year?.ToString(),
+				album.SongCount == 1 ? "1 Titel" : $"{album.SongCount} Titel",
+				album.Duration > 0 ? Audiobook.FormatDuration(TimeSpan.FromSeconds(album.Duration)) : null,
+			}.Where(s => s is not null));
 			await LoadAsync(album);
 		}
 	}
 
 	/// <summary>
-	/// Beim Anzeigen der Seite: Fortschritt laufender Downloads mitverfolgen.
+	/// Beim Anzeigen der Seite: Fortschritt laufender Downloads und den gerade gespielten Titel mitverfolgen.
 	/// </summary>
-	public void Attach() => downloads.StatusChanged += OnDownloadStatusChanged;
+	public void Attach()
+	{
+		downloads.StatusChanged += OnDownloadStatusChanged;
+		player.TrackChanged += OnTrackChanged;
+		UpdateCurrentTrack();
+	}
 
-	public void Detach() => downloads.StatusChanged -= OnDownloadStatusChanged;
+	public void Detach()
+	{
+		downloads.StatusChanged -= OnDownloadStatusChanged;
+		player.TrackChanged -= OnTrackChanged;
+	}
+
+	[RelayCommand]
+	private Task PlayAllAsync() => Songs.Count == 0 ? Task.CompletedTask : PlayAsync(Songs[0]);
+
+	[RelayCommand]
+	private Task ShuffleAsync()
+	{
+		var shuffled = Songs.ToArray();
+		Random.Shared.Shuffle(shuffled);
+		return PlayQueueAsync(shuffled, 0);
+	}
 
 	/// <summary>
 	/// Spielt das ganze Album ab dem angetippten Titel – heruntergeladene Titel aus der lokalen Datei.
 	/// </summary>
-	private async Task PlayAsync(SongItem item)
+	private Task PlayAsync(SongItem item) => PlayQueueAsync([.. Songs], Songs.IndexOf(item));
+
+	private async Task PlayQueueAsync(IReadOnlyList<SongItem> songs, int startIndex)
 	{
-		var index = Songs.IndexOf(item);
 		var queue = new List<Track>();
-		foreach (var song in Songs)
+		foreach (var song in songs)
 		{
 			queue.Add(await downloads.ResolveAsync(song.Track));
 		}
 
 		await tracker.StopTrackingAsync();
-		await player.PlayAsync(queue, index);
+		await player.PlayAsync(queue, startIndex);
 		await Shell.Current.GoToAsync(nameof(PlayerPage));
+	}
+
+	private void OnTrackChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);
+
+	private void UpdateCurrentTrack()
+	{
+		var currentId = player.CurrentTrack?.Id;
+		foreach (var song in Songs)
+		{
+			song.IsCurrent = song.Track.Id == currentId;
+		}
 	}
 
 	/// <summary>
@@ -125,8 +188,9 @@ public partial class SubsonicAlbumViewModel(
 	/// </summary>
 	private async Task ShowSongActionsAsync(SongItem item)
 	{
-		var action = await Shell.Current.DisplayActionSheetAsync(
-			item.Track.Title, "Abbrechen", null, item.IsDownloaded ? DeleteAction : DownloadAction);
+		var action = await Dialogs.ChooseAsync(
+			item.Track.Title,
+			item.IsDownloaded ? new SheetAction(DeleteAction, Icons.Delete, isDestructive: true) : new SheetAction(DownloadAction, Icons.Download));
 
 		if (action == DownloadAction && _album is not null && await account.GetClientAsync() is { } client)
 		{
@@ -173,8 +237,8 @@ public partial class SubsonicAlbumViewModel(
 			return;
 		}
 
-		var confirmed = await Shell.Current.DisplayAlertAsync(
-			"Download löschen?", $"Alle heruntergeladenen Titel von „{_album.Name}“ werden vom Gerät gelöscht.", "Löschen", "Abbrechen");
+		var confirmed = await Dialogs.ConfirmAsync(
+			"Download löschen?", $"Alle heruntergeladenen Titel von „{_album.Name}“ werden vom Gerät gelöscht.", "Löschen", isDestructive: true);
 		if (confirmed)
 		{
 			await DeleteAsync(() => downloads.DeleteAlbumAsync(_album.Id));
@@ -229,12 +293,16 @@ public partial class SubsonicAlbumViewModel(
 			case DownloadPhase.Queued:
 				CanDownload = false;
 				CanDeleteDownload = false;
-				DownloadText = "Wartet auf anderen Download …";
+				DownloadText = "Wartet …";
+				DownloadProgress = 0;
+				DownloadProgressText = "Wartet auf anderen Download";
 				break;
 			case DownloadPhase.Running:
 				CanDownload = false;
 				CanDeleteDownload = false;
-				DownloadText = $"Lädt herunter … {status.ProgressText}";
+				DownloadText = "Lädt herunter …";
+				DownloadProgress = status.Fraction;
+				DownloadProgressText = status.ProgressText;
 				break;
 			case DownloadPhase.Failed:
 				Status = $"Download fehlgeschlagen: {status.Error}";
@@ -268,9 +336,9 @@ public partial class SubsonicAlbumViewModel(
 		(DownloadText, CanDownload) = downloaded switch
 		{
 			_ when Songs.Count == 0 => ("Album herunterladen", false),
-			_ when downloaded == Songs.Count => ("Heruntergeladen ✓", false),
+			_ when downloaded == Songs.Count => ("Heruntergeladen", false),
 			0 => ("Album herunterladen", true),
-			_ => ($"Rest herunterladen ({downloaded}/{Songs.Count} vorhanden)", true),
+			_ => ($"Rest herunterladen ({downloaded}/{Songs.Count})", true),
 		};
 	}
 
@@ -298,6 +366,7 @@ public partial class SubsonicAlbumViewModel(
 				Songs.Add(new SongItem(song, client.ToTrack(song), song.Track?.ToString() ?? "", duration, PlayAsync, ShowSongActionsAsync));
 			}
 
+			UpdateCurrentTrack();
 			await downloads.FillMissingMetadataAsync(album, _songs);
 			await UpdateDownloadStateAsync();
 			Status = "";
