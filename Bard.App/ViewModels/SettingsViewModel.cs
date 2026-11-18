@@ -1,4 +1,5 @@
 using Bard.App.Services;
+using Bard.Core.Library;
 using Bard.Core.Subsonic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -26,10 +27,13 @@ public partial class ThemeOption(string name, string icon, AppTheme theme, Actio
 public partial class SettingsViewModel : ObservableObject
 {
 	private readonly SubsonicAccount _account;
+	private readonly IFolderCovers _folderCovers;
 
-	public SettingsViewModel(SubsonicAccount account)
+	public SettingsViewModel(SubsonicAccount account, IFolderCovers folderCovers)
 	{
 		_account = account;
+		_folderCovers = folderCovers;
+		CoverFolder = folderCovers.GrantedFolderName;
 		ThemeOptions =
 		[
 			new ThemeOption("System", Icons.BrightnessAuto, AppTheme.Unspecified, SelectTheme),
@@ -55,6 +59,26 @@ public partial class SettingsViewModel : ObservableObject
 		foreach (var option in ThemeOptions)
 		{
 			option.IsSelected = option.Theme == ThemeService.Current;
+		}
+	}
+
+	/// <summary>
+	/// Freigegebener Ordner für Cover-Bilder; null, solange keiner freigegeben ist.
+	/// </summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(CoverFolderText), nameof(PickCoverFolderText))]
+	public partial string? CoverFolder { get; set; }
+
+	public string CoverFolderText => CoverFolder is null ? "Kein Ordner freigegeben" : $"Freigegeben: {CoverFolder}";
+
+	public string PickCoverFolderText => CoverFolder is null ? "Ordner freigeben" : "Anderen Ordner wählen";
+
+	[RelayCommand]
+	private async Task PickCoverFolderAsync()
+	{
+		if (await _folderCovers.PickFolderAsync())
+		{
+			CoverFolder = _folderCovers.GrantedFolderName;
 		}
 	}
 

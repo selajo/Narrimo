@@ -3,6 +3,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Bard.App.Downloads;
+using Bard.App.Library;
 
 namespace Bard.App;
 
@@ -11,7 +12,8 @@ public class MainActivity : MauiAppCompatActivity
 {
 	protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
 	{
-		if (!SystemDeleteRequest.HandleResult(requestCode, resultCode))
+		if (!SystemDeleteRequest.HandleResult(requestCode, resultCode)
+			&& !AndroidFolderCovers.HandleResult(requestCode, resultCode, data))
 		{
 			base.OnActivityResult(requestCode, resultCode, data);
 		}

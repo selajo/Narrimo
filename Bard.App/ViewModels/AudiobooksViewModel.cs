@@ -7,19 +7,95 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Bard.App.ViewModels;
 
-public sealed record AudiobookItem(Audiobook Book, string Subtitle, string Progress);
+/// <summary>
+/// Ein Hörbuch in der Übersicht. Antippen setzt es an der gespeicherten Stelle fort.
+/// </summary>
+public partial class AudiobookItem(Audiobook book, AudiobookProgress? progress, Func<AudiobookItem, Task> play) : ObservableObject
+{
+	private readonly int _trackIndex = progress is null ? -1 : book.IndexOfTrack(progress.TrackId);
+
+	public Audiobook Book { get; } = book;
+
+	public string Subtitle { get; } = string.Join(" · ", new[]
+	{
+		book.Series,
+		$"{book.Tracks.Count} Kapitel",
+		Audiobook.FormatDuration(book.Duration),
+	}.Where(s => s is not null));
+
+	public bool IsStarted => _trackIndex >= 0;
+
+	public bool IsNew => !IsStarted;
+
+	/// <summary>
+	/// 0 bis 1 über das ganze Buch.
+	/// </summary>
+	public double Fraction => IsStarted ? Book.FractionAt(_trackIndex, progress!.Position) : 0;
+
+	public string ProgressText => IsStarted ? Book.DescribeProgress(_trackIndex, progress!.Position) : "";
+
+	/// <summary>
+	/// Wird nach dem Laden der Liste im Hintergrund nachgereicht.
+	/// </summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(HasNoCover))]
+	public partial ImageSource? Cover { get; set; }
+
+	public bool HasNoCover => Cover is null;
+
+	[RelayCommand]
+	private Task PlayAsync() => play(this);
+}
 
 public partial class AudiobooksViewModel(
 	ILocalLibrary library,
+	IFolderCovers folderCovers,
 	IAudiobookProgressStore progressStore,
 	AudiobookProgressTracker tracker) : ObservableObject
 {
-	private IReadOnlyList<Audiobook>? _books;
+	/// <summary>
+	/// Kantenlänge der Vorschaubilder in Pixeln (groß genug für das Cover der Weiterhören-Karte).
+	/// </summary>
+	private const int CoverSize = 320;
 
+	/// <summary>
+	/// Cover je Hörbuch, damit sie beim erneuten Anzeigen der Seite nicht neu gelesen werden.
+	/// </summary>
+	private readonly Dictionary<string, byte[]?> _covers = [];
+
+	/// <summary>
+	/// Ordnerfreigabe, mit der <see cref="_covers"/> gefüllt wurde. Ändert sie sich, werden die Cover neu gesucht.
+	/// </summary>
+	private string? _coversFolder;
+
+	private IReadOnlyList<Audiobook>? _books;
+	private CancellationTokenSource? _coverLoading;
+
+	/// <summary>
+	/// Alle Hörbücher außer dem in <see cref="ContinueItem"/>.
+	/// </summary>
 	public ObservableCollection<AudiobookItem> Books { get; } = [];
 
+	/// <summary>
+	/// Das zuletzt gehörte Hörbuch für die Weiterhören-Karte; null, wenn noch keins angefangen ist.
+	/// </summary>
 	[ObservableProperty]
-	public partial string Status { get; set; } = "";
+	[NotifyPropertyChangedFor(nameof(HasContinueItem))]
+	public partial AudiobookItem? ContinueItem { get; set; }
+
+	public bool HasContinueItem => ContinueItem is not null;
+
+	/// <summary>
+	/// Überschrift über der Liste; leer, wenn es nichts zu zeigen gibt.
+	/// </summary>
+	[ObservableProperty]
+	public partial string ListHeader { get; set; } = "";
+
+	/// <summary>
+	/// Hinweis bei leerer Liste; null, solange noch nichts geladen ist.
+	/// </summary>
+	[ObservableProperty]
+	public partial string? EmptyText { get; set; }
 
 	[ObservableProperty]
 	public partial bool IsLoading { get; set; }
@@ -34,7 +110,7 @@ public partial class AudiobooksViewModel(
 	{
 		if (!await library.RequestAccessAsync())
 		{
-			Status = "Ohne Berechtigung können keine Hörbücher angezeigt werden.";
+			EmptyText = "Ohne Berechtigung können keine Hörbücher angezeigt werden.";
 			return;
 		}
 
@@ -46,7 +122,7 @@ public partial class AudiobooksViewModel(
 		}
 		catch (Exception ex)
 		{
-			Status = $"Fehler: {ex.Message}";
+			EmptyText = $"Fehler: {ex.Message}";
 		}
 		finally
 		{
@@ -54,7 +130,6 @@ public partial class AudiobooksViewModel(
 		}
 	}
 
-	[RelayCommand]
 	private async Task PlayAsync(AudiobookItem item)
 	{
 		await tracker.PlayAsync(item.Book);
@@ -75,29 +150,62 @@ public partial class AudiobooksViewModel(
 		var items = books
 			.Select(book => (Book: book, Progress: progress.GetValueOrDefault(book.Id)))
 			.OrderByDescending(x => x.Progress?.UpdatedAtUtc ?? DateTime.MinValue)
-			.Select(x => ToItem(x.Book, x.Progress));
+			.Select(x => new AudiobookItem(x.Book, x.Progress, PlayAsync))
+			.ToList();
+
+		ContinueItem = items.FirstOrDefault()?.IsStarted == true ? items[0] : null;
 
 		Books.Clear();
-		foreach (var item in items)
+		foreach (var item in items.Skip(HasContinueItem ? 1 : 0))
 		{
 			Books.Add(item);
 		}
 
-		Status = books.Count == 0 ? "Keine Hörbücher gefunden. Lege sie in den Ordner \"Audiobooks\"." : "";
+		ListHeader = Books.Count == 0 ? "" : HasContinueItem ? "WEITERE HÖRBÜCHER" : "ALLE HÖRBÜCHER";
+		EmptyText = books.Count == 0 ? "Keine Hörbücher gefunden. Lege sie in den Ordner \"Audiobooks\"." : null;
+
+		_coverLoading?.Cancel();
+		_coverLoading = new CancellationTokenSource();
+		_ = LoadCoversAsync(items, _coverLoading.Token);
 	}
 
-	private static AudiobookItem ToItem(Audiobook book, AudiobookProgress? progress)
+	/// <summary>
+	/// Bevorzugt das eingebettete Cover (steckt meist in jedem Kapitel, das erste genügt),
+	/// sonst ein Bild aus dem Ordner des Buchs.
+	/// </summary>
+	private async Task LoadCoversAsync(IReadOnlyList<AudiobookItem> items, CancellationToken cancellationToken)
 	{
-		var subtitle = book.Series is null
-			? $"{book.Tracks.Count} Kapitel · {Audiobook.FormatDuration(book.Duration)}"
-			: $"{book.Series} · {book.Tracks.Count} Kapitel · {Audiobook.FormatDuration(book.Duration)}";
-
-		var index = progress is null ? -1 : book.IndexOfTrack(progress.TrackId);
-		if (index < 0)
+		if (folderCovers.GrantedFolderName != _coversFolder)
 		{
-			return new AudiobookItem(book, subtitle, "Neu");
+			_covers.Clear();
+			_coversFolder = folderCovers.GrantedFolderName;
 		}
 
-		return new AudiobookItem(book, subtitle, book.DescribeProgress(index, progress!.Position));
+		try
+		{
+			foreach (var item in items)
+			{
+				if (!_covers.TryGetValue(item.Book.Id, out var cover) && item.Book.Tracks.Count > 0)
+				{
+					var firstTrack = item.Book.Tracks[0];
+					cover = await library.GetCoverThumbnailAsync(firstTrack, CoverSize, cancellationToken);
+					if (cover is null && firstTrack.Folder is { } folder)
+					{
+						cover = await folderCovers.GetCoverThumbnailAsync(folder, CoverSize, cancellationToken);
+					}
+
+					_covers[item.Book.Id] = cover;
+				}
+
+				if (cover is not null)
+				{
+					item.Cover = ImageSource.FromStream(() => new MemoryStream(cover));
+				}
+			}
+		}
+		catch (Exception)
+		{
+			// Neu geladen oder Cover nicht lesbar: dann bleibt der Platzhalter.
+		}
 	}
 }

@@ -61,6 +61,25 @@
                 </FlexLayout>
             </Border>
 
+            <Label Text="HÖRBÜCHER" Style="{StaticResource SectionHeader}" />
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Cover-Bilder aus den Hörbuch-Ordnern anzeigen (z. B. cover.jpg), wenn in den Dateien selbst keins steckt. Dafür den Ordner „Audiobooks“ einmal freigeben."
+                           FontSize="13" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" Margin="4,0" />
+                    <HorizontalStackLayout Spacing="10" Margin="4,0">
+                        <Label Text="{x:Static app:Icons.Folder}" Style="{StaticResource FieldIcon}" />
+                        <Label Text="{Binding CoverFolderText}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Button Text="{Binding PickCoverFolderText}" Command="{Binding PickCoverFolderCommand}" Style="{StaticResource TonalPillButton}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}">
+                        <Button.ImageSource>
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Folder}" Size="22"
+                                             Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                        </Button.ImageSource>
+                    </Button>
+                </VerticalStackLayout>
+            </Border>
+
             <Label Text="SUBSONIC-SERVER" Style="{StaticResource SectionHeader}" />
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">

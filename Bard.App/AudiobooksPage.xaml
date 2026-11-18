@@ -3,37 +3,116 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:controls="clr-namespace:Bard.App.Controls"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:app="clr-namespace:Bard.App"
              x:Class="Bard.App.AudiobooksPage"
              x:DataType="vm:AudiobooksViewModel"
              Title="Hörbücher">
+
+    <ContentPage.Resources>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+    </ContentPage.Resources>
 
     <ContentPage.ToolbarItems>
         <controls:SettingsToolbarItem />
     </ContentPage.ToolbarItems>
 
-    <Grid RowDefinitions="Auto,*,Auto">
-        <Label Text="{Binding Status}" Padding="16,8" />
-
-        <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}">
+    <Grid RowDefinitions="*,Auto">
+        <RefreshView Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}">
             <CollectionView ItemsSource="{Binding Books}" SelectionMode="None">
+                <CollectionView.Header>
+                    <VerticalStackLayout Padding="16,4,16,0">
+                        <!-- Weiterhören: das zuletzt gehörte Buch -->
+                        <VerticalStackLayout IsVisible="{Binding HasContinueItem}">
+                            <Label Text="WEITERHÖREN" Style="{StaticResource SectionHeader}" Margin="4,8,0,8" />
+                            <Border Style="{StaticResource Card}">
+                                <VerticalStackLayout Spacing="16">
+                                    <Grid ColumnDefinitions="104,*" ColumnSpacing="16">
+                                        <Border WidthRequest="104" HeightRequest="104" StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}">
+                                            <Grid>
+                                                <Label Text="{x:Static app:Icons.MenuBook}" FontFamily="MaterialIcons" FontSize="44"
+                                                       HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding ContinueItem.HasNoCover}"
+                                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                                                <Image Source="{Binding ContinueItem.Cover}" Aspect="AspectFill" />
+                                            </Grid>
+                                        </Border>
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="4">
+                                            <Label Text="{Binding ContinueItem.Book.Title}" FontFamily="OpenSansSemibold" FontSize="17"
+                                                   MaxLines="2" LineBreakMode="TailTruncation" />
+                                            <Label Text="{Binding ContinueItem.Book.Series}" FontSize="13" LineBreakMode="TailTruncation"
+                                                   IsVisible="{Binding ContinueItem.Book.Series, Converter={StaticResource HasText}}"
+                                                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                                            <ProgressBar Progress="{Binding ContinueItem.Fraction}" Margin="0,8,0,0" />
+                                            <Label Text="{Binding ContinueItem.ProgressText}" FontSize="12"
+                                                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                    <Button Text="Weiterhören" Command="{Binding ContinueItem.PlayCommand}" Style="{StaticResource PillButton}">
+                                        <Button.ImageSource>
+                                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Play}" Size="22"
+                                                             Color="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                                        </Button.ImageSource>
+                                    </Button>
+                                </VerticalStackLayout>
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <Label Text="{Binding ListHeader}" Style="{StaticResource SectionHeader}" Margin="4,20,0,4"
+                               IsVisible="{Binding ListHeader, Converter={StaticResource HasText}}" />
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="32,64" Spacing="12" IsVisible="{Binding EmptyText, Converter={StaticResource HasText}}">
+                        <Label Text="{x:Static app:Icons.MenuBook}" FontFamily="MaterialIcons" FontSize="64" HorizontalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+                        <Label Text="{Binding EmptyText}" HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="vm:AudiobookItem">
-                        <VerticalStackLayout Padding="16,10">
-                            <VerticalStackLayout.GestureRecognizers>
-                                <TapGestureRecognizer
-                                    Command="{Binding PlayCommand, Source={RelativeSource AncestorType={x:Type vm:AudiobooksViewModel}}, x:DataType=vm:AudiobooksViewModel}"
-                                    CommandParameter="{Binding .}" />
-                            </VerticalStackLayout.GestureRecognizers>
-                            <Label Text="{Binding Book.Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-                            <Label Text="{Binding Subtitle}" FontSize="13" TextColor="{StaticResource Gray500}" LineBreakMode="TailTruncation" />
-                            <Label Text="{Binding Progress}" FontSize="13" Style="{StaticResource AccentLabel}" />
-                        </VerticalStackLayout>
+                        <Grid x:Name="Row" Padding="16,8" ColumnDefinitions="64,*" ColumnSpacing="14">
+                            <Grid.Behaviors>
+                                <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
+                                                       Command="{Binding PlayCommand}" PressedOpacity="0.6" />
+                            </Grid.Behaviors>
+
+                            <Border WidthRequest="64" HeightRequest="64" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                                <Grid>
+                                    <Label Text="{x:Static app:Icons.MenuBook}" FontFamily="MaterialIcons" FontSize="28"
+                                           HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding HasNoCover}"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                                    <Image Source="{Binding Cover}" Aspect="AspectFill" />
+                                </Grid>
+                            </Border>
+
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                <Label Text="{Binding Book.Title}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding Subtitle}" FontSize="13" LineBreakMode="TailTruncation"
+                                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,6,0,0" IsVisible="{Binding IsStarted}">
+                                    <ProgressBar Progress="{Binding Fraction}" VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Text="{Binding Fraction, StringFormat='{0:P0}'}" FontSize="12" Style="{StaticResource AccentLabel}" />
+                                </Grid>
+
+                                <Border IsVisible="{Binding IsNew}" HorizontalOptions="Start" Margin="0,4,0,0" Padding="8,1"
+                                        StrokeShape="RoundRectangle 8" StrokeThickness="1"
+                                        Stroke="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}">
+                                    <Label Text="Neu" FontSize="11" FontFamily="OpenSansSemibold" Style="{StaticResource AccentLabel}" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
 
-        <controls:MiniPlayer Grid.Row="2" />
+        <controls:MiniPlayer Grid.Row="1" />
     </Grid>
 
 </ContentPage>
