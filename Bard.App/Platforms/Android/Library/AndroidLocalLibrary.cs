@@ -10,7 +10,8 @@ namespace Bard.App.Library;
 /// <summary>
 /// Liest Musik und Hörbücher auf dem Gerät aus dem Android-MediaStore.
 /// Ein Cover wird bewusst nicht gesetzt: Media3 liest das in der Datei eingebettete Cover selbst aus.
-/// Die alte albumart-URI liefert auf neueren Android-Versionen kein Bild mehr.
+/// Die alte albumart-URI liefert auf neueren Android-Versionen kein Bild mehr; für Listen gibt es
+/// stattdessen <see cref="GetCoverThumbnailAsync"/>.
 /// </summary>
 public sealed class AndroidLocalLibrary : ILocalLibrary
 {
@@ -33,6 +34,29 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
     public Task<IReadOnlyList<Audiobook>> GetAudiobooksAsync(CancellationToken cancellationToken = default) =>
         Task.Run(
             () => AudiobookGrouper.Group(Query($"{MediaStore.Audio.Media.InterfaceConsts.IsAudiobook} != 0", null, cancellationToken)),
+            cancellationToken);
+
+    /// <summary>
+    /// Android erzeugt das Vorschaubild aus dem eingebetteten Cover und speichert es selbst zwischen.
+    /// </summary>
+    public Task<byte[]?> GetCoverThumbnailAsync(Track track, int size, CancellationToken cancellationToken = default) =>
+        Task.Run<byte[]?>(
+            () =>
+            {
+                try
+                {
+                    using var bitmap = Android.App.Application.Context.ContentResolver!.LoadThumbnail(
+                        Android.Net.Uri.Parse(track.StreamUri.ToString())!, new Android.Util.Size(size, size), null);
+                    using var stream = new MemoryStream();
+                    bitmap.Compress(Android.Graphics.Bitmap.CompressFormat.Jpeg!, 85, stream);
+                    return stream.ToArray();
+                }
+                catch (Java.IO.IOException)
+                {
+                    // Kein eingebettetes Cover.
+                    return null;
+                }
+            },
             cancellationToken);
 
     private static List<AudiobookFile> Query(string selection, string? sortOrder, CancellationToken cancellationToken)

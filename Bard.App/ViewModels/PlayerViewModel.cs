@@ -216,6 +216,6 @@ public partial class PlayerViewModel : ObservableObject
 		BookProgressText = book.DescribeProgress(index, position);
 	}
 
-	private static string Format(TimeSpan time) =>
+	internal static string Format(TimeSpan time) =>
 		time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
 }

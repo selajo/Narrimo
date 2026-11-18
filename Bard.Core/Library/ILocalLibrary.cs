@@ -15,4 +15,9 @@ public interface ILocalLibrary
     Task<IReadOnlyList<Track>> GetTracksAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Audiobook>> GetAudiobooksAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// In die Datei eingebettetes Cover als kleines Vorschaubild (JPEG), oder null, wenn es keins gibt.
+    /// </summary>
+    Task<byte[]?> GetCoverThumbnailAsync(Track track, int size, CancellationToken cancellationToken = default);
 }

@@ -38,6 +38,10 @@ public static class MauiProgram
 		builder.Services.AddSingleton<ILocalLibrary, Library.AndroidLocalLibrary>();
 		builder.Services.AddSingleton<IMediaFileWriter, Downloads.AndroidMediaFileWriter>();
 		builder.Services.AddSingleton<IDownloadNotifications, Downloads.AndroidDownloadNotifications>();
+
+		// Android unterstreicht das Suchfeld; das passt nicht zum abgerundeten Hintergrund (Style "SearchField").
+		Microsoft.Maui.Handlers.SearchBarHandler.Mapper.AppendToMapping("NoUnderline", (handler, _) =>
+			handler.PlatformView.FindViewById(Resource.Id.search_plate)?.SetBackgroundColor(Android.Graphics.Color.Transparent));
 #endif
 		// iOS: hier später Implementierungen von IPlayer, ILocalLibrary, IMediaFileWriter und IDownloadNotifications registrieren.
 
