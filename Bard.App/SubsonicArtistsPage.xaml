@@ -2,43 +2,93 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
-             xmlns:subsonic="clr-namespace:Bard.Core.Subsonic;assembly=Bard.Core"
              xmlns:controls="clr-namespace:Bard.App.Controls"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:app="clr-namespace:Bard.App"
              x:Class="Bard.App.SubsonicArtistsPage"
              x:DataType="vm:SubsonicArtistsViewModel"
              Title="Subsonic">
 
+    <ContentPage.Resources>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+        <toolkit:InvertedBoolConverter x:Key="Not" />
+    </ContentPage.Resources>
+
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Downloads" Command="{Binding OpenDownloadsCommand}"
-                     IconImageSource="{FontImageSource FontFamily=MaterialIcons, Glyph={x:Static app:Icons.DownloadDone}, Color={StaticResource White}}" />
         <controls:SettingsToolbarItem />
     </ContentPage.ToolbarItems>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <Label Text="{Binding Status}" Padding="16,8" />
-        <Button Grid.Row="1" Text="Server einrichten" Command="{Binding OpenSettingsCommand}"
-                IsVisible="{Binding NeedsServer}" Margin="16,0" HorizontalOptions="Start" />
+    <Grid RowDefinitions="Auto,*,Auto">
+        <VerticalStackLayout Padding="16,4,16,4" Spacing="12" IsVisible="{Binding NeedsServer, Converter={StaticResource Not}}">
+            <Border Style="{StaticResource InputField}">
+                <SearchBar Text="{Binding SearchText}" Placeholder="Künstler suchen" />
+            </Border>
 
-        <RefreshView Grid.Row="2" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}">
-            <CollectionView ItemsSource="{Binding Artists}" SelectionMode="None">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <Label Text="{Binding Status}" FontSize="13" Margin="4,0" VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                <Button Grid.Column="1" Text="Downloads" Command="{Binding OpenDownloadsCommand}" Style="{StaticResource TonalPillButton}"
+                        HeightRequest="40" FontSize="14" Padding="16,0">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.DownloadDone}" Size="20"
+                                         Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                    </Button.ImageSource>
+                </Button>
+            </Grid>
+        </VerticalStackLayout>
+
+        <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}">
+            <CollectionView ItemsSource="{Binding Groups}" IsGrouped="True" SelectionMode="None">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="32,64" Spacing="12" IsVisible="{Binding EmptyText, Converter={StaticResource HasText}}">
+                        <Label Text="{x:Static app:Icons.Cloud}" FontFamily="MaterialIcons" FontSize="64" HorizontalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+                        <Label Text="{Binding EmptyText}" HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                        <Button Text="Server einrichten" Command="{Binding OpenSettingsCommand}" Style="{StaticResource PillButton}"
+                                IsVisible="{Binding NeedsServer}" HorizontalOptions="Center" Padding="24,0" Margin="0,8,0,0" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
+                <CollectionView.GroupHeaderTemplate>
+                    <DataTemplate x:DataType="vm:ArtistGroup">
+                        <Label Text="{Binding Name}" Style="{StaticResource SectionHeader}" Margin="20,16,16,4" />
+                    </DataTemplate>
+                </CollectionView.GroupHeaderTemplate>
+
                 <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="subsonic:SubsonicArtist">
-                        <VerticalStackLayout Padding="16,10">
-                            <VerticalStackLayout.GestureRecognizers>
-                                <TapGestureRecognizer
-                                    Command="{Binding OpenArtistCommand, Source={RelativeSource AncestorType={x:Type vm:SubsonicArtistsViewModel}}, x:DataType=vm:SubsonicArtistsViewModel}"
-                                    CommandParameter="{Binding .}" />
-                            </VerticalStackLayout.GestureRecognizers>
-                            <Label Text="{Binding Name}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-                            <Label Text="{Binding AlbumCount, StringFormat='{0} Alben'}" FontSize="13" TextColor="{StaticResource Gray500}" />
-                        </VerticalStackLayout>
+                    <DataTemplate x:DataType="vm:ArtistItem">
+                        <Grid x:Name="Row" Padding="16,6" ColumnDefinitions="48,*,Auto" ColumnSpacing="14">
+                            <Grid.Behaviors>
+                                <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
+                                                       Command="{Binding OpenCommand}" PressedOpacity="0.6" />
+                            </Grid.Behaviors>
+
+                            <Border WidthRequest="48" HeightRequest="48" StrokeThickness="0" StrokeShape="RoundRectangle 24"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                                <Grid>
+                                    <Label Text="{Binding Initial}" FontFamily="OpenSansSemibold" FontSize="18"
+                                           HorizontalOptions="Center" VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                                    <Image Source="{Binding Image}" Aspect="AspectFill" />
+                                </Grid>
+                            </Border>
+
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                <Label Text="{Binding Artist.Name}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding AlbumCountText}" FontSize="13"
+                                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                            </VerticalStackLayout>
+
+                            <Label Grid.Column="2" Text="{x:Static app:Icons.ChevronRight}" FontFamily="MaterialIcons" FontSize="22"
+                                   VerticalOptions="Center" TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+                        </Grid>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
 
-        <controls:MiniPlayer Grid.Row="3" />
+        <controls:MiniPlayer Grid.Row="2" />
     </Grid>
 
 </ContentPage>

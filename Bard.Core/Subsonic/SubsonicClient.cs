@@ -37,12 +37,15 @@ public sealed class SubsonicClient
     }
 
     /// <summary>
-    /// Alle Künstler, alphabetisch (so wie der Server sie in seinem Index sortiert).
+    /// Alle Künstler, nach Anfangsbuchstaben gruppiert und alphabetisch (so wie der Server sie in seinem Index sortiert).
     /// </summary>
-    public async Task<IReadOnlyList<SubsonicArtist>> GetArtistsAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SubsonicArtistIndex>> GetArtistIndexAsync(CancellationToken cancellationToken = default)
     {
         var response = await GetAsync<ArtistsResponse>("getArtists", "artists", cancellationToken: cancellationToken);
-        return response?.Index?.SelectMany(i => i.Artist ?? []).ToList() ?? [];
+        return response?.Index?
+            .Where(i => i.Artist is { Count: > 0 })
+            .Select(i => new SubsonicArtistIndex(i.Name ?? "#", i.Artist!))
+            .ToList() ?? [];
     }
 
     public async Task<IReadOnlyList<SubsonicAlbum>> GetArtistAlbumsAsync(string artistId, CancellationToken cancellationToken = default)

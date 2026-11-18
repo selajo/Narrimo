@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using Bard.App.Services;
 using Bard.Core.Subsonic;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,14 +5,64 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Bard.App.ViewModels;
 
+/// <summary>
+/// Ein Künstler in der Übersicht. Antippen öffnet seine Alben.
+/// </summary>
+public partial class ArtistItem(SubsonicArtist artist, Uri? image, Func<ArtistItem, Task> open)
+{
+	public SubsonicArtist Artist { get; } = artist;
+
+	/// <summary>
+	/// Künstlerbild vom Server; solange es lädt (oder fehlt), ist der Anfangsbuchstabe zu sehen.
+	/// </summary>
+	public Uri? Image { get; } = image;
+
+	public string Initial { get; } = artist.Name.Length > 0 ? artist.Name[..1].ToUpperInvariant() : "?";
+
+	public string AlbumCountText { get; } = artist.AlbumCount == 1 ? "1 Album" : $"{artist.AlbumCount} Alben";
+
+	[RelayCommand]
+	private Task OpenAsync() => open(this);
+}
+
+/// <summary>
+/// Ein Abschnitt der Künstlerliste (z. B. "A") für die gruppierte CollectionView.
+/// </summary>
+public sealed class ArtistGroup(string name, IEnumerable<ArtistItem> artists) : List<ArtistItem>(artists)
+{
+	public string Name { get; } = name;
+}
+
 public partial class SubsonicArtistsViewModel(SubsonicAccount account) : ObservableObject
 {
-	private SubsonicClient? _loadedFrom;
+	/// <summary>
+	/// Kantenlänge der Künstlerbilder in Pixeln (48 dp auf einem Bildschirm mit hoher Dichte).
+	/// </summary>
+	private const int ImageSize = 144;
 
-	public ObservableCollection<SubsonicArtist> Artists { get; } = [];
+	private SubsonicClient? _loadedFrom;
+	private List<ArtistGroup> _allGroups = [];
+
+	/// <summary>
+	/// Die angezeigten Abschnitte, also nach <see cref="SearchText"/> gefiltert.
+	/// </summary>
+	[ObservableProperty]
+	public partial List<ArtistGroup> Groups { get; set; } = [];
 
 	[ObservableProperty]
+	public partial string SearchText { get; set; } = "";
+
+	/// <summary>
+	/// Zeile über der Liste: Anzahl der Künstler oder Suchtreffer.
+	/// </summary>
+	[ObservableProperty]
 	public partial string Status { get; set; } = "";
+
+	/// <summary>
+	/// Hinweis bei leerer Liste; null, solange noch nichts geladen ist.
+	/// </summary>
+	[ObservableProperty]
+	public partial string? EmptyText { get; set; }
 
 	[ObservableProperty]
 	public partial bool IsLoading { get; set; }
@@ -32,6 +81,8 @@ public partial class SubsonicArtistsViewModel(SubsonicAccount account) : Observa
 		}
 	}
 
+	partial void OnSearchTextChanged(string value) => ApplyFilter();
+
 	[RelayCommand]
 	private async Task LoadAsync()
 	{
@@ -39,7 +90,9 @@ public partial class SubsonicArtistsViewModel(SubsonicAccount account) : Observa
 		NeedsServer = client is null;
 		if (client is null)
 		{
-			Status = "Noch kein Subsonic-Server eingerichtet.";
+			_allGroups = [];
+			ApplyFilter();
+			EmptyText = "Noch kein Subsonic-Server eingerichtet.";
 			IsLoading = false;
 			return;
 		}
@@ -47,20 +100,20 @@ public partial class SubsonicArtistsViewModel(SubsonicAccount account) : Observa
 		try
 		{
 			IsLoading = true;
-			Status = "";
-			var artists = await client.GetArtistsAsync();
-			Artists.Clear();
-			foreach (var artist in artists)
-			{
-				Artists.Add(artist);
-			}
-
+			var index = await client.GetArtistIndexAsync();
+			_allGroups = index
+				.Select(section => new ArtistGroup(section.Name, section.Artists.Select(artist => new ArtistItem(
+					artist,
+					artist.CoverArt is { } coverArt ? client.GetCoverArtUri(coverArt, ImageSize) : null,
+					OpenArtistAsync))))
+				.ToList();
 			_loadedFrom = client;
-			Status = artists.Count == 0 ? "Der Server hat keine Künstler geliefert." : "";
+			ApplyFilter();
 		}
 		catch (Exception ex)
 		{
-			Status = $"Fehler: {ex.Message}";
+			Status = "";
+			EmptyText = $"Fehler: {ex.Message}";
 		}
 		finally
 		{
@@ -68,9 +121,31 @@ public partial class SubsonicArtistsViewModel(SubsonicAccount account) : Observa
 		}
 	}
 
-	[RelayCommand]
-	private Task OpenArtistAsync(SubsonicArtist artist) =>
-		Shell.Current.GoToAsync(nameof(SubsonicArtistPage), new ShellNavigationQueryParameters { ["Artist"] = artist });
+	private void ApplyFilter()
+	{
+		var query = SearchText.Trim();
+		var total = _allGroups.Sum(g => g.Count);
+		Groups = query.Length == 0
+			? _allGroups
+			: _allGroups
+				.Select(g => new ArtistGroup(g.Name, g.Where(a => a.Artist.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase))))
+				.Where(g => g.Count > 0)
+				.ToList();
+
+		if (query.Length > 0)
+		{
+			Status = $"{Groups.Sum(g => g.Count)} von {total} Künstlern";
+			EmptyText = $"Keine Treffer für „{query}“";
+		}
+		else
+		{
+			Status = total == 0 ? "" : $"{total} Künstler";
+			EmptyText = "Der Server hat keine Künstler geliefert.";
+		}
+	}
+
+	private Task OpenArtistAsync(ArtistItem item) =>
+		Shell.Current.GoToAsync(nameof(SubsonicArtistPage), new ShellNavigationQueryParameters { ["Artist"] = item.Artist });
 
 	[RelayCommand]
 	private Task OpenDownloadsAsync() => Shell.Current.GoToAsync(nameof(DownloadsPage));

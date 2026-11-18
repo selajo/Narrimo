@@ -31,4 +31,5 @@ public static class Icons
 	public const string VisibilityOff = "\ue8f5";
 	public const string Link = "\ue157";
 	public const string Folder = "\ue2c7";
+	public const string ChevronRight = "\ue5cc";
 }

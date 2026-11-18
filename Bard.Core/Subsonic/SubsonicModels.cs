@@ -9,6 +9,12 @@ public sealed record SubsonicArtist(
     int AlbumCount,
     string? CoverArt);
 
+/// <summary>
+/// Ein Abschnitt im Künstler-Index des Servers, z. B. "A" mit allen Künstlern unter A
+/// (der Server ignoriert dabei Artikel wie "The").
+/// </summary>
+public sealed record SubsonicArtistIndex(string Name, IReadOnlyList<SubsonicArtist> Artists);
+
 public sealed record SubsonicAlbum(
     [property: JsonConverter(typeof(StringOrNumberConverter))] string Id,
     string Name,
@@ -48,7 +54,7 @@ internal sealed class StringOrNumberConverter : JsonConverter<string>
 // Antwort-Hüllen der einzelnen Endpunkte (nur das, was wir brauchen).
 internal sealed record ArtistsResponse(List<ArtistIndex>? Index);
 
-internal sealed record ArtistIndex(List<SubsonicArtist>? Artist);
+internal sealed record ArtistIndex(string? Name, List<SubsonicArtist>? Artist);
 
 internal sealed record ArtistResponse(List<SubsonicAlbum>? Album);
 

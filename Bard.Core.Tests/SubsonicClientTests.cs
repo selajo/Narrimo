@@ -39,20 +39,22 @@ public class SubsonicClientTests
     }
 
     [Fact]
-    public async Task GetArtistsAsync_FlattensIndex()
+    public async Task GetArtistIndexAsync_KeepsIndexSections()
     {
         var client = CreateClient("""
             {"subsonic-response":{"status":"ok","artists":{"index":[
               {"name":"A","artist":[{"id":"ar-1","name":"Architects","albumCount":3,"coverArt":"ar-ar-1"}]},
+              {"name":"B","artist":[]},
               {"name":"S","artist":[{"id":"ar-2","name":"Spiritbox","albumCount":2}]}
             ]}}}
             """);
 
-        var artists = await client.GetArtistsAsync();
+        var index = await client.GetArtistIndexAsync();
 
-        Assert.Equal(["Architects", "Spiritbox"], artists.Select(a => a.Name));
-        Assert.Equal(3, artists[0].AlbumCount);
-        Assert.Null(artists[1].CoverArt);
+        Assert.Equal(["A", "S"], index.Select(i => i.Name));
+        Assert.Equal("Architects", Assert.Single(index[0].Artists).Name);
+        Assert.Equal(3, index[0].Artists[0].AlbumCount);
+        Assert.Null(index[1].Artists[0].CoverArt);
     }
 
     [Fact]
