@@ -17,4 +17,16 @@ public partial class LibraryPage : ContentPage
 		base.OnAppearing();
 		await _viewModel.EnsureLoadedAsync();
 	}
+
+	/// <summary>
+	/// Cover im Album-Raster quadratisch halten: Breite einer Spalte abzüglich der Abstände.
+	/// </summary>
+	protected override void OnSizeAllocated(double width, double height)
+	{
+		base.OnSizeAllocated(width, height);
+		if (width > 0)
+		{
+			_viewModel.AlbumCoverSize = (width - 2 * AlbumList.Margin.Left) / 2 - 12;
+		}
+	}
 }

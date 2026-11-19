@@ -10,7 +10,15 @@
              Title="Bibliothek">
 
     <ContentPage.Resources>
-        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+        <!-- Hinweis bei leerer Liste (keine Musik, keine Treffer); gilt für alle drei Ansichten -->
+        <DataTemplate x:Key="EmptyTemplate" x:DataType="x:String">
+            <VerticalStackLayout Padding="32,64" Spacing="12">
+                <Label Text="{x:Static app:Icons.LibraryMusic}" FontFamily="MaterialIcons" FontSize="64" HorizontalOptions="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+                <Label Text="{Binding .}" HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+            </VerticalStackLayout>
+        </DataTemplate>
     </ContentPage.Resources>
 
     <ContentPage.ToolbarItems>
@@ -21,6 +29,39 @@
         <VerticalStackLayout Padding="16,4,16,12" Spacing="12">
             <Border Style="{StaticResource InputField}">
                 <SearchBar Text="{Binding SearchText}" Placeholder="Titel, Künstler oder Album" />
+            </Border>
+
+            <!-- Umschalter Titel / Künstler / Alben -->
+            <Border Style="{StaticResource InputField}" Padding="4">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                    <Button Text="Titel" Style="{StaticResource SegmentButton}"
+                            Command="{Binding ShowViewCommand}" CommandParameter="{x:Static vm:LibraryView.Tracks}">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsTracksView}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                    <Button Grid.Column="1" Text="Künstler" Style="{StaticResource SegmentButton}"
+                            Command="{Binding ShowViewCommand}" CommandParameter="{x:Static vm:LibraryView.Artists}">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsArtistsView}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                    <Button Grid.Column="2" Text="Alben" Style="{StaticResource SegmentButton}"
+                            Command="{Binding ShowViewCommand}" CommandParameter="{x:Static vm:LibraryView.Albums}">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsAlbumsView}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </Grid>
             </Border>
 
             <Label Text="{Binding Status}" FontSize="13" Margin="4,0"
@@ -42,16 +83,10 @@
             </Grid>
         </VerticalStackLayout>
 
-        <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}">
-            <CollectionView ItemsSource="{Binding Tracks}" SelectionMode="None">
-                <CollectionView.EmptyView>
-                    <VerticalStackLayout Padding="32,64" Spacing="12" IsVisible="{Binding EmptyText, Converter={StaticResource HasText}}">
-                        <Label Text="{x:Static app:Icons.LibraryMusic}" FontFamily="MaterialIcons" FontSize="64" HorizontalOptions="Center"
-                               TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
-                        <Label Text="{Binding EmptyText}" HorizontalTextAlignment="Center"
-                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
-                    </VerticalStackLayout>
-                </CollectionView.EmptyView>
+        <!-- Je Ansicht eine eigene RefreshView, damit das Herunterziehen die Scrollposition der sichtbaren Liste erkennt -->
+        <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}" IsVisible="{Binding IsTracksView}">
+            <CollectionView ItemsSource="{Binding Tracks}" SelectionMode="None"
+                            EmptyView="{Binding EmptyText}" EmptyViewTemplate="{StaticResource EmptyTemplate}">
 
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="vm:TrackItem">
@@ -98,6 +133,76 @@
                                        TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
                             </HorizontalStackLayout>
                         </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}" IsVisible="{Binding IsArtistsView}">
+            <CollectionView ItemsSource="{Binding Artists}" SelectionMode="None"
+                            EmptyView="{Binding EmptyText}" EmptyViewTemplate="{StaticResource EmptyTemplate}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LocalArtistItem">
+                        <Grid x:Name="Row" Padding="16,6" ColumnDefinitions="52,*,Auto" ColumnSpacing="14">
+                            <Grid.Behaviors>
+                                <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
+                                                       Command="{Binding OpenCommand}" PressedOpacity="0.6" />
+                            </Grid.Behaviors>
+
+                            <Border WidthRequest="52" HeightRequest="52" StrokeThickness="0" StrokeShape="RoundRectangle 26"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                                <Grid>
+                                    <Label Text="{Binding Initial}" FontFamily="OpenSansSemibold" FontSize="18"
+                                           HorizontalOptions="Center" VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                                    <Image Source="{Binding Cover}" Aspect="AspectFill" />
+                                </Grid>
+                            </Border>
+
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                <Label Text="{Binding Artist.Name}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding Summary}" FontSize="13"
+                                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                            </VerticalStackLayout>
+
+                            <Label Grid.Column="2" Text="{x:Static app:Icons.ChevronRight}" FontFamily="MaterialIcons" FontSize="22"
+                                   VerticalOptions="Center" TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}" IsVisible="{Binding IsAlbumsView}">
+            <CollectionView x:Name="AlbumList" ItemsSource="{Binding Albums}" SelectionMode="None" Margin="10,0"
+                            EmptyView="{Binding EmptyText}" EmptyViewTemplate="{StaticResource EmptyTemplate}">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="2" />
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LocalAlbumItem">
+                        <VerticalStackLayout x:Name="Card" Padding="6,6,6,12" Spacing="2">
+                            <VerticalStackLayout.Behaviors>
+                                <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Card}, x:DataType=VerticalStackLayout}"
+                                                       Command="{Binding OpenCommand}" PressedOpacity="0.6" />
+                            </VerticalStackLayout.Behaviors>
+
+                            <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" Margin="0,0,0,6"
+                                    HeightRequest="{Binding AlbumCoverSize, Source={RelativeSource AncestorType={x:Type vm:LibraryViewModel}}, x:DataType=vm:LibraryViewModel}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                                <Grid>
+                                    <Label Text="{x:Static app:Icons.Album}" FontFamily="MaterialIcons" FontSize="48"
+                                           HorizontalOptions="Center" VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                                    <Image Source="{Binding Cover}" Aspect="AspectFill" />
+                                </Grid>
+                            </Border>
+
+                            <Label Text="{Binding Album.Title}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation" />
+                            <Label Text="{Binding Album.Artist}" FontSize="13" LineBreakMode="TailTruncation"
+                                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                        </VerticalStackLayout>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>

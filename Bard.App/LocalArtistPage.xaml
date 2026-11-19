@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Bard.App.ViewModels"
+             xmlns:controls="clr-namespace:Bard.App.Controls"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:app="clr-namespace:Bard.App"
+             x:Class="Bard.App.LocalArtistPage"
+             x:DataType="vm:LocalArtistViewModel"
+             Title="{Binding Title}">
+
+    <Grid RowDefinitions="*,Auto">
+        <CollectionView x:Name="AlbumList" ItemsSource="{Binding Albums}" SelectionMode="None" Margin="10,0">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical" Span="2" />
+            </CollectionView.ItemsLayout>
+
+            <CollectionView.Header>
+                <VerticalStackLayout Padding="6,8,6,8" Spacing="12">
+                    <Border WidthRequest="140" HeightRequest="140" StrokeThickness="0" StrokeShape="RoundRectangle 70" HorizontalOptions="Center"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                        <Grid>
+                            <Label Text="{Binding Artist.Initial}" FontFamily="OpenSansSemibold" FontSize="56"
+                                   HorizontalOptions="Center" VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                            <Image Source="{Binding Artist.Cover}" Aspect="AspectFill" />
+                        </Grid>
+                    </Border>
+
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" FontSize="24" HorizontalTextAlignment="Center" />
+                        <Label Text="{Binding Artist.Summary}" FontSize="14" HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,4,0,0">
+                        <Button Text="Alle abspielen" Command="{Binding PlayAllCommand}" Style="{StaticResource PillButton}">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Play}" Size="22"
+                                                 Color="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                            </Button.ImageSource>
+                        </Button>
+                        <Button Grid.Column="1" Text="Zufällig" Command="{Binding ShuffleCommand}" Style="{StaticResource TonalPillButton}">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Shuffle}" Size="22"
+                                                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                            </Button.ImageSource>
+                        </Button>
+                    </Grid>
+
+                    <Label Text="ALBEN" Style="{StaticResource SectionHeader}" Margin="4,8,0,0" />
+                </VerticalStackLayout>
+            </CollectionView.Header>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:LocalAlbumItem">
+                    <VerticalStackLayout x:Name="Card" Padding="6,6,6,12" Spacing="2">
+                        <VerticalStackLayout.Behaviors>
+                            <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Card}, x:DataType=VerticalStackLayout}"
+                                                   Command="{Binding OpenCommand}" PressedOpacity="0.6" />
+                        </VerticalStackLayout.Behaviors>
+
+                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" Margin="0,0,0,6"
+                                HeightRequest="{Binding AlbumCoverSize, Source={RelativeSource AncestorType={x:Type vm:LocalArtistViewModel}}, x:DataType=vm:LocalArtistViewModel}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                            <Grid>
+                                <Label Text="{x:Static app:Icons.Album}" FontFamily="MaterialIcons" FontSize="48"
+                                       HorizontalOptions="Center" VerticalOptions="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                                <Image Source="{Binding Cover}" Aspect="AspectFill" />
+                            </Grid>
+                        </Border>
+
+                        <Label Text="{Binding Album.Title}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation" />
+                        <Label Text="{Binding TrackCountText}" FontSize="13"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <controls:MiniPlayer Grid.Row="1" />
+    </Grid>
+
+</ContentPage>

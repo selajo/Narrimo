@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Bard.App.ViewModels"
+             xmlns:controls="clr-namespace:Bard.App.Controls"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:app="clr-namespace:Bard.App"
+             x:Class="Bard.App.LocalAlbumPage"
+             x:DataType="vm:LocalAlbumViewModel"
+             Title="{Binding Title}">
+
+    <ContentPage.Resources>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="*,Auto">
+        <CollectionView ItemsSource="{Binding Tracks}" SelectionMode="None">
+            <CollectionView.Header>
+                <VerticalStackLayout Padding="16,12,16,8" Spacing="12">
+                    <Border WidthRequest="200" HeightRequest="200" StrokeThickness="0" StrokeShape="RoundRectangle 16" HorizontalOptions="Center"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                        <Border.Shadow>
+                            <Shadow Brush="Black" Opacity="0.35" Radius="24" Offset="0,8" />
+                        </Border.Shadow>
+                        <Grid>
+                            <Label Text="{x:Static app:Icons.Album}" FontFamily="MaterialIcons" FontSize="64"
+                                   HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding HasNoCover}"
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                            <Image Source="{Binding Cover}" Aspect="AspectFill" />
+                        </Grid>
+                    </Border>
+
+                    <VerticalStackLayout Spacing="2" Margin="0,8,0,0">
+                        <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" FontSize="22" HorizontalTextAlignment="Center" />
+                        <Label Text="{Binding Artist}" FontSize="15" HorizontalTextAlignment="Center" Style="{StaticResource AccentLabel}" />
+                        <Label Text="{Binding Summary}" FontSize="13" HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,4,0,0">
+                        <Button Text="Abspielen" Command="{Binding PlayAllCommand}" Style="{StaticResource PillButton}">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Play}" Size="22"
+                                                 Color="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                            </Button.ImageSource>
+                        </Button>
+                        <Button Grid.Column="1" Text="Zufällig" Command="{Binding ShuffleCommand}" Style="{StaticResource TonalPillButton}">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Shuffle}" Size="22"
+                                                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                            </Button.ImageSource>
+                        </Button>
+                    </Grid>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:LocalAlbumTrackItem">
+                    <Grid x:Name="Row" Padding="16,10" ColumnDefinitions="32,*,Auto" ColumnSpacing="10">
+                        <Grid.Behaviors>
+                            <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
+                                                   Command="{Binding PlayCommand}" LongPressCommand="{Binding ShowActionsCommand}" PressedOpacity="0.6" />
+                        </Grid.Behaviors>
+
+                        <Label Text="{Binding Number}" FontSize="14" VerticalOptions="Center" HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding IsCurrent}" Value="True">
+                                    <Setter Property="IsVisible" Value="False" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                        <Label Text="{x:Static app:Icons.GraphicEq}" FontFamily="MaterialIcons" FontSize="20" VerticalOptions="Center"
+                               HorizontalTextAlignment="Center" Style="{StaticResource AccentLabel}" IsVisible="{Binding IsCurrent}" />
+
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                            <Label Text="{Binding Track.Title}" FontSize="15" LineBreakMode="TailTruncation">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsCurrent}" Value="True">
+                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                                        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Text="{Binding Artist}" FontSize="13" LineBreakMode="TailTruncation"
+                                   IsVisible="{Binding Artist, Converter={StaticResource HasText}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                        </VerticalStackLayout>
+
+                        <Label Grid.Column="2" Text="{Binding DurationText}" FontSize="12" VerticalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <controls:MiniPlayer Grid.Row="1" />
+    </Grid>
+
+</ContentPage>

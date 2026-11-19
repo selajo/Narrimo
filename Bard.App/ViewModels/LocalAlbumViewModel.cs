@@ -1,0 +1,160 @@
+using Bard.App.Controls;
+using Bard.App.Services;
+using Bard.Core.Audiobooks;
+using Bard.Core.Library;
+using Bard.Core.Models;
+using Bard.Core.Playback;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Bard.App.ViewModels;
+
+/// <summary>
+/// Ein Titel auf der lokalen Albumseite. Antippen spielt das Album ab diesem Titel.
+/// </summary>
+public partial class LocalAlbumTrackItem(Track track, string number, string? artist, Func<LocalAlbumTrackItem, Task> play, Func<LocalAlbumTrackItem, Task> showActions) : ObservableObject
+{
+	public Track Track { get; } = track;
+
+	public string Number { get; } = number;
+
+	/// <summary>
+	/// Nur gesetzt, wenn der Titel von einem anderen Künstler als das Album ist (Sampler, Gastauftritte).
+	/// </summary>
+	public string? Artist { get; } = artist;
+
+	public string DurationText { get; } = track.Duration is { } duration ? PlayerViewModel.Format(duration) : "";
+
+	/// <summary>
+	/// True, wenn dieser Titel gerade im Player ist.
+	/// </summary>
+	[ObservableProperty]
+	public partial bool IsCurrent { get; set; }
+
+	[RelayCommand]
+	private Task PlayAsync() => play(this);
+
+	[RelayCommand]
+	private Task ShowActionsAsync() => showActions(this);
+}
+
+/// <summary>
+/// Ein Album aus der lokalen Bibliothek, Titel in Album-Reihenfolge.
+/// </summary>
+public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker) : ObservableObject, IQueryAttributable
+{
+	private const string PlayNextAction = "Als Nächstes abspielen";
+
+	/// <summary>
+	/// Kantenlänge des großen Covers in Pixeln (200 dp auf einem Bildschirm mit hoher Dichte).
+	/// </summary>
+	private const int CoverSize = 600;
+
+	[ObservableProperty]
+	public partial List<LocalAlbumTrackItem> Tracks { get; set; } = [];
+
+	[ObservableProperty]
+	public partial string Title { get; set; } = "";
+
+	[ObservableProperty]
+	public partial string Artist { get; set; } = "";
+
+	/// <summary>
+	/// Z. B. "11 Titel · 43 min".
+	/// </summary>
+	[ObservableProperty]
+	public partial string Summary { get; set; } = "";
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(HasNoCover))]
+	public partial ImageSource? Cover { get; set; }
+
+	public bool HasNoCover => Cover is null;
+
+	/// <summary>
+	/// Beim Anzeigen der Seite: den gerade gespielten Titel mitverfolgen.
+	/// </summary>
+	public void Attach()
+	{
+		player.TrackChanged += OnTrackChanged;
+		UpdateCurrentTrack();
+	}
+
+	public void Detach() => player.TrackChanged -= OnTrackChanged;
+
+	public async void ApplyQueryAttributes(IDictionary<string, object> query)
+	{
+		if (!query.TryGetValue("Album", out var value) || value is not LocalAlbumItem item)
+		{
+			return;
+		}
+
+		var album = item.Album;
+		Title = album.Title;
+		Artist = album.Artist;
+		Summary = $"{item.TrackCountText} · {Audiobook.FormatDuration(album.Duration)}";
+		Tracks = album.Tracks
+			.Select((t, i) => new LocalAlbumTrackItem(
+				t,
+				(t.TrackNumber ?? i + 1).ToString(),
+				t.Artist is { } artist && !artist.Equals(album.Artist, StringComparison.CurrentCultureIgnoreCase) ? artist : null,
+				PlayAsync,
+				ShowActionsAsync))
+			.ToList();
+		UpdateCurrentTrack();
+
+		// Erst das kleine Cover aus der Liste, dann ein schärferes nachladen.
+		Cover = item.Cover;
+		try
+		{
+			if (await library.GetCoverThumbnailAsync(album.Tracks[0], CoverSize) is { } cover)
+			{
+				Cover = ImageSource.FromStream(() => new MemoryStream(cover));
+			}
+		}
+		catch (Exception)
+		{
+			// Dann bleibt das kleine Cover.
+		}
+	}
+
+	[RelayCommand]
+	private Task PlayAllAsync() => Tracks.Count == 0 ? Task.CompletedTask : PlayQueueAsync(0, shuffle: false);
+
+	[RelayCommand]
+	private Task ShuffleAsync() => Tracks.Count == 0 ? Task.CompletedTask : PlayQueueAsync(Random.Shared.Next(Tracks.Count), shuffle: true);
+
+	private Task PlayAsync(LocalAlbumTrackItem item) => PlayQueueAsync(Tracks.IndexOf(item));
+
+	/// <param name="shuffle">Zufallswiedergabe ein- oder ausschalten; null lässt sie, wie sie ist.</param>
+	private async Task PlayQueueAsync(int startIndex, bool? shuffle = null)
+	{
+		await tracker.StopTrackingAsync();
+		if (shuffle is { } enabled)
+		{
+			await player.SetShuffleAsync(enabled);
+		}
+
+		await player.PlayAsync(Tracks.Select(t => t.Track).ToList(), startIndex);
+		await Shell.Current.GoToAsync(nameof(PlayerPage));
+	}
+
+	private async Task ShowActionsAsync(LocalAlbumTrackItem item)
+	{
+		if (await Dialogs.ChooseAsync(item.Track.Title, new SheetAction(PlayNextAction, Icons.PlaylistAdd)) == PlayNextAction)
+		{
+			await player.PlayNextAsync(item.Track);
+		}
+	}
+
+	private void OnTrackChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);
+
+	private void UpdateCurrentTrack()
+	{
+		var currentId = player.CurrentTrack?.Id;
+		foreach (var item in Tracks)
+		{
+			item.IsCurrent = item.Track.Id == currentId;
+		}
+	}
+}

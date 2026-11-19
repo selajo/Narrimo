@@ -11,6 +11,8 @@ public enum TrackSource
 /// Ein abspielbarer Titel – egal ob lokale Datei, Subsonic-Stream oder Download.
 /// Für den Player zählt nur <see cref="StreamUri"/>. <see cref="Folder"/> ist bei lokalen Dateien
 /// der Ordner relativ zum Speicher (z. B. "Music/Bard/Spiritbox/Tsunami Sea/").
+/// <see cref="AlbumArtist"/>, <see cref="TrackNumber"/> und <see cref="DiscNumber"/> braucht nur die lokale Bibliothek,
+/// um Titel zu Alben zusammenzufassen.
 /// </summary>
 public sealed record Track(
     string Id,
@@ -21,4 +23,7 @@ public sealed record Track(
     Uri StreamUri,
     TrackSource Source,
     Uri? CoverUri = null,
-    string? Folder = null);
+    string? Folder = null,
+    string? AlbumArtist = null,
+    int? TrackNumber = null,
+    int? DiscNumber = null);

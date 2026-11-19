@@ -51,6 +51,65 @@ public partial class TrackItem(Track track, Func<TrackItem, Task> play, Func<Tra
 	private Task ShowActionsAsync() => showActions(this);
 }
 
+/// <summary>
+/// Ein Album im Raster der Bibliothek und auf der Künstlerseite. Antippen öffnet es.
+/// </summary>
+public partial class LocalAlbumItem(LocalAlbum album, Func<LocalAlbumItem, Task> open) : ObservableObject
+{
+	public LocalAlbum Album { get; } = album;
+
+	public string TrackCountText { get; } = DownloadsViewModel.FormatTrackCount(album.Tracks.Count);
+
+	/// <summary>
+	/// Wird nach dem Laden der Liste im Hintergrund nachgereicht.
+	/// </summary>
+	[ObservableProperty]
+	public partial ImageSource? Cover { get; set; }
+
+	public bool Matches(string query) =>
+		Album.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase)
+		|| Album.Artist.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+
+	[RelayCommand]
+	private Task OpenAsync() => open(this);
+}
+
+/// <summary>
+/// Ein Künstler in der Bibliothek. Antippen öffnet seine Alben.
+/// </summary>
+public partial class LocalArtistItem(LocalArtist artist, IReadOnlyList<LocalAlbumItem> albums, Func<LocalArtistItem, Task> open) : ObservableObject
+{
+	public LocalArtist Artist { get; } = artist;
+
+	public IReadOnlyList<LocalAlbumItem> Albums { get; } = albums;
+
+	public string Initial { get; } = artist.Name[..1].ToUpperInvariant();
+
+	/// <summary>
+	/// Z. B. "2 Alben · 18 Titel".
+	/// </summary>
+	public string Summary { get; } = $"{LibraryViewModel.FormatAlbumCount(albums.Count)} · {DownloadsViewModel.FormatTrackCount(artist.Tracks.Count())}";
+
+	/// <summary>
+	/// Cover des ersten Albums, das eins hat; solange es fehlt, ist <see cref="Initial"/> zu sehen.
+	/// </summary>
+	[ObservableProperty]
+	public partial ImageSource? Cover { get; set; }
+
+	[RelayCommand]
+	private Task OpenAsync() => open(this);
+}
+
+/// <summary>
+/// Was die Bibliothek gerade auflistet.
+/// </summary>
+public enum LibraryView
+{
+	Tracks,
+	Artists,
+	Albums,
+}
+
 public partial class LibraryViewModel : ObservableObject
 {
 	private const string PlayNextAction = "Als Nächstes abspielen";
@@ -58,15 +117,17 @@ public partial class LibraryViewModel : ObservableObject
 	private const string DeleteFileAction = "Vom Gerät löschen";
 
 	/// <summary>
-	/// Kantenlänge der Vorschaubilder in Pixeln (52 dp auf einem Bildschirm mit hoher Dichte).
+	/// Kantenlänge der Vorschaubilder in Pixeln. Reicht für das Album-Raster; die Titelliste nutzt dasselbe Bild.
 	/// </summary>
-	private const int CoverSize = 160;
+	private const int CoverSize = 400;
 
 	private readonly ILocalLibrary _library;
 	private readonly IPlayer _player;
 	private readonly AudiobookProgressTracker _tracker;
 	private readonly DownloadManager _downloads;
 	private List<TrackItem> _allTracks = [];
+	private List<LocalAlbumItem> _allAlbums = [];
+	private List<LocalArtistItem> _allArtists = [];
 	private CancellationTokenSource? _coverLoading;
 	private bool _loaded;
 
@@ -79,12 +140,43 @@ public partial class LibraryViewModel : ObservableObject
 		_player.TrackChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);
 	}
 
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsTracksView), nameof(IsArtistsView), nameof(IsAlbumsView))]
+	[NotifyCanExecuteChangedFor(nameof(PlayAllCommand), nameof(ShuffleCommand))]
+	public partial LibraryView View { get; set; }
+
+	public bool IsTracksView => View == LibraryView.Tracks;
+
+	public bool IsArtistsView => View == LibraryView.Artists;
+
+	public bool IsAlbumsView => View == LibraryView.Albums;
+
 	/// <summary>
 	/// Die angezeigten Titel, also nach <see cref="SearchText"/> gefiltert.
 	/// </summary>
 	[ObservableProperty]
 	[NotifyCanExecuteChangedFor(nameof(PlayAllCommand), nameof(ShuffleCommand))]
 	public partial List<TrackItem> Tracks { get; set; } = [];
+
+	/// <summary>
+	/// Die angezeigten Künstler, nach Name gefiltert.
+	/// </summary>
+	[ObservableProperty]
+	[NotifyCanExecuteChangedFor(nameof(PlayAllCommand), nameof(ShuffleCommand))]
+	public partial List<LocalArtistItem> Artists { get; set; } = [];
+
+	/// <summary>
+	/// Die angezeigten Alben, nach Album oder Künstler gefiltert.
+	/// </summary>
+	[ObservableProperty]
+	[NotifyCanExecuteChangedFor(nameof(PlayAllCommand), nameof(ShuffleCommand))]
+	public partial List<LocalAlbumItem> Albums { get; set; } = [];
+
+	/// <summary>
+	/// Kantenlänge der Cover im Album-Raster; die Seite setzt sie passend zur Bildschirmbreite.
+	/// </summary>
+	[ObservableProperty]
+	public partial double AlbumCoverSize { get; set; } = 160;
 
 	[ObservableProperty]
 	public partial string SearchText { get; set; } = "";
@@ -111,6 +203,11 @@ public partial class LibraryViewModel : ObservableObject
 
 	partial void OnSearchTextChanged(string value) => ApplyFilter();
 
+	partial void OnViewChanged(LibraryView value) => ApplyFilter();
+
+	[RelayCommand]
+	private void ShowView(LibraryView view) => View = view;
+
 	[RelayCommand]
 	private async Task LoadAsync()
 	{
@@ -126,13 +223,15 @@ public partial class LibraryViewModel : ObservableObject
 			IsLoading = true;
 			var tracks = await _library.GetTracksAsync();
 			_allTracks = tracks.Select(t => new TrackItem(t, PlayAsync, ShowActionsAsync)).ToList();
+			_allAlbums = [];
+			BuildGroups();
 			ApplyFilter();
 			UpdateCurrentTrack();
 			_loaded = true;
 
 			_coverLoading?.Cancel();
 			_coverLoading = new CancellationTokenSource();
-			_ = LoadCoversAsync(_allTracks, _coverLoading.Token);
+			_ = LoadCoversAsync(_coverLoading.Token);
 		}
 		catch (Exception ex)
 		{
@@ -145,13 +244,37 @@ public partial class LibraryViewModel : ObservableObject
 	}
 
 	[RelayCommand(CanExecute = nameof(HasTracks))]
-	private Task PlayAllAsync() => PlayQueueAsync(Tracks.Select(i => i.Track).ToList(), 0, shuffle: false);
+	private Task PlayAllAsync() => PlayQueueAsync(VisibleTracks(), 0, shuffle: false);
 
 	[RelayCommand(CanExecute = nameof(HasTracks))]
-	private Task ShuffleAsync() =>
-		PlayQueueAsync(Tracks.Select(i => i.Track).ToList(), Random.Shared.Next(Tracks.Count), shuffle: true);
+	private Task ShuffleAsync()
+	{
+		var queue = VisibleTracks();
+		return PlayQueueAsync(queue, Random.Shared.Next(queue.Count), shuffle: true);
+	}
 
-	private bool HasTracks() => Tracks.Count > 0;
+	private bool HasTracks() => View switch
+	{
+		LibraryView.Artists => Artists.Count > 0,
+		LibraryView.Albums => Albums.Count > 0,
+		_ => Tracks.Count > 0,
+	};
+
+	/// <summary>
+	/// Alles, was die aktuelle Ansicht zeigt – bei Künstlern und Alben in Album-Reihenfolge.
+	/// </summary>
+	private List<Track> VisibleTracks() => View switch
+	{
+		LibraryView.Artists => Artists.SelectMany(a => a.Artist.Tracks).ToList(),
+		LibraryView.Albums => Albums.SelectMany(a => a.Album.Tracks).ToList(),
+		_ => Tracks.Select(i => i.Track).ToList(),
+	};
+
+	private Task OpenArtistAsync(LocalArtistItem item) =>
+		Shell.Current.GoToAsync(nameof(LocalArtistPage), new ShellNavigationQueryParameters { ["Artist"] = item });
+
+	private Task OpenAlbumAsync(LocalAlbumItem item) =>
+		Shell.Current.GoToAsync(nameof(LocalAlbumPage), new ShellNavigationQueryParameters { ["Album"] = item });
 
 	/// <summary>
 	/// Spielt ab dem angetippten Titel und danach die übrigen der (gefilterten) Liste.
@@ -194,6 +317,7 @@ public partial class LibraryViewModel : ObservableObject
 			// Bei fremden Dateien zeigt Android selbst einen Bestätigungsdialog.
 			await _downloads.DeleteLocalFileAsync(item.Track.StreamUri);
 			_allTracks.Remove(item);
+			BuildGroups();
 			ApplyFilter();
 		}
 		catch (OperationCanceledException)
@@ -206,19 +330,53 @@ public partial class LibraryViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>
+	/// Fasst die Titel zu Alben und Künstlern zusammen; schon geladene Cover bleiben erhalten.
+	/// </summary>
+	private void BuildGroups()
+	{
+		var covers = _allAlbums.Where(a => a.Cover is not null).ToDictionary(a => a.Album.Id, a => a.Cover);
+		var albums = LibraryGrouper.GroupAlbums(_allTracks.Select(i => i.Track));
+		_allAlbums = albums.Select(a => new LocalAlbumItem(a, OpenAlbumAsync) { Cover = covers.GetValueOrDefault(a.Id) }).ToList();
+
+		var albumItems = _allAlbums.ToDictionary(a => a.Album.Id);
+		_allArtists = LibraryGrouper.GroupArtists(albums)
+			.Select(artist =>
+			{
+				var items = artist.Albums.Select(a => albumItems[a.Id]).ToList();
+				return new LocalArtistItem(artist, items, OpenArtistAsync) { Cover = items.FirstOrDefault(a => a.Cover is not null)?.Cover };
+			})
+			.ToList();
+	}
+
 	private void ApplyFilter()
 	{
 		var query = SearchText.Trim();
-		Tracks = query.Length == 0 ? [.. _allTracks] : _allTracks.Where(i => i.Matches(query)).ToList();
+		var searching = query.Length > 0;
+		Tracks = searching ? _allTracks.Where(i => i.Matches(query)).ToList() : [.. _allTracks];
+		Artists = searching
+			? _allArtists.Where(a => a.Artist.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)).ToList()
+			: [.. _allArtists];
+		Albums = searching ? _allAlbums.Where(a => a.Matches(query)).ToList() : [.. _allAlbums];
 
-		if (query.Length > 0)
+		if (searching)
 		{
-			Status = $"{Tracks.Count} von {_allTracks.Count} Titeln";
+			Status = View switch
+			{
+				LibraryView.Artists => $"{Artists.Count} von {_allArtists.Count} Künstlern",
+				LibraryView.Albums => $"{Albums.Count} von {_allAlbums.Count} Alben",
+				_ => $"{Tracks.Count} von {_allTracks.Count} Titeln",
+			};
 			EmptyText = $"Keine Treffer für „{query}“";
 		}
 		else
 		{
-			Status = _allTracks.Count == 0 ? "" : $"{_allTracks.Count} Titel · {FormatTotal(_allTracks)}";
+			Status = _allTracks.Count == 0 ? "" : View switch
+			{
+				LibraryView.Artists => $"{_allArtists.Count} Künstler",
+				LibraryView.Albums => FormatAlbumCount(_allAlbums.Count),
+				_ => $"{_allTracks.Count} Titel · {FormatTotal(_allTracks)}",
+			};
 			EmptyText = "Keine Musik auf dem Gerät gefunden.";
 		}
 	}
@@ -233,25 +391,38 @@ public partial class LibraryViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Titel eines Albums teilen sich meist das Cover, deshalb wird es nur einmal pro Album gelesen.
+	/// Titel eines Albums teilen sich meist das Cover, deshalb wird es nur einmal pro Album gelesen
+	/// und an alle Titel des Albums und an den Künstler weitergereicht.
 	/// </summary>
-	private async Task LoadCoversAsync(IReadOnlyList<TrackItem> items, CancellationToken cancellationToken)
+	private async Task LoadCoversAsync(CancellationToken cancellationToken)
 	{
-		var covers = new Dictionary<string, byte[]?>();
+		var trackItems = _allTracks.ToDictionary(i => i.Track.Id);
+		var artistOfAlbum = _allArtists
+			.SelectMany(artist => artist.Albums.Select(album => (album, artist)))
+			.ToDictionary(p => p.album, p => p.artist);
 		try
 		{
-			foreach (var item in items)
+			foreach (var album in _allAlbums.ToList())
 			{
-				var key = $"{item.Track.Folder}|{item.Track.Album}";
-				if (!covers.TryGetValue(key, out var cover))
+				var cover = await _library.GetCoverThumbnailAsync(album.Album.Tracks[0], CoverSize, cancellationToken);
+				if (cover is null)
 				{
-					cover = await _library.GetCoverThumbnailAsync(item.Track, CoverSize, cancellationToken);
-					covers[key] = cover;
+					continue;
 				}
 
-				if (cover is not null)
+				var source = ImageSource.FromStream(() => new MemoryStream(cover));
+				album.Cover = source;
+				foreach (var track in album.Album.Tracks)
 				{
-					item.Cover = ImageSource.FromStream(() => new MemoryStream(cover));
+					if (trackItems.TryGetValue(track.Id, out var item))
+					{
+						item.Cover = source;
+					}
+				}
+
+				if (artistOfAlbum.TryGetValue(album, out var artist))
+				{
+					artist.Cover ??= source;
 				}
 			}
 		}
@@ -260,6 +431,8 @@ public partial class LibraryViewModel : ObservableObject
 			// Neu geladen oder Cover nicht lesbar: dann bleibt der Platzhalter.
 		}
 	}
+
+	public static string FormatAlbumCount(int count) => count == 1 ? "1 Album" : $"{count} Alben";
 
 	private static string FormatTotal(IEnumerable<TrackItem> items)
 	{

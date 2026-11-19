@@ -8,6 +8,8 @@ public partial class AppShell : Shell
 
 		Routing.RegisterRoute(nameof(SubsonicArtistPage), typeof(SubsonicArtistPage));
 		Routing.RegisterRoute(nameof(SubsonicAlbumPage), typeof(SubsonicAlbumPage));
+		Routing.RegisterRoute(nameof(LocalArtistPage), typeof(LocalArtistPage));
+		Routing.RegisterRoute(nameof(LocalAlbumPage), typeof(LocalAlbumPage));
 		Routing.RegisterRoute(nameof(SettingsPage), typeof(SettingsPage));
 		Routing.RegisterRoute(nameof(PlayerPage), typeof(PlayerPage));
 		Routing.RegisterRoute(nameof(QueuePage), typeof(QueuePage));

@@ -56,6 +56,10 @@ public static class MauiProgram
 		builder.Services.AddTransient<AudiobooksPage>();
 		builder.Services.AddTransient<LibraryViewModel>();
 		builder.Services.AddTransient<LibraryPage>();
+		builder.Services.AddTransient<LocalArtistViewModel>();
+		builder.Services.AddTransient<LocalArtistPage>();
+		builder.Services.AddTransient<LocalAlbumViewModel>();
+		builder.Services.AddTransient<LocalAlbumPage>();
 		builder.Services.AddTransient<SubsonicArtistsViewModel>();
 		builder.Services.AddTransient<SubsonicArtistsPage>();
 		builder.Services.AddTransient<SubsonicArtistViewModel>();

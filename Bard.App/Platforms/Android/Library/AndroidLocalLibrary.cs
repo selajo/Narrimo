@@ -70,7 +70,14 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
             MediaStore.Audio.Media.InterfaceConsts.Artist,
             MediaStore.Audio.Media.InterfaceConsts.Album,
             MediaStore.Audio.Media.InterfaceConsts.Duration,
+            MediaStore.Audio.Media.InterfaceConsts.Track,
         ];
+
+        // Den Albumkünstler liefert der MediaStore erst ab Android 11.
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            projection = [.. projection, MediaStore.Audio.Media.InterfaceConsts.AlbumArtist];
+        }
 
         var files = new List<AudiobookFile>();
         using var cursor = Android.App.Application.Context.ContentResolver!.Query(
@@ -88,6 +95,10 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
         var artistColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Artist);
         var albumColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Album);
         var durationColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Duration);
+        var trackColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Track);
+        var albumArtistColumn = OperatingSystem.IsAndroidVersionAtLeast(30)
+            ? cursor.GetColumnIndex(MediaStore.Audio.Media.InterfaceConsts.AlbumArtist)
+            : -1;
 
         while (cursor.MoveToNext())
         {
@@ -97,22 +108,33 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
             var folder = cursor.GetString(folderColumn) ?? "";
             var fileName = cursor.GetString(fileNameColumn) ?? "";
 
+            // Android speichert CD und Titelnummer zusammen: 2005 heißt CD 2, Titel 5.
+            var trackValue = cursor.IsNull(trackColumn) ? 0 : cursor.GetInt(trackColumn);
+
             // Die ID kommt aus dem Dateipfad statt aus der MediaStore-ID, damit gespeicherter
             // Hörbuch-Fortschritt auch nach einem Neu-Scan des Geräts noch passt.
             var track = new Track(
                 Id: $"local:{folder}{fileName}",
                 Title: cursor.GetString(titleColumn) ?? fileName,
-                Artist: cursor.GetString(artistColumn),
-                Album: cursor.GetString(albumColumn),
+                Artist: Tag(cursor.GetString(artistColumn)),
+                Album: Tag(cursor.GetString(albumColumn)),
                 Duration: TimeSpan.FromMilliseconds(cursor.GetLong(durationColumn)),
                 StreamUri: new Uri(contentUri.ToString()!),
                 Source: TrackSource.Local,
-                Folder: folder);
+                Folder: folder,
+                AlbumArtist: albumArtistColumn >= 0 ? Tag(cursor.GetString(albumArtistColumn)) : null,
+                TrackNumber: trackValue % 1000 > 0 ? trackValue % 1000 : null,
+                DiscNumber: trackValue >= 1000 ? trackValue / 1000 : null);
             files.Add(new AudiobookFile(folder, fileName, track));
         }
 
         return files;
     }
+
+    /// <summary>
+    /// Ältere Android-Versionen tragen bei fehlendem Tag "&lt;unknown&gt;" ein.
+    /// </summary>
+    private static string? Tag(string? value) => string.IsNullOrWhiteSpace(value) || value == "<unknown>" ? null : value;
 
     /// <summary>
     /// Ab Android 13 READ_MEDIA_AUDIO, davor READ_EXTERNAL_STORAGE.
