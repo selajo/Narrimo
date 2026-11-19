@@ -85,8 +85,9 @@
             </CollectionView.ItemTemplate>
 
             <CollectionView.Footer>
-                <!-- Etwas Luft unten, damit der letzte Titel nicht an der Navigationsleiste klebt -->
-                <BoxView HeightRequest="24" BackgroundColor="Transparent" />
+                <!-- Luft unten: mindestens etwas, damit der letzte Titel nicht an der Navigationsleiste klebt;
+                     bei wenigen nächsten Titeln so viel, dass "Jetzt läuft" ganz nach oben scrollen kann -->
+                <BoxView x:Name="BottomSpace" HeightRequest="24" BackgroundColor="Transparent" />
             </CollectionView.Footer>
 
             <CollectionView.EmptyView>

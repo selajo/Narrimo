@@ -95,9 +95,32 @@ public partial class QueueViewModel(IPlayer player, ILocalLibrary library) : Obs
 	public ObservableCollection<object> Rows { get; } = [];
 
 	/// <summary>
-	/// Der laufende Titel; die Seite scrollt beim Öffnen dorthin.
+	/// Der laufende Titel.
 	/// </summary>
 	public QueueItem? Current { get; private set; }
+
+	/// <summary>
+	/// Überschrift "Jetzt läuft"; die Seite scrollt sie nach oben, "Zuvor" liegt darüber.
+	/// </summary>
+	public QueueHeader? CurrentHeader { get; private set; }
+
+	/// <summary>
+	/// Anzahl der Titel unter "Als nächstes"; die Seite braucht sie für den Leerraum am Ende.
+	/// </summary>
+	public int UpcomingCount { get; private set; }
+
+	/// <summary>
+	/// Nach jedem Neuaufbau der Liste. True, wenn ein anderer Titel läuft als beim letzten Mal
+	/// (oder die Seite gerade geöffnet wurde) – dann soll die Seite wieder zum laufenden Titel scrollen.
+	/// </summary>
+	public event EventHandler<bool>? Refreshed;
+
+	/// <summary>
+	/// Kurz bevor die Liste geleert und neu aufgebaut wird; die Seite merkt sich hier die Scrollposition.
+	/// </summary>
+	public event EventHandler? Refreshing;
+
+	private string? _shownCurrentId;
 
 	/// <summary>
 	/// Beim Anzeigen der Seite: Liste aufbauen und bei Titelwechsel oder neuer Reihenfolge aktualisieren.
@@ -114,6 +137,7 @@ public partial class QueueViewModel(IPlayer player, ILocalLibrary library) : Obs
 		player.TrackChanged -= OnPlayerChanged;
 		player.QueueChanged -= OnPlayerChanged;
 		_coverLoading?.Cancel();
+		_shownCurrentId = null;
 	}
 
 	[RelayCommand]
@@ -173,10 +197,14 @@ public partial class QueueViewModel(IPlayer player, ILocalLibrary library) : Obs
 	{
 		var queue = player.Queue;
 		var currentIndex = player.CurrentIndex;
+		Refreshing?.Invoke(this, EventArgs.Empty);
 		Rows.Clear();
 		Current = null;
+		CurrentHeader = null;
+		UpcomingCount = 0;
 		if (currentIndex < 0 || currentIndex >= queue.Count)
 		{
+			Refreshed?.Invoke(this, false);
 			return;
 		}
 
@@ -190,8 +218,10 @@ public partial class QueueViewModel(IPlayer player, ILocalLibrary library) : Obs
 			previous.ForEach(Rows.Add);
 		}
 
-		Rows.Add(new QueueHeader("JETZT LÄUFT", ""));
+		CurrentHeader = new QueueHeader("JETZT LÄUFT", "");
+		Rows.Add(CurrentHeader);
 		Rows.Add(Current);
+		UpcomingCount = upcoming.Count;
 		if (upcoming.Count > 0)
 		{
 			Rows.Add(new QueueHeader("ALS NÄCHSTES", Describe(upcoming, withModes: true)));
@@ -201,6 +231,10 @@ public partial class QueueViewModel(IPlayer player, ILocalLibrary library) : Obs
 		_coverLoading?.Cancel();
 		_coverLoading = new CancellationTokenSource();
 		_ = LoadCoversAsync([Current, .. upcoming, .. Enumerable.Reverse(previous)], _coverLoading.Token);
+
+		var currentChanged = Current.Track.Id != _shownCurrentId;
+		_shownCurrentId = Current.Track.Id;
+		Refreshed?.Invoke(this, currentChanged);
 	}
 
 	private string Describe(IReadOnlyList<QueueItem> items, bool withModes = false)
