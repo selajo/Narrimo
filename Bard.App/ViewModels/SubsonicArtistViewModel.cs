@@ -114,7 +114,7 @@ public partial class SubsonicArtistViewModel(
 	private Task ShuffleAsync() => PlayArtistAsync(shuffle: true);
 
 	/// <summary>
-	/// Spielt alle Alben nacheinander (oder alle Titel gemischt) – heruntergeladene Titel aus der lokalen Datei.
+	/// Spielt alle Alben nacheinander (oder per Zufallswiedergabe gemischt) – heruntergeladene Titel aus der lokalen Datei.
 	/// </summary>
 	private async Task PlayArtistAsync(bool shuffle)
 	{
@@ -138,13 +138,9 @@ public partial class SubsonicArtistViewModel(
 				}
 			}
 
-			if (shuffle)
-			{
-				Random.Shared.Shuffle(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(queue));
-			}
-
 			await tracker.StopTrackingAsync();
-			await player.PlayAsync(queue);
+			await player.SetShuffleAsync(shuffle);
+			await player.PlayAsync(queue, shuffle ? Random.Shared.Next(queue.Count) : 0);
 			await Shell.Current.GoToAsync(nameof(PlayerPage));
 		}
 		catch (Exception ex)

@@ -23,6 +23,7 @@ public partial class PlayerViewModel : ObservableObject
 		_tracker = tracker;
 		_player.StateChanged += (_, _) => MainThread.BeginInvokeOnMainThread(Refresh);
 		_player.TrackChanged += (_, _) => MainThread.BeginInvokeOnMainThread(Refresh);
+		_player.QueueChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateQueueInfo);
 
 		// Die Position meldet der Player nicht von selbst, deshalb zweimal pro Sekunde nachfragen.
 		_timer = Application.Current!.Dispatcher.CreateTimer();
@@ -82,6 +83,23 @@ public partial class PlayerViewModel : ObservableObject
 	[ObservableProperty]
 	public partial string BookProgressText { get; set; } = "";
 
+	[ObservableProperty]
+	public partial bool IsShuffleEnabled { get; set; }
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(RepeatIcon), nameof(IsRepeatOn))]
+	public partial RepeatMode RepeatMode { get; set; }
+
+	public string RepeatIcon => RepeatMode == RepeatMode.One ? Icons.RepeatOne : Icons.Repeat;
+
+	public bool IsRepeatOn => RepeatMode != RepeatMode.Off;
+
+	/// <summary>
+	/// Unten auf der Player-Seite, z. B. "Black Rainbow · Spiritbox"; leer, wenn nichts mehr folgt.
+	/// </summary>
+	[ObservableProperty]
+	public partial string NextUpText { get; set; } = "";
+
 	[RelayCommand]
 	private Task TogglePlayPauseAsync() => _player.State switch
 	{
@@ -92,6 +110,23 @@ public partial class PlayerViewModel : ObservableObject
 
 	[RelayCommand]
 	private Task NextAsync() => _player.NextAsync();
+
+	[RelayCommand]
+	private Task ToggleShuffleAsync() => _player.SetShuffleAsync(!_player.IsShuffleEnabled);
+
+	/// <summary>
+	/// Aus → alle wiederholen → einen Titel wiederholen → aus.
+	/// </summary>
+	[RelayCommand]
+	private Task CycleRepeatAsync() => _player.SetRepeatModeAsync(_player.RepeatMode switch
+	{
+		RepeatMode.Off => RepeatMode.All,
+		RepeatMode.All => RepeatMode.One,
+		_ => RepeatMode.Off,
+	});
+
+	[RelayCommand]
+	private Task OpenQueueAsync() => Shell.Current.GoToAsync(nameof(QueuePage));
 
 	[RelayCommand]
 	private Task PreviousAsync() => _player.PreviousAsync();
@@ -156,6 +191,7 @@ public partial class PlayerViewModel : ObservableObject
 		PlayPauseText = _player.State is PlaybackState.Playing or PlaybackState.Buffering ? Icons.Pause : Icons.Play;
 		UpdateCover();
 		UpdatePosition();
+		UpdateQueueInfo();
 
 		if (HasTrack && !_timer.IsRunning)
 		{
@@ -185,6 +221,16 @@ public partial class PlayerViewModel : ObservableObject
 		Cover = artwork is not null
 			? ImageSource.FromStream(() => new MemoryStream(artwork))
 			: track?.CoverUri is { } uri ? ImageSource.FromUri(uri) : null;
+	}
+
+	private void UpdateQueueInfo()
+	{
+		IsShuffleEnabled = _player.IsShuffleEnabled;
+		RepeatMode = _player.RepeatMode;
+		var upcoming = _player.UpcomingIndices;
+		NextUpText = upcoming.Count > 0 && _player.Queue[upcoming[0]] is { } next
+			? next.Artist is null ? next.Title : $"{next.Title} · {next.Artist}"
+			: "";
 	}
 
 	private void UpdatePosition()

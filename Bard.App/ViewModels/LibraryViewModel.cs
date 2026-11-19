@@ -144,15 +144,11 @@ public partial class LibraryViewModel : ObservableObject
 	}
 
 	[RelayCommand(CanExecute = nameof(HasTracks))]
-	private Task PlayAllAsync() => PlayQueueAsync(Tracks.Select(i => i.Track).ToList(), 0);
+	private Task PlayAllAsync() => PlayQueueAsync(Tracks.Select(i => i.Track).ToList(), 0, shuffle: false);
 
 	[RelayCommand(CanExecute = nameof(HasTracks))]
-	private Task ShuffleAsync()
-	{
-		var queue = Tracks.Select(i => i.Track).ToArray();
-		Random.Shared.Shuffle(queue);
-		return PlayQueueAsync(queue, 0);
-	}
+	private Task ShuffleAsync() =>
+		PlayQueueAsync(Tracks.Select(i => i.Track).ToList(), Random.Shared.Next(Tracks.Count), shuffle: true);
 
 	private bool HasTracks() => Tracks.Count > 0;
 
@@ -161,9 +157,15 @@ public partial class LibraryViewModel : ObservableObject
 	/// </summary>
 	private Task PlayAsync(TrackItem item) => PlayQueueAsync(Tracks.Select(i => i.Track).ToList(), Tracks.IndexOf(item));
 
-	private async Task PlayQueueAsync(IReadOnlyList<Track> queue, int startIndex)
+	/// <param name="shuffle">Zufallswiedergabe ein- oder ausschalten; null lässt sie, wie sie ist.</param>
+	private async Task PlayQueueAsync(IReadOnlyList<Track> queue, int startIndex, bool? shuffle = null)
 	{
 		await _tracker.StopTrackingAsync();
+		if (shuffle is { } enabled)
+		{
+			await _player.SetShuffleAsync(enabled);
+		}
+
 		await _player.PlayAsync(queue, startIndex);
 		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}

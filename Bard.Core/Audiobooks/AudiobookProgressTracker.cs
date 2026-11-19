@@ -41,6 +41,10 @@ public sealed class AudiobookProgressTracker : IDisposable
         var saved = await _store.GetAsync(book.Id);
         var index = saved is null ? -1 : book.IndexOfTrack(saved.TrackId);
 
+        // Ein gemischtes oder endlos wiederholtes Hörbuch ergibt keinen Sinn.
+        await _player.SetShuffleAsync(false);
+        await _player.SetRepeatModeAsync(RepeatMode.Off);
+
         _book = book;
         if (index >= 0)
         {

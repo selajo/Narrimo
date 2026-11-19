@@ -37,4 +37,8 @@ public static class Icons
 	public const string Close = "\ue5cd";
 	public const string Info = "\ue88e";
 	public const string Error = "\ue000";
+	public const string Repeat = "\ue040";
+	public const string RepeatOne = "\ue041";
+	public const string QueueMusic = "\ue03d";
+	public const string DragIndicator = "\ue945";
 }

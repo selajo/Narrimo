@@ -50,6 +50,8 @@ public static class MauiProgram
 
 		builder.Services.AddSingleton<PlayerViewModel>();
 		builder.Services.AddTransient<PlayerPage>();
+		builder.Services.AddTransient<QueueViewModel>();
+		builder.Services.AddTransient<QueuePage>();
 		builder.Services.AddTransient<AudiobooksViewModel>();
 		builder.Services.AddTransient<AudiobooksPage>();
 		builder.Services.AddTransient<LibraryViewModel>();

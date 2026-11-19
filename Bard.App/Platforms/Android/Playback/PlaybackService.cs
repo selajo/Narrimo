@@ -3,6 +3,7 @@ using Android.Content;
 using Android.Content.PM;
 using AndroidX.Media3.Common;
 using AndroidX.Media3.ExoPlayer;
+using AndroidX.Media3.ExoPlayer.Source;
 using AndroidX.Media3.Session;
 
 namespace Bard.App.Playback;
@@ -30,7 +31,8 @@ public class PlaybackService : MediaSessionService
             .SetAudioAttributes(audioAttributes, true)! // true = Audio-Fokus selbst verwalten
             .SetHandleAudioBecomingNoisy(true)! // Pause, wenn Kopfhörer abgezogen werden
             .SetWakeMode(C.WakeModeNetwork)!
-            .Build();
+            .Build()!;
+        player.AddListener(new ShuffleFromCurrentTrack(player));
 
         _session = new MediaSession.Builder(this, player).Build();
     }
@@ -44,6 +46,44 @@ public class PlaybackService : MediaSessionService
         if (player is null || !player.PlayWhenReady || player.MediaItemCount == 0)
         {
             StopSelf();
+        }
+    }
+
+    /// <summary>
+    /// ExoPlayer mischt beim Einschalten der Zufallswiedergabe (oder bei neuer Warteschlange) die ganze Liste,
+    /// der aktuelle Titel landet dabei irgendwo in der Mitte – alles "davor" würde ohne Wiederholung nie gespielt.
+    /// Deshalb neu mischen, sodass der aktuelle Titel vorn steht und alle übrigen danach kommen.
+    /// </summary>
+    private sealed class ShuffleFromCurrentTrack(IExoPlayer player) : Java.Lang.Object, IPlayerListener
+    {
+        // Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED; die andere Ursache (SOURCE_UPDATE) kommt bei jedem
+        // Titelwechsel, sobald dessen Länge bekannt ist – dort neu zu mischen würde "Als nächstes" ständig ändern.
+        private const int PlaylistChanged = 0;
+
+        void IPlayerListener.OnShuffleModeEnabledChanged(bool shuffleModeEnabled) => Reorder();
+
+        // Nach SetMediaItems; das Setzen der ShuffleOrder löst das selbst wieder aus, deshalb die Prüfung in Reorder.
+        void IPlayerListener.OnTimelineChanged(Timeline? timeline, int reason)
+        {
+            if (reason == PlaylistChanged)
+            {
+                Reorder();
+            }
+        }
+
+        private void Reorder()
+        {
+            var count = player.MediaItemCount;
+            var current = player.CurrentMediaItemIndex;
+            if (!player.ShuffleModeEnabled || count < 2 || current < 0
+                || player.CurrentTimeline?.GetFirstWindowIndex(true) == current)
+            {
+                return;
+            }
+
+            var rest = Enumerable.Range(0, count).Where(i => i != current).ToArray();
+            Random.Shared.Shuffle(rest);
+            player.ShuffleOrder = new ShuffleOrderDefaultShuffleOrder([current, .. rest], Random.Shared.NextInt64());
         }
     }
 

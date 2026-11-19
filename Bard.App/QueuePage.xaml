@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Bard.App.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:app="clr-namespace:Bard.App"
+             x:Class="Bard.App.QueuePage"
+             x:DataType="vm:QueueViewModel"
+             Shell.PresentationMode="ModalAnimated">
+
+    <ContentPage.Resources>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+
+        <DataTemplate x:Key="HeaderRow" x:DataType="vm:QueueHeader">
+            <VerticalStackLayout Padding="20,20,16,4">
+                <Label Text="{Binding Name}" Style="{StaticResource SectionHeader}" Margin="0" />
+                <Label Text="{Binding Info}" FontSize="13" IsVisible="{Binding Info, Converter={StaticResource HasText}}"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+            </VerticalStackLayout>
+        </DataTemplate>
+
+        <DataTemplate x:Key="TrackRow" x:DataType="vm:QueueItem">
+            <Grid x:Name="Row" Padding="16,6,8,6" ColumnDefinitions="52,*,Auto,Auto" ColumnSpacing="14">
+                <Grid.Behaviors>
+                    <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
+                                           Command="{Binding PlayCommand}" PressedOpacity="0.6" />
+                </Grid.Behaviors>
+                <Grid.Triggers>
+                    <!-- Schon gespielte Titel etwas blasser -->
+                    <DataTrigger TargetType="Grid" Binding="{Binding IsPrevious}" Value="True">
+                        <Setter Property="Opacity" Value="0.55" />
+                    </DataTrigger>
+                </Grid.Triggers>
+
+                <Border WidthRequest="52" HeightRequest="52" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                    <Grid>
+                        <Label Text="{x:Static app:Icons.MusicNote}" FontFamily="MaterialIcons" FontSize="24"
+                               HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding HasNoCover}"
+                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                        <Image Source="{Binding Cover}" Aspect="AspectFill" />
+                        <Grid BackgroundColor="#99000000" IsVisible="{Binding IsCurrent}">
+                            <Label Text="{x:Static app:Icons.GraphicEq}" FontFamily="MaterialIcons" FontSize="26"
+                                   TextColor="{StaticResource AccentDark}" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                    <Label Text="{Binding Track.Title}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsCurrent}" Value="True">
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                    <Label Text="{Binding Subtitle}" FontSize="13" LineBreakMode="TailTruncation"
+                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                </VerticalStackLayout>
+
+                <Label Grid.Column="2" Text="{Binding DurationText}" FontSize="12" VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                <!-- Griff als Hinweis, dass man ziehen kann (gezogen wird per langem Drücken auf die ganze Zeile) -->
+                <Label Grid.Column="3" Text="{x:Static app:Icons.DragIndicator}" FontFamily="MaterialIcons" FontSize="22" VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+            </Grid>
+        </DataTemplate>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="Auto,*,Auto" Padding="8,8,8,0">
+            <Button Text="{x:Static app:Icons.ExpandMore}" Command="{Binding CloseCommand}" Style="{StaticResource PlayerButton}"
+                    SemanticProperties.Description="Schließen" />
+            <Label Grid.Column="1" Text="Warteschlange" FontFamily="OpenSansSemibold" FontSize="18"
+                   HorizontalOptions="Center" VerticalOptions="Center" />
+            <!-- Platzhalter, damit der Titel mittig steht -->
+            <BoxView Grid.Column="2" WidthRequest="48" BackgroundColor="Transparent" />
+        </Grid>
+
+        <!-- Lange drücken und ziehen sortiert um, auch zwischen "Zuvor" und "Als nächstes" -->
+        <CollectionView x:Name="QueueList" Grid.Row="1" ItemsSource="{Binding Rows}" SelectionMode="None"
+                        CanReorderItems="True" ReorderCompleted="OnReorderCompleted">
+            <CollectionView.ItemTemplate>
+                <vm:QueueRowTemplateSelector HeaderTemplate="{StaticResource HeaderRow}" TrackTemplate="{StaticResource TrackRow}" />
+            </CollectionView.ItemTemplate>
+
+            <CollectionView.Footer>
+                <!-- Etwas Luft unten, damit der letzte Titel nicht an der Navigationsleiste klebt -->
+                <BoxView HeightRequest="24" BackgroundColor="Transparent" />
+            </CollectionView.Footer>
+
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Padding="32,48" Spacing="12">
+                    <Label Text="{x:Static app:Icons.QueueMusic}" FontFamily="MaterialIcons" FontSize="56" HorizontalOptions="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+                    <Label Text="Gerade läuft nichts." HorizontalTextAlignment="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>

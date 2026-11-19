@@ -16,17 +16,26 @@ public sealed class AndroidPlayer : IPlayer
     private const int StateBuffering = 2;
     private const int StateEnded = 4;
 
+    // Player.REPEAT_MODE_* und C.INDEX_UNSET aus Media3.
+    private const int RepeatModeOff = 0;
+    private const int RepeatModeOne = 1;
+    private const int RepeatModeAll = 2;
+    private const int IndexUnset = -1;
+
     private readonly Context _context = Android.App.Application.Context;
     private Task<MediaController>? _connecting;
     private MediaController? _controller;
-    private IReadOnlyList<Track> _queue = [];
+
+    /// <summary>
+    /// Die Titel der Warteschlange nach ID. Die Reihenfolge kommt immer aus Media3 (MediaId = Track.Id),
+    /// damit sie auch direkt nach dem Umsortieren stimmt.
+    /// </summary>
+    private readonly Dictionary<string, Track> _tracks = [];
 
     public PlaybackState State { get; private set; } = PlaybackState.Idle;
 
     public Track? CurrentTrack =>
-        _controller is { } c && c.CurrentMediaItemIndex >= 0 && c.CurrentMediaItemIndex < _queue.Count
-            ? _queue[c.CurrentMediaItemIndex]
-            : null;
+        _controller?.CurrentMediaItem?.MediaId is { } id ? _tracks.GetValueOrDefault(id) : null;
 
     public TimeSpan Position => _controller is { } c ? TimeSpan.FromMilliseconds(c.CurrentPosition) : TimeSpan.Zero;
 
@@ -35,6 +44,78 @@ public sealed class AndroidPlayer : IPlayer
 
     public bool HasNext => _controller?.HasNextMediaItem ?? false;
 
+    public IReadOnlyList<Track> Queue
+    {
+        get
+        {
+            if (_controller is not { } c)
+            {
+                return [];
+            }
+
+            var queue = new List<Track>(c.MediaItemCount);
+            for (var i = 0; i < c.MediaItemCount; i++)
+            {
+                if (c.GetMediaItemAt(i)?.MediaId is not { } id || !_tracks.TryGetValue(id, out var track))
+                {
+                    return []; // z. B. nach einem App-Neustart, während der Dienst noch eine alte Liste hält
+                }
+
+                queue.Add(track);
+            }
+
+            return queue;
+        }
+    }
+
+    public int CurrentIndex => CurrentTrack is null ? -1 : _controller!.CurrentMediaItemIndex;
+
+    public IReadOnlyList<int> UpcomingIndices => WalkPlayOrder(forward: true);
+
+    public IReadOnlyList<int> PreviousIndices
+    {
+        get
+        {
+            var indices = WalkPlayOrder(forward: false);
+            indices.Reverse();
+            return indices;
+        }
+    }
+
+    /// <summary>
+    /// Media3 kennt die Abspielreihenfolge (auch die gemischte) über die Timeline; die laufen wir vom aktuellen Titel aus ab.
+    /// </summary>
+    private List<int> WalkPlayOrder(bool forward)
+    {
+        if (_controller is not { } c || CurrentIndex < 0 || c.CurrentTimeline is not { } timeline)
+        {
+            return [];
+        }
+
+        int Step(int i) => forward
+            ? timeline.GetNextWindowIndex(i, RepeatModeOff, c.ShuffleModeEnabled)
+            : timeline.GetPreviousWindowIndex(i, RepeatModeOff, c.ShuffleModeEnabled);
+
+        var indices = new List<int>();
+        var index = Step(CurrentIndex);
+        while (index != IndexUnset && index < c.MediaItemCount && indices.Count < c.MediaItemCount)
+        {
+            indices.Add(index);
+            index = Step(index);
+        }
+
+        return indices;
+    }
+
+    public bool IsShuffleEnabled => _controller?.ShuffleModeEnabled ?? false;
+
+    public RepeatMode RepeatMode => _controller?.RepeatMode switch
+    {
+        RepeatModeOne => RepeatMode.One,
+        RepeatModeAll => RepeatMode.All,
+        _ => RepeatMode.Off,
+    };
+
     // Kopiert die Bytes aus Java – nur beim Titelwechsel abfragen, nicht ständig.
     public byte[]? Artwork => _controller?.MediaMetadata?.ArtworkData?.ToArray();
 
@@ -42,11 +123,18 @@ public sealed class AndroidPlayer : IPlayer
 
     public event EventHandler? TrackChanged;
 
+    public event EventHandler? QueueChanged;
+
     public async Task PlayAsync(IReadOnlyList<Track> queue, int startIndex = 0, TimeSpan? startAt = null)
     {
         var controller = await GetControllerAsync();
 
-        _queue = queue;
+        _tracks.Clear();
+        foreach (var track in queue)
+        {
+            _tracks[track.Id] = track;
+        }
+
         controller.SetMediaItems(queue.Select(ToMediaItem).ToList(), startIndex, (long)(startAt?.TotalMilliseconds ?? 0));
         controller.Prepare();
         controller.Play();
@@ -86,6 +174,38 @@ public sealed class AndroidPlayer : IPlayer
     public async Task StopAsync() => (await GetControllerAsync()).Stop();
 
     public async Task SetSpeedAsync(float speed) => (await GetControllerAsync()).SetPlaybackSpeed(speed);
+
+    /// <summary>
+    /// Verschiebt die Titel so, dass sie in <paramref name="playOrder"/> liegen. Ohne Zufall ist die Reihenfolge
+    /// der Liste die Abspielreihenfolge; Media3 verschiebt dabei auch den laufenden Titel ohne Unterbrechung.
+    /// </summary>
+    public async Task ReorderAsync(IReadOnlyList<int> playOrder)
+    {
+        var controller = await GetControllerAsync();
+        controller.ShuffleModeEnabled = false;
+
+        // positions[k] = ursprünglicher Index des Titels, der jetzt an Stelle k liegt.
+        var positions = Enumerable.Range(0, controller.MediaItemCount).ToList();
+        for (var target = 0; target < playOrder.Count; target++)
+        {
+            var from = positions.IndexOf(playOrder[target]);
+            if (from >= 0 && from != target)
+            {
+                controller.MoveMediaItem(from, target);
+                positions.RemoveAt(from);
+                positions.Insert(target, playOrder[target]);
+            }
+        }
+    }
+
+    public async Task SetShuffleAsync(bool enabled) => (await GetControllerAsync()).ShuffleModeEnabled = enabled;
+
+    public async Task SetRepeatModeAsync(RepeatMode mode) => (await GetControllerAsync()).RepeatMode = mode switch
+    {
+        RepeatMode.One => RepeatModeOne,
+        RepeatMode.All => RepeatModeAll,
+        _ => RepeatModeOff,
+    };
 
     private Task<MediaController> GetControllerAsync() => _connecting ??= ConnectAsync();
 
@@ -131,5 +251,11 @@ public sealed class AndroidPlayer : IPlayer
         void IPlayerListener.OnMediaItemTransition(MediaItem? mediaItem, int reason) => owner.TrackChanged?.Invoke(owner, EventArgs.Empty);
 
         void IPlayerListener.OnMediaMetadataChanged(MediaMetadata? mediaMetadata) => owner.TrackChanged?.Invoke(owner, EventArgs.Empty);
+
+        void IPlayerListener.OnTimelineChanged(Timeline? timeline, int reason) => owner.QueueChanged?.Invoke(owner, EventArgs.Empty);
+
+        void IPlayerListener.OnShuffleModeEnabledChanged(bool shuffleModeEnabled) => owner.QueueChanged?.Invoke(owner, EventArgs.Empty);
+
+        void IPlayerListener.OnRepeatModeChanged(int repeatMode) => owner.QueueChanged?.Invoke(owner, EventArgs.Empty);
     }
 }

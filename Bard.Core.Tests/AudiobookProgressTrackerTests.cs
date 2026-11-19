@@ -40,6 +40,19 @@ public class AudiobookProgressTrackerTests
     }
 
     [Fact]
+    public async Task PlayAsync_TurnsOffShuffleAndRepeat()
+    {
+        await _player.SetShuffleAsync(true);
+        await _player.SetRepeatModeAsync(RepeatMode.All);
+        using var tracker = new AudiobookProgressTracker(_player, _store);
+
+        await tracker.PlayAsync(Book);
+
+        Assert.False(_player.IsShuffleEnabled);
+        Assert.Equal(RepeatMode.Off, _player.RepeatMode);
+    }
+
+    [Fact]
     public async Task Pause_SavesCurrentChapterAndPosition()
     {
         using var tracker = new AudiobookProgressTracker(_player, _store);
@@ -86,6 +99,18 @@ public class AudiobookProgressTrackerTests
 
         public bool HasNext => false;
 
+        public IReadOnlyList<Track> Queue => _queue;
+
+        public int CurrentIndex => _queue.Count > 0 ? StartIndex : -1;
+
+        public IReadOnlyList<int> UpcomingIndices => [];
+
+        public IReadOnlyList<int> PreviousIndices => [];
+
+        public bool IsShuffleEnabled { get; private set; }
+
+        public RepeatMode RepeatMode { get; private set; }
+
         public byte[]? Artwork => null;
 
         public int StartIndex { get; private set; }
@@ -95,6 +120,8 @@ public class AudiobookProgressTrackerTests
         public event EventHandler? StateChanged;
 
         public event EventHandler? TrackChanged;
+
+        public event EventHandler? QueueChanged;
 
         public Task PlayAsync(IReadOnlyList<Track> queue, int startIndex = 0, TimeSpan? startAt = null)
         {
@@ -127,6 +154,22 @@ public class AudiobookProgressTrackerTests
         public Task StopAsync() => Task.CompletedTask;
 
         public Task SetSpeedAsync(float speed) => Task.CompletedTask;
+
+        public Task ReorderAsync(IReadOnlyList<int> playOrder) => Task.CompletedTask;
+
+        public Task SetShuffleAsync(bool enabled)
+        {
+            IsShuffleEnabled = enabled;
+            QueueChanged?.Invoke(this, EventArgs.Empty);
+            return Task.CompletedTask;
+        }
+
+        public Task SetRepeatModeAsync(RepeatMode mode)
+        {
+            RepeatMode = mode;
+            QueueChanged?.Invoke(this, EventArgs.Empty);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class InMemoryStore : IAudiobookProgressStore

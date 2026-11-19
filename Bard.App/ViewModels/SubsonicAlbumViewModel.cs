@@ -156,22 +156,18 @@ public partial class SubsonicAlbumViewModel(
 	}
 
 	[RelayCommand]
-	private Task PlayAllAsync() => Songs.Count == 0 ? Task.CompletedTask : PlayAsync(Songs[0]);
+	private Task PlayAllAsync() => Songs.Count == 0 ? Task.CompletedTask : PlayQueueAsync([.. Songs], 0, shuffle: false);
 
 	[RelayCommand]
-	private Task ShuffleAsync()
-	{
-		var shuffled = Songs.ToArray();
-		Random.Shared.Shuffle(shuffled);
-		return PlayQueueAsync(shuffled, 0);
-	}
+	private Task ShuffleAsync() => Songs.Count == 0 ? Task.CompletedTask : PlayQueueAsync([.. Songs], Random.Shared.Next(Songs.Count), shuffle: true);
 
 	/// <summary>
 	/// Spielt das ganze Album ab dem angetippten Titel – heruntergeladene Titel aus der lokalen Datei.
 	/// </summary>
 	private Task PlayAsync(SongItem item) => PlayQueueAsync([.. Songs], Songs.IndexOf(item));
 
-	private async Task PlayQueueAsync(IReadOnlyList<SongItem> songs, int startIndex)
+	/// <param name="shuffle">Zufallswiedergabe ein- oder ausschalten; null lässt sie, wie sie ist.</param>
+	private async Task PlayQueueAsync(IReadOnlyList<SongItem> songs, int startIndex, bool? shuffle = null)
 	{
 		var queue = new List<Track>();
 		foreach (var song in songs)
@@ -180,6 +176,11 @@ public partial class SubsonicAlbumViewModel(
 		}
 
 		await tracker.StopTrackingAsync();
+		if (shuffle is { } enabled)
+		{
+			await player.SetShuffleAsync(enabled);
+		}
+
 		await player.PlayAsync(queue, startIndex);
 		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
