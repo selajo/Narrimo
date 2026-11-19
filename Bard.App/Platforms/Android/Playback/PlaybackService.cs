@@ -5,6 +5,7 @@ using AndroidX.Media3.Common;
 using AndroidX.Media3.ExoPlayer;
 using AndroidX.Media3.ExoPlayer.Source;
 using AndroidX.Media3.Session;
+using Bard.Core.Playback;
 
 namespace Bard.App.Playback;
 
@@ -60,30 +61,31 @@ public class PlaybackService : MediaSessionService
         // Titelwechsel, sobald dessen Länge bekannt ist – dort neu zu mischen würde "Als nächstes" ständig ändern.
         private const int PlaylistChanged = 0;
 
-        void IPlayerListener.OnShuffleModeEnabledChanged(bool shuffleModeEnabled) => Reorder();
+        // Immer neu mischen: ExoPlayer behält sonst die alte Reihenfolge, und jedes Einschalten ergäbe dieselbe Liste.
+        void IPlayerListener.OnShuffleModeEnabledChanged(bool shuffleModeEnabled) => Reorder(force: true);
 
         // Nach SetMediaItems; das Setzen der ShuffleOrder löst das selbst wieder aus, deshalb die Prüfung in Reorder.
         void IPlayerListener.OnTimelineChanged(Timeline? timeline, int reason)
         {
             if (reason == PlaylistChanged)
             {
-                Reorder();
+                Reorder(force: false);
             }
         }
 
-        private void Reorder()
+        private void Reorder(bool force)
         {
-            var count = player.MediaItemCount;
-            var current = player.CurrentMediaItemIndex;
-            if (!player.ShuffleModeEnabled || count < 2 || current < 0
-                || player.CurrentTimeline?.GetFirstWindowIndex(true) == current)
+            if (!player.ShuffleModeEnabled)
             {
                 return;
             }
 
-            var rest = Enumerable.Range(0, count).Where(i => i != current).ToArray();
-            Random.Shared.Shuffle(rest);
-            player.ShuffleOrder = new ShuffleOrderDefaultShuffleOrder([current, .. rest], Random.Shared.NextInt64());
+            var order = ShuffleFromCurrent.Create(player.MediaItemCount, player.CurrentMediaItemIndex,
+                player.CurrentTimeline?.GetFirstWindowIndex(true), force, Random.Shared);
+            if (order is not null)
+            {
+                player.ShuffleOrder = new ShuffleOrderDefaultShuffleOrder(order, Random.Shared.NextInt64());
+            }
         }
     }
 
