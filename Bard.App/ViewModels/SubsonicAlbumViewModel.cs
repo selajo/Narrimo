@@ -66,6 +66,7 @@ public partial class SubsonicAlbumViewModel(
 	DownloadManager downloads,
 	IDownloadNotifications notifications) : ObservableObject, IQueryAttributable
 {
+	private const string PlayNextAction = "Als Nächstes abspielen";
 	private const string DownloadAction = "Herunterladen";
 	private const string DeleteAction = "Download löschen";
 
@@ -197,15 +198,20 @@ public partial class SubsonicAlbumViewModel(
 	}
 
 	/// <summary>
-	/// Langes Drücken auf einen Titel: einzeln herunterladen oder den Download löschen.
+	/// Langes Drücken auf einen Titel: als Nächstes abspielen, einzeln herunterladen oder den Download löschen.
 	/// </summary>
 	private async Task ShowSongActionsAsync(SongItem item)
 	{
 		var action = await Dialogs.ChooseAsync(
 			item.Track.Title,
+			new SheetAction(PlayNextAction, Icons.PlaylistAdd),
 			item.IsDownloaded ? new SheetAction(DeleteAction, Icons.Delete, isDestructive: true) : new SheetAction(DownloadAction, Icons.Download));
 
-		if (action == DownloadAction && _album is not null && await account.GetClientAsync() is { } client)
+		if (action == PlayNextAction)
+		{
+			await player.PlayNextAsync(await downloads.ResolveAsync(item.Track));
+		}
+		else if (action == DownloadAction && _album is not null && await account.GetClientAsync() is { } client)
 		{
 			await notifications.RequestPermissionAsync();
 			_ = downloads.DownloadSongAsync(client, _album, item.Song);

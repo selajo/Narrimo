@@ -22,6 +22,12 @@ public sealed class AndroidPlayer : IPlayer
     private const int RepeatModeAll = 2;
     private const int IndexUnset = -1;
 
+    /// <summary>
+    /// Markiert mit "Als Nächstes abspielen" eingereihte Titel; der <see cref="PlaybackService"/> hält sie
+    /// damit auch bei Zufallswiedergabe direkt hinter dem aktuellen.
+    /// </summary>
+    internal const string PlayNextExtra = "bard.playNext";
+
     private readonly Context _context = Android.App.Application.Context;
     private Task<MediaController>? _connecting;
     private MediaController? _controller;
@@ -135,12 +141,36 @@ public sealed class AndroidPlayer : IPlayer
             _tracks[track.Id] = track;
         }
 
-        controller.SetMediaItems(queue.Select(ToMediaItem).ToList(), startIndex, (long)(startAt?.TotalMilliseconds ?? 0));
+        controller.SetMediaItems(queue.Select(t => ToMediaItem(t)).ToList(), startIndex, (long)(startAt?.TotalMilliseconds ?? 0));
         controller.Prepare();
         controller.Play();
     }
 
-    private static MediaItem ToMediaItem(Track track)
+    public async Task PlayNextAsync(Track track)
+    {
+        var controller = await GetControllerAsync();
+        if (controller.MediaItemCount == 0 || controller.CurrentMediaItemIndex < 0)
+        {
+            await PlayAsync([track]);
+            return;
+        }
+
+        _tracks[track.Id] = track;
+        var index = PlayOrder.InsertIndex(controller.CurrentMediaItemIndex, controller.MediaItemCount,
+            i => IsPlayNext(controller.GetMediaItemAt(i)));
+        controller.AddMediaItem(index, ToMediaItem(track, playNext: true));
+
+        // Warteschlange war schon zu Ende: dann gleich mit dem neuen Titel weitermachen.
+        if (controller.PlaybackState == StateEnded)
+        {
+            controller.SeekTo(index, 0);
+            controller.Play();
+        }
+    }
+
+    internal static bool IsPlayNext(MediaItem? item) => item?.MediaMetadata?.Extras?.GetBoolean(PlayNextExtra) == true;
+
+    private static MediaItem ToMediaItem(Track track, bool playNext = false)
     {
         var metadata = new MediaMetadata.Builder()
             .SetTitle(track.Title)!
@@ -149,6 +179,13 @@ public sealed class AndroidPlayer : IPlayer
         if (track.CoverUri is not null)
         {
             metadata.SetArtworkUri(Android.Net.Uri.Parse(track.CoverUri.AbsoluteUri));
+        }
+
+        if (playNext)
+        {
+            var extras = new Android.OS.Bundle();
+            extras.PutBoolean(PlayNextExtra, true);
+            metadata.SetExtras(extras);
         }
 
         return new MediaItem.Builder()

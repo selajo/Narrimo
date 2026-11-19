@@ -47,6 +47,7 @@ public partial class DownloadedAlbumViewModel(
 	IPlayer player,
 	AudiobookProgressTracker tracker) : ObservableObject, IQueryAttributable
 {
+	private const string PlayNextAction = "Als Nächstes abspielen";
 	private const string DeleteAction = "Download löschen";
 
 	private string? _albumId;
@@ -140,7 +141,15 @@ public partial class DownloadedAlbumViewModel(
 
 	private async Task ShowActionsAsync(DownloadedTrackItem item)
 	{
-		if (await Dialogs.ChooseAsync(item.Title, new SheetAction(DeleteAction, Icons.Delete, isDestructive: true)) == DeleteAction)
+		var action = await Dialogs.ChooseAsync(
+			item.Title,
+			new SheetAction(PlayNextAction, Icons.PlaylistAdd),
+			new SheetAction(DeleteAction, Icons.Delete, isDestructive: true));
+		if (action == PlayNextAction)
+		{
+			await player.PlayNextAsync(DownloadManager.ToTrack(item.Track));
+		}
+		else if (action == DeleteAction)
 		{
 			await DeleteAsync(() => downloads.DeleteTrackAsync(item.Track.TrackId));
 			await LoadAsync();

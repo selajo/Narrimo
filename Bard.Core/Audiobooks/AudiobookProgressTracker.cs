@@ -113,10 +113,12 @@ public sealed class AudiobookProgressTracker : IDisposable
     }
 
     // Beim Kapitelwechsel wird nicht gespeichert (die Position kann da noch vom alten Kapitel sein);
-    // das übernimmt der nächste Timer-Tick. Hier nur aufhören, wenn etwas ganz anderes läuft.
+    // das übernimmt der nächste Timer-Tick. Hier nur aufhören, wenn etwas ganz anderes läuft – ein dazwischen
+    // eingereihter Titel zählt nicht, danach geht das Hörbuch weiter (SaveNowAsync speichert so lange nichts).
     private void OnTrackChanged(object? sender, EventArgs e)
     {
-        if (_book is { } book && _player.CurrentTrack is { } track && book.IndexOfTrack(track.Id) < 0)
+        if (_book is { } book && _player.CurrentTrack is { } track && book.IndexOfTrack(track.Id) < 0
+            && !_player.Queue.Any(t => book.IndexOfTrack(t.Id) >= 0))
         {
             _loop?.Cancel();
             _book = null;

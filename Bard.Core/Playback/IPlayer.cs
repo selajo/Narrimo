@@ -96,6 +96,12 @@ public interface IPlayer
     Task PlayAsync(Track track, TimeSpan? startAt = null) => PlayAsync([track], 0, startAt);
 
     /// <summary>
+    /// Reiht den Titel direkt nach dem aktuellen ein, ohne diesen zu unterbrechen – auch bei Zufallswiedergabe.
+    /// Mehrere eingereihte Titel kommen in der Reihenfolge, in der sie eingereiht wurden. Läuft nichts, spielt er gleich.
+    /// </summary>
+    Task PlayNextAsync(Track track);
+
+    /// <summary>
     /// Legt die Abspielreihenfolge fest: <paramref name="playOrder"/> enthält alle Indizes aus <see cref="Queue"/>,
     /// der früheste zuerst. Titel vor dem aktuellen gelten danach als gespielt, die danach kommen als Nächstes.
     /// Schaltet die Zufallswiedergabe aus, weil die Reihenfolge jetzt feststeht.

@@ -11,7 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Bard.App.ViewModels;
 
 /// <summary>
-/// Ein Titel in der lokalen Bibliothek. Antippen spielt ihn, langes Drücken bietet Löschen an
+/// Ein Titel in der lokalen Bibliothek. Antippen spielt ihn, langes Drücken bietet "Als Nächstes abspielen" und Löschen an
 /// (funktioniert offline; bei fremden Dateien fragt Android per Systemdialog nach).
 /// </summary>
 public partial class TrackItem(Track track, Func<TrackItem, Task> play, Func<TrackItem, Task> showActions) : ObservableObject
@@ -53,6 +53,7 @@ public partial class TrackItem(Track track, Func<TrackItem, Task> play, Func<Tra
 
 public partial class LibraryViewModel : ObservableObject
 {
+	private const string PlayNextAction = "Als Nächstes abspielen";
 	private const string DeleteDownloadAction = "Download löschen";
 	private const string DeleteFileAction = "Vom Gerät löschen";
 
@@ -173,7 +174,16 @@ public partial class LibraryViewModel : ObservableObject
 	private async Task ShowActionsAsync(TrackItem item)
 	{
 		var deleteAction = item.IsBardDownload ? DeleteDownloadAction : DeleteFileAction;
-		var action = await Dialogs.ChooseAsync(item.Track.Title, new SheetAction(deleteAction, Icons.Delete, isDestructive: true));
+		var action = await Dialogs.ChooseAsync(
+			item.Track.Title,
+			new SheetAction(PlayNextAction, Icons.PlaylistAdd),
+			new SheetAction(deleteAction, Icons.Delete, isDestructive: true));
+		if (action == PlayNextAction)
+		{
+			await _player.PlayNextAsync(item.Track);
+			return;
+		}
+
 		if (action != deleteAction)
 		{
 			return;

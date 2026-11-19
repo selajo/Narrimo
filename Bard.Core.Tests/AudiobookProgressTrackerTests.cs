@@ -82,6 +82,26 @@ public class AudiobookProgressTrackerTests
         Assert.Equal("eragon-1", (await _store.GetAsync(Book.Id))?.TrackId);
     }
 
+    [Fact]
+    public async Task SongPlayedNextInBetween_KeepsTrackingTheBook()
+    {
+        using var tracker = new AudiobookProgressTracker(_player, _store);
+        await tracker.PlayAsync(Book);
+
+        await _player.PlayNextAsync(NewTrack("some-song"));
+        _player.MoveTo(1);
+        _player.Position = TimeSpan.FromSeconds(5);
+        _player.SetState(PlaybackState.Paused);
+        _player.MoveTo(2);
+        _player.Position = TimeSpan.FromSeconds(7);
+        _player.SetState(PlaybackState.Paused);
+
+        Assert.Same(Book, tracker.CurrentBook);
+        var saved = await _store.GetAsync(Book.Id);
+        Assert.Equal("eragon-2", saved?.TrackId);
+        Assert.Equal(TimeSpan.FromSeconds(7), saved?.Position);
+    }
+
     private static Track NewTrack(string id) =>
         new(id, id, null, null, TimeSpan.FromMinutes(10), new Uri($"content://media/{id}"), TrackSource.Local);
 
@@ -137,6 +157,19 @@ public class AudiobookProgressTrackerTests
         {
             State = state;
             StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public Task PlayNextAsync(Track track)
+        {
+            _queue = [.. _queue.Take(StartIndex + 1), track, .. _queue.Skip(StartIndex + 1)];
+            QueueChanged?.Invoke(this, EventArgs.Empty);
+            return Task.CompletedTask;
+        }
+
+        public void MoveTo(int index)
+        {
+            StartIndex = index;
+            TrackChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public Task PauseAsync() => Task.CompletedTask;

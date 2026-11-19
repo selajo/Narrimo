@@ -40,5 +40,6 @@ public static class Icons
 	public const string Repeat = "\ue040";
 	public const string RepeatOne = "\ue041";
 	public const string QueueMusic = "\ue03d";
+	public const string PlaylistAdd = "\ue03b";
 	public const string DragIndicator = "\ue945";
 }
