@@ -6,6 +6,7 @@ using Bard.App.Services;
 using Bard.Core.Downloads;
 using DownloadManager = Bard.Core.Downloads.DownloadManager;
 using DownloadStatus = Bard.Core.Downloads.DownloadStatus;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.Downloads;
 
@@ -61,12 +62,14 @@ public sealed class AndroidDownloadNotifications : IDownloadNotifications
 
             case DownloadPhase.Completed:
                 Notify(ResultId(status), BuildResult(status, Android.Resource.Drawable.StatSysDownloadDone, status.BytesTotal > 0
-                    ? status.Total == 1 ? $"Heruntergeladen ({status.BytesTotal / 1024d / 1024d:0.0} MB)" : $"Heruntergeladen ({status.Total} Titel, {status.BytesTotal / 1024d / 1024d:0.0} MB)"
-                    : $"Heruntergeladen ({status.Total} Titel)"));
+                    ? status.Total == 1
+                        ? string.Format(AppResources.NotificationDownloadedSize, Formats.Megabytes(status.BytesTotal))
+                        : string.Format(AppResources.NotificationDownloadedTracksSize, Formats.TrackCount(status.Total), Formats.Megabytes(status.BytesTotal))
+                    : string.Format(AppResources.NotificationDownloaded, Formats.TrackCount(status.Total))));
                 break;
 
             case DownloadPhase.Failed:
-                Notify(ResultId(status), BuildResult(status, Android.Resource.Drawable.StatNotifyError, $"Download fehlgeschlagen: {status.Error}"));
+                Notify(ResultId(status), BuildResult(status, Android.Resource.Drawable.StatNotifyError, string.Format(AppResources.DownloadFailed, status.Error)));
                 break;
         }
 
@@ -96,13 +99,13 @@ public sealed class AndroidDownloadNotifications : IDownloadNotifications
         new NotificationCompat.Builder(_context, ChannelId)
             .SetSmallIcon(Android.Resource.Drawable.StatSysDownload)!
             .SetContentTitle(status.Name)!
-            .SetContentText(status.ProgressText)!
+            .SetContentText(Formats.DownloadProgress(status))!
             .SetProgress(ProgressMax, ProgressValue(status), false)!
             .SetOngoing(true)!
             .SetOnlyAlertOnce(true)!
             .SetSilent(true)!
             .SetContentIntent(OpenAppIntent())!
-            .AddAction(0, "Abbrechen", CancelIntent(status.Id))!
+            .AddAction(0, AppResources.Cancel, CancelIntent(status.Id))!
             .Build()!;
 
     private const int ProgressMax = 1000;
@@ -140,9 +143,9 @@ public sealed class AndroidDownloadNotifications : IDownloadNotifications
 
     private void CreateChannel()
     {
-        var channel = new NotificationChannel(ChannelId, "Downloads", NotificationImportance.Low)
+        var channel = new NotificationChannel(ChannelId, AppResources.Downloads, NotificationImportance.Low)
         {
-            Description = "Fortschritt beim Herunterladen von Alben",
+            Description = AppResources.DownloadsChannelDescription,
         };
         ((NotificationManager)_context.GetSystemService(Context.NotificationService)!).CreateNotificationChannel(channel);
     }

@@ -4,6 +4,8 @@ using Bard.Core.Library;
 using Bard.Core.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
+using Bard.App.Services;
 
 namespace Bard.App.ViewModels;
 
@@ -19,8 +21,8 @@ public partial class AudiobookItem(Audiobook book, AudiobookProgress? progress, 
 	public string Subtitle { get; } = string.Join(" · ", new[]
 	{
 		book.Series,
-		$"{book.Tracks.Count} Kapitel",
-		Audiobook.FormatDuration(book.Duration),
+		Formats.ChapterCount(book.Tracks.Count),
+		Formats.ShortDuration(book.Duration),
 	}.Where(s => s is not null));
 
 	public bool IsStarted => _trackIndex >= 0;
@@ -32,7 +34,7 @@ public partial class AudiobookItem(Audiobook book, AudiobookProgress? progress, 
 	/// </summary>
 	public double Fraction => IsStarted ? Book.FractionAt(_trackIndex, progress!.Position) : 0;
 
-	public string ProgressText => IsStarted ? Book.DescribeProgress(_trackIndex, progress!.Position) : "";
+	public string ProgressText => IsStarted ? Formats.BookProgress(Book, _trackIndex, progress!.Position) : "";
 
 	/// <summary>
 	/// Wird nach dem Laden der Liste im Hintergrund nachgereicht.
@@ -110,7 +112,7 @@ public partial class AudiobooksViewModel(
 	{
 		if (!await library.RequestAccessAsync())
 		{
-			EmptyText = "Ohne Berechtigung können keine Hörbücher angezeigt werden.";
+			EmptyText = AppResources.NoAudiobookPermission;
 			return;
 		}
 
@@ -122,7 +124,7 @@ public partial class AudiobooksViewModel(
 		}
 		catch (Exception ex)
 		{
-			EmptyText = $"Fehler: {ex.Message}";
+			EmptyText = Formats.Error(ex.Message);
 		}
 		finally
 		{
@@ -161,8 +163,8 @@ public partial class AudiobooksViewModel(
 			Books.Add(item);
 		}
 
-		ListHeader = Books.Count == 0 ? "" : HasContinueItem ? "WEITERE HÖRBÜCHER" : "ALLE HÖRBÜCHER";
-		EmptyText = books.Count == 0 ? "Keine Hörbücher gefunden. Lege sie in den Ordner \"Audiobooks\"." : null;
+		ListHeader = Books.Count == 0 ? "" : HasContinueItem ? AppResources.HeaderMoreAudiobooks : AppResources.HeaderAllAudiobooks;
+		EmptyText = books.Count == 0 ? AppResources.NoAudiobooksFound : null;
 
 		_coverLoading?.Cancel();
 		_coverLoading = new CancellationTokenSource();

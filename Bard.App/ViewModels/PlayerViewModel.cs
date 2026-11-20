@@ -2,6 +2,7 @@ using Bard.Core.Audiobooks;
 using Bard.Core.Playback;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Services;
 
 namespace Bard.App.ViewModels;
 
@@ -166,7 +167,7 @@ public partial class PlayerViewModel : ObservableObject
 		if (_isSeekingBook && _tracker.CurrentBook is { } book)
 		{
 			var (index, position) = book.PositionAt(value);
-			BookProgressText = book.DescribeProgress(index, position);
+			BookProgressText = Formats.BookProgress(book, index, position);
 		}
 	}
 
@@ -259,7 +260,7 @@ public partial class PlayerViewModel : ObservableObject
 		}
 
 		BookProgress = book!.FractionAt(index, position);
-		BookProgressText = book.DescribeProgress(index, position);
+		BookProgressText = Formats.BookProgress(book, index, position);
 	}
 
 	internal static string Format(TimeSpan time) =>

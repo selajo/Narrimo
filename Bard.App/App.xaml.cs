@@ -9,6 +9,7 @@ public partial class App : Application
 	// auf Download- bzw. Player-Ereignisse hören.
 	public App(IDownloadNotifications downloadNotifications, PlayHistoryTracker playHistory)
 	{
+		LanguageService.Apply();
 		InitializeComponent();
 		ThemeService.Apply();
 	}

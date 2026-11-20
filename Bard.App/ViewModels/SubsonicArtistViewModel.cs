@@ -8,6 +8,7 @@ using Bard.Core.Playback;
 using Bard.Core.Subsonic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.ViewModels;
 
@@ -25,7 +26,7 @@ public partial class AlbumItem(SubsonicAlbum album, Uri? cover, Func<AlbumItem, 
 	/// </summary>
 	public int DownloadedCount { get; set; }
 
-	public string Subtitle { get; } = album.Year is { } year ? $"{year} · {album.SongCount} Titel" : $"{album.SongCount} Titel";
+	public string Subtitle { get; } = album.Year is { } year ? $"{year} · {Formats.TrackCount(album.SongCount)}" : Formats.TrackCount(album.SongCount);
 
 	/// <summary>
 	/// Z. B. "3/12 heruntergeladen" oder "lädt 40 %"; leer, wenn nichts heruntergeladen ist.
@@ -53,8 +54,8 @@ public partial class SubsonicArtistViewModel(
 	DownloadManager downloads,
 	IDownloadNotifications notifications) : ObservableObject, IQueryAttributable
 {
-	private const string DownloadAction = "Album herunterladen";
-	private const string DeleteAction = "Download löschen";
+	private static string DownloadAction => AppResources.DownloadAlbum;
+	private static string DeleteAction => AppResources.ActionDeleteDownload;
 
 	public ObservableCollection<AlbumItem> Albums { get; } = [];
 
@@ -90,7 +91,7 @@ public partial class SubsonicArtistViewModel(
 		if (query.TryGetValue("Artist", out var value) && value is SubsonicArtist artist)
 		{
 			Title = artist.Name;
-			AlbumCountText = artist.AlbumCount == 1 ? "1 Album" : $"{artist.AlbumCount} Alben";
+			AlbumCountText = Formats.AlbumCount(artist.AlbumCount);
 			await LoadAsync(artist);
 		}
 	}
@@ -145,7 +146,7 @@ public partial class SubsonicArtistViewModel(
 		}
 		catch (Exception ex)
 		{
-			Status = $"Fehler: {ex.Message}";
+			Status = Formats.Error(ex.Message);
 		}
 		finally
 		{
@@ -179,7 +180,7 @@ public partial class SubsonicArtistViewModel(
 				_ = downloads.DownloadAlbumAsync(client, item.Album, songs);
 			}
 			else if (action == DeleteAction
-				&& await Dialogs.ConfirmAsync("Download löschen?", $"Alle heruntergeladenen Titel von „{item.Album.Name}“ werden vom Gerät gelöscht.", "Löschen", isDestructive: true))
+				&& await Dialogs.ConfirmAsync(AppResources.ConfirmDeleteDownloadTitle, string.Format(AppResources.ConfirmDeleteAlbumDownload, item.Album.Name), AppResources.Delete, isDestructive: true))
 			{
 				await downloads.DeleteAlbumAsync(item.Album.Id);
 				await UpdateDownloadInfoAsync();
@@ -194,7 +195,7 @@ public partial class SubsonicArtistViewModel(
 		}
 		catch (Exception ex)
 		{
-			Status = $"Fehler: {ex.Message}";
+			Status = Formats.Error(ex.Message);
 		}
 	}
 
@@ -214,9 +215,9 @@ public partial class SubsonicArtistViewModel(
 
 	private static string ActiveInfo(DownloadStatus status) => (status.Phase, status.IsSongJob) switch
 	{
-		(DownloadPhase.Queued, _) => "wartet auf Download",
-		(_, true) => $"lädt Titel · {status.Fraction:P0}",
-		_ => $"lädt {status.Fraction:P0}",
+		(DownloadPhase.Queued, _) => AppResources.WaitingForDownload,
+		(_, true) => string.Format(AppResources.DownloadingTrackPercent, status.Fraction),
+		_ => string.Format(AppResources.DownloadingPercent, status.Fraction),
 	};
 
 	private async Task UpdateDownloadInfoAsync()
@@ -229,8 +230,8 @@ public partial class SubsonicArtistViewModel(
 			item.DownloadInfo = item.DownloadedCount switch
 			{
 				0 => "",
-				var n when n >= item.Album.SongCount => "Heruntergeladen",
-				var n => $"{n}/{item.Album.SongCount} heruntergeladen",
+				var n when n >= item.Album.SongCount => AppResources.Downloaded,
+				var n => string.Format(AppResources.DownloadedCount, n, item.Album.SongCount),
 			};
 		}
 
@@ -268,7 +269,7 @@ public partial class SubsonicArtistViewModel(
 		}
 		catch (Exception ex)
 		{
-			Status = $"Fehler: {ex.Message}";
+			Status = Formats.Error(ex.Message);
 		}
 		finally
 		{

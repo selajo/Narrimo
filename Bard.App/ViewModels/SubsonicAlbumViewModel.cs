@@ -8,6 +8,7 @@ using Bard.Core.Playback;
 using Bard.Core.Subsonic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.ViewModels;
 
@@ -66,9 +67,9 @@ public partial class SubsonicAlbumViewModel(
 	DownloadManager downloads,
 	IDownloadNotifications notifications) : ObservableObject, IQueryAttributable
 {
-	private const string PlayNextAction = "Als Nächstes abspielen";
-	private const string DownloadAction = "Herunterladen";
-	private const string DeleteAction = "Download löschen";
+	private static string PlayNextAction => AppResources.ActionPlayNext;
+	private static string DownloadAction => AppResources.ActionDownload;
+	private static string DeleteAction => AppResources.ActionDeleteDownload;
 
 	private SubsonicAlbum? _album;
 	private IReadOnlyList<SubsonicSong> _songs = [];
@@ -97,7 +98,7 @@ public partial class SubsonicAlbumViewModel(
 	public partial bool IsLoading { get; set; }
 
 	[ObservableProperty]
-	public partial string DownloadText { get; set; } = "Album herunterladen";
+	public partial string DownloadText { get; set; } = AppResources.DownloadAlbum;
 
 	[ObservableProperty]
 	[NotifyCanExecuteChangedFor(nameof(DownloadCommand))]
@@ -133,8 +134,8 @@ public partial class SubsonicAlbumViewModel(
 			Info = string.Join(" · ", new[]
 			{
 				album.Year?.ToString(),
-				album.SongCount == 1 ? "1 Titel" : $"{album.SongCount} Titel",
-				album.Duration > 0 ? Audiobook.FormatDuration(TimeSpan.FromSeconds(album.Duration)) : null,
+				Formats.TrackCount(album.SongCount),
+				album.Duration > 0 ? Formats.ShortDuration(TimeSpan.FromSeconds(album.Duration)) : null,
 			}.Where(s => s is not null));
 			await LoadAsync(album);
 		}
@@ -257,7 +258,7 @@ public partial class SubsonicAlbumViewModel(
 		}
 
 		var confirmed = await Dialogs.ConfirmAsync(
-			"Download löschen?", $"Alle heruntergeladenen Titel von „{_album.Name}“ werden vom Gerät gelöscht.", "Löschen", isDestructive: true);
+			AppResources.ConfirmDeleteDownloadTitle, string.Format(AppResources.ConfirmDeleteAlbumDownload, _album.Name), AppResources.Delete, isDestructive: true);
 		if (confirmed)
 		{
 			await DeleteAsync(() => downloads.DeleteAlbumAsync(_album.Id));
@@ -277,7 +278,7 @@ public partial class SubsonicAlbumViewModel(
 		}
 		catch (Exception ex)
 		{
-			Status = $"Löschen fehlgeschlagen: {ex.Message}";
+			Status = string.Format(AppResources.DeleteFailedWithError, ex.Message);
 		}
 
 		await UpdateDownloadStateAsync();
@@ -302,7 +303,7 @@ public partial class SubsonicAlbumViewModel(
 				// Einzelner Titel dieses Albums ist fertig (oder abgebrochen): Häkchen aktualisieren.
 				if (status.Phase == DownloadPhase.Failed)
 				{
-					Status = $"Download fehlgeschlagen: {status.Error}";
+					Status = string.Format(AppResources.DownloadFailed, status.Error);
 				}
 
 				_ = UpdateDownloadStateAsync();
@@ -318,19 +319,19 @@ public partial class SubsonicAlbumViewModel(
 			case DownloadPhase.Queued:
 				CanDownload = false;
 				CanDeleteDownload = false;
-				DownloadText = "Wartet …";
+				DownloadText = AppResources.WaitingEllipsis;
 				DownloadProgress = 0;
-				DownloadProgressText = "Wartet auf anderen Download";
+				DownloadProgressText = AppResources.WaitingForOtherDownload;
 				break;
 			case DownloadPhase.Running:
 				CanDownload = false;
 				CanDeleteDownload = false;
-				DownloadText = "Lädt herunter …";
+				DownloadText = AppResources.Downloading;
 				DownloadProgress = status.Fraction;
-				DownloadProgressText = status.ProgressText;
+				DownloadProgressText = Formats.DownloadProgress(status);
 				break;
 			case DownloadPhase.Failed:
-				Status = $"Download fehlgeschlagen: {status.Error}";
+				Status = string.Format(AppResources.DownloadFailed, status.Error);
 				_ = UpdateDownloadStateAsync();
 				break;
 			default:
@@ -342,7 +343,7 @@ public partial class SubsonicAlbumViewModel(
 	private static void ApplySongStatus(SongItem song, DownloadStatus status)
 	{
 		song.IsDownloading = status.IsActive;
-		song.DownloadState = status.Phase == DownloadPhase.Queued ? "wartet" : $"{status.Fraction:P0}";
+		song.DownloadState = status.Phase == DownloadPhase.Queued ? AppResources.Waiting : $"{status.Fraction:P0}";
 	}
 
 	private async Task UpdateDownloadStateAsync()
@@ -376,10 +377,10 @@ public partial class SubsonicAlbumViewModel(
 		CanDeleteDownload = downloaded > 0;
 		(DownloadText, CanDownload) = downloaded switch
 		{
-			_ when Songs.Count == 0 => ("Album herunterladen", false),
-			_ when downloaded == Songs.Count => ("Heruntergeladen", false),
-			0 => ("Album herunterladen", true),
-			_ => ($"Rest herunterladen ({downloaded}/{Songs.Count})", true),
+			_ when Songs.Count == 0 => (AppResources.DownloadAlbum, false),
+			_ when downloaded == Songs.Count => (AppResources.Downloaded, false),
+			0 => (AppResources.DownloadAlbum, true),
+			_ => (string.Format(AppResources.DownloadRemaining, downloaded, Songs.Count), true),
 		};
 	}
 
@@ -414,7 +415,7 @@ public partial class SubsonicAlbumViewModel(
 		}
 		catch (Exception ex)
 		{
-			Status = $"Fehler: {ex.Message}";
+			Status = Formats.Error(ex.Message);
 		}
 		finally
 		{

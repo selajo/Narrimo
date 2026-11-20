@@ -8,6 +8,7 @@ using Bard.Core.Models;
 using Bard.Core.Playback;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.ViewModels;
 
@@ -18,7 +19,7 @@ public partial class DownloadedTrackItem(DownloadedTrack track, Func<DownloadedT
 {
 	public DownloadedTrack Track { get; } = track;
 
-	public string Title { get; } = track.Title ?? "Unbekannt";
+	public string Title { get; } = track.Title ?? AppResources.UnknownTitle;
 
 	public string Number { get; } = track.TrackNumber?.ToString() ?? "";
 
@@ -47,8 +48,8 @@ public partial class DownloadedAlbumViewModel(
 	IPlayer player,
 	AudiobookProgressTracker tracker) : ObservableObject, IQueryAttributable
 {
-	private const string PlayNextAction = "Als Nächstes abspielen";
-	private const string DeleteAction = "Download löschen";
+	private static string PlayNextAction => AppResources.ActionPlayNext;
+	private static string DeleteAction => AppResources.ActionDeleteDownload;
 
 	private string? _albumId;
 
@@ -96,7 +97,7 @@ public partial class DownloadedAlbumViewModel(
 	private async Task DeleteAlbumAsync()
 	{
 		if (_albumId is null
-			|| !await Dialogs.ConfirmAsync("Download löschen?", $"Alle heruntergeladenen Titel von „{Title}“ werden vom Gerät gelöscht.", "Löschen", isDestructive: true))
+			|| !await Dialogs.ConfirmAsync(AppResources.ConfirmDeleteDownloadTitle, string.Format(AppResources.ConfirmDeleteAlbumDownload, Title), AppResources.Delete, isDestructive: true))
 		{
 			return;
 		}
@@ -168,7 +169,7 @@ public partial class DownloadedAlbumViewModel(
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.AlertAsync("Löschen fehlgeschlagen", ex.Message);
+			await Dialogs.AlertAsync(AppResources.DeleteFailed, ex.Message);
 		}
 	}
 
@@ -178,7 +179,7 @@ public partial class DownloadedAlbumViewModel(
 		Tracks.Clear();
 		if (album is null)
 		{
-			Summary = "Keine heruntergeladenen Titel mehr.";
+			Summary = AppResources.NoDownloadedTracksLeft;
 			return;
 		}
 
@@ -187,8 +188,8 @@ public partial class DownloadedAlbumViewModel(
 		var duration = TimeSpan.FromSeconds(album.Tracks.Sum(t => t.DurationSeconds ?? 0));
 		Summary = string.Join(" · ", new[]
 		{
-			DownloadsViewModel.FormatTrackCount(album.Tracks.Count),
-			duration > TimeSpan.Zero ? Audiobook.FormatDuration(duration) : null,
+			Formats.TrackCount(album.Tracks.Count),
+			duration > TimeSpan.Zero ? Formats.ShortDuration(duration) : null,
 			DownloadsViewModel.FormatSize(album.SizeBytes),
 		}.Where(s => s is not null));
 		foreach (var track in album.Tracks)

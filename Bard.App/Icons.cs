@@ -25,6 +25,7 @@ public static class Icons
 	public const string BrightnessAuto = "\ue1ab";
 	public const string LightMode = "\ue518";
 	public const string DarkMode = "\ue51c";
+	public const string Language = "\ue894";
 	public const string Dns = "\ue875";
 	public const string Person = "\ue7fd";
 	public const string Lock = "\ue897";

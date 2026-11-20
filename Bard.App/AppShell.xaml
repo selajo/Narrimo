@@ -3,17 +3,18 @@
     x:Class="Bard.App.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
     xmlns:local="clr-namespace:Bard.App"
     Title="Bard">
 
     <TabBar>
         <ShellContent
-            Title="Bibliothek"
+            Title="{x:Static strings:AppResources.Library}"
             Icon="{FontImageSource FontFamily=MaterialIcons, Glyph={x:Static local:Icons.LibraryMusic}}"
             ContentTemplate="{DataTemplate local:LibraryPage}"
             Route="LibraryPage" />
         <ShellContent
-            Title="Hörbücher"
+            Title="{x:Static strings:AppResources.Audiobooks}"
             Icon="{FontImageSource FontFamily=MaterialIcons, Glyph={x:Static local:Icons.MenuBook}}"
             ContentTemplate="{DataTemplate local:AudiobooksPage}"
             Route="AudiobooksPage" />

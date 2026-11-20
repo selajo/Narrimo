@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:app="clr-namespace:Bard.App"
@@ -70,8 +71,8 @@
     <Grid RowDefinitions="Auto,*">
         <Grid ColumnDefinitions="Auto,*,Auto" Padding="8,8,8,0">
             <Button Text="{x:Static app:Icons.ExpandMore}" Command="{Binding CloseCommand}" Style="{StaticResource PlayerButton}"
-                    SemanticProperties.Description="Schließen" />
-            <Label Grid.Column="1" Text="Warteschlange" FontFamily="OpenSansSemibold" FontSize="18"
+                    SemanticProperties.Description="{x:Static strings:AppResources.Close}" />
+            <Label Grid.Column="1" Text="{x:Static strings:AppResources.Queue}" FontFamily="OpenSansSemibold" FontSize="18"
                    HorizontalOptions="Center" VerticalOptions="Center" />
             <!-- Platzhalter, damit der Titel mittig steht -->
             <BoxView Grid.Column="2" WidthRequest="48" BackgroundColor="Transparent" />
@@ -94,7 +95,7 @@
                 <VerticalStackLayout Padding="32,48" Spacing="12">
                     <Label Text="{x:Static app:Icons.QueueMusic}" FontFamily="MaterialIcons" FontSize="56" HorizontalOptions="Center"
                            TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
-                    <Label Text="Gerade läuft nichts." HorizontalTextAlignment="Center"
+                    <Label Text="{x:Static strings:AppResources.NothingPlaying}" HorizontalTextAlignment="Center"
                            TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
                 </VerticalStackLayout>
             </CollectionView.EmptyView>

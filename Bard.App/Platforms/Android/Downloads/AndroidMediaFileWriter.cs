@@ -1,6 +1,7 @@
 using Android.Content;
 using Android.Provider;
 using Bard.Core.Downloads;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.Downloads;
 
@@ -23,12 +24,12 @@ public sealed class AndroidMediaFileWriter : IMediaFileWriter
 
         var collection = MediaStore.Audio.Media.GetContentUri(MediaStore.VolumeExternalPrimary)!;
         var uri = Resolver.Insert(collection, values)
-            ?? throw new IOException($"Datei {folder}{fileName} konnte nicht angelegt werden.");
+            ?? throw new IOException(string.Format(AppResources.FileCreateFailed, folder + fileName));
 
         try
         {
             await using (var output = Resolver.OpenOutputStream(uri)
-                ?? throw new IOException($"Datei {folder}{fileName} konnte nicht geöffnet werden."))
+                ?? throw new IOException(string.Format(AppResources.FileOpenFailed, folder + fileName)))
             {
                 await content.CopyToAsync(output, cancellationToken);
             }

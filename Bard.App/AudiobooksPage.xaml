@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:controls="clr-namespace:Bard.App.Controls"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:app="clr-namespace:Bard.App"
              x:Class="Bard.App.AudiobooksPage"
              x:DataType="vm:AudiobooksViewModel"
-             Title="Hörbücher">
+             Title="{x:Static strings:AppResources.Audiobooks}">
 
     <ContentPage.Resources>
         <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
@@ -24,7 +25,7 @@
                     <VerticalStackLayout Padding="16,4,16,0">
                         <!-- Weiterhören: das zuletzt gehörte Buch -->
                         <VerticalStackLayout IsVisible="{Binding HasContinueItem}">
-                            <Label Text="WEITERHÖREN" Style="{StaticResource SectionHeader}" Margin="4,8,0,8" />
+                            <Label Text="{x:Static strings:AppResources.HeaderContinueListening}" Style="{StaticResource SectionHeader}" Margin="4,8,0,8" />
                             <Border Style="{StaticResource Card}">
                                 <VerticalStackLayout Spacing="16">
                                     <Grid ColumnDefinitions="104,*" ColumnSpacing="16">
@@ -48,7 +49,7 @@
                                                    TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
                                         </VerticalStackLayout>
                                     </Grid>
-                                    <Button Text="Weiterhören" Command="{Binding ContinueItem.PlayCommand}" Style="{StaticResource PillButton}">
+                                    <Button Text="{x:Static strings:AppResources.ContinueListening}" Command="{Binding ContinueItem.PlayCommand}" Style="{StaticResource PillButton}">
                                         <Button.ImageSource>
                                             <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Play}" Size="22"
                                                              Color="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
@@ -103,7 +104,7 @@
                                 <Border IsVisible="{Binding IsNew}" HorizontalOptions="Start" Margin="0,4,0,0" Padding="8,1"
                                         StrokeShape="RoundRectangle 8" StrokeThickness="1"
                                         Stroke="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}">
-                                    <Label Text="Neu" FontSize="11" FontFamily="OpenSansSemibold" Style="{StaticResource AccentLabel}" />
+                                    <Label Text="{x:Static strings:AppResources.New}" FontSize="11" FontFamily="OpenSansSemibold" Style="{StaticResource AccentLabel}" />
                                 </Border>
                             </VerticalStackLayout>
                         </Grid>

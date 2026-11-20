@@ -6,6 +6,7 @@ using Bard.Core.Library;
 using Bard.Core.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.ViewModels;
 
@@ -51,7 +52,7 @@ public partial class ReviewEntryItem(string rank, RankedEntry entry, string icon
 
 	public string PlaysText { get; } = $"{entry.Plays:N0}×";
 
-	public string ListenedText { get; } = YearInReviewViewModel.FormatDuration(entry.Listened);
+	public string ListenedText { get; } = Formats.Duration(entry.Listened);
 
 	/// <summary>
 	/// Platzhalter-Symbol, solange (oder falls) kein Cover da ist.
@@ -119,10 +120,10 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 {
 	private const int CoverSize = 200;
 
-	// Die App ist deutsch; Monats- und Tagesnamen sollen dazu passen, egal welche Sprache das Gerät hat.
-	private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
-	private static readonly string[] WeekdayLabels = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-	private static readonly string[] WeekdayNames = ["montags", "dienstags", "mittwochs", "donnerstags", "freitags", "samstags", "sonntags"];
+	// Monats- und Tagesnamen passend zur Sprache der Texte. Wochentage beginnen mit Montag.
+	private readonly CultureInfo _culture = LanguageService.TextCulture;
+	private readonly string[] _weekdayLabels = AppResources.WeekdayLabels.Split(',');
+	private readonly string[] _weekdayNames = AppResources.WeekdaysAdverbial.Split(',');
 
 	private CancellationTokenSource? _coverLoading;
 	private string _monthSummary = "";
@@ -131,7 +132,13 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 	public ObservableCollection<YearOption> Years { get; } = [];
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(YearTitle))]
 	public partial int Year { get; set; } = DateTime.Now.Year;
+
+	/// <summary>
+	/// "Dein Jahr 2026".
+	/// </summary>
+	public string YearTitle => string.Format(AppResources.YourYear, Year);
 
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(HasData))]
@@ -217,25 +224,13 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 	[ObservableProperty]
 	public partial IReadOnlyList<BarItem> SourceBars { get; set; } = [];
 
-	/// <summary>
-	/// "< 1 Min.", "45 Min.", "3 Std. 12 Min." bzw. ab 100 Stunden nur noch Stunden.
-	/// </summary>
-	public static string FormatDuration(TimeSpan duration) => duration switch
-	{
-		{ TotalMinutes: < 1 } => "< 1 Min.",
-		{ TotalHours: < 1 } => $"{(int)duration.TotalMinutes} Min.",
-		{ TotalHours: >= 100 } => $"{(int)duration.TotalHours:N0} Std.",
-		_ when duration.Minutes == 0 => $"{(int)duration.TotalHours} Std.",
-		_ => $"{(int)duration.TotalHours} Std. {duration.Minutes} Min.",
-	};
+	private static string FormatDuration(TimeSpan duration) => Formats.Duration(duration);
 
 	/// <summary>
 	/// Kurz für Diagramm-Beschriftungen: "45 Min." bzw. gerundet "75 Std.".
 	/// </summary>
 	private static string FormatHours(TimeSpan duration) =>
-		duration.TotalHours < 1 ? FormatDuration(duration) : $"{Math.Round(duration.TotalHours):N0} Std.";
-
-	private static string Count(int count,string one, string many) => $"{count:N0} {(count == 1 ? one : many)}";
+		duration.TotalHours < 1 ? FormatDuration(duration) : Formats.Hours(duration.TotalHours);
 
 	/// <summary>
 	/// Beim Öffnen der Seite: Jahre mit Daten ermitteln und das gewählte Jahr (neu) auswerten.
@@ -272,11 +267,11 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 
 		IsEmpty = review.IsEmpty;
 		MinutesText = $"{(int)review.Listened.TotalMinutes:N0}";
-		HoursText = review.Listened.TotalHours >= 2 ? $"Das sind rund {Math.Round(review.Listened.TotalHours):N0} Stunden Musik." : "";
-		SummaryText = $"{Count(review.Plays, "Wiedergabe", "Wiedergaben")} · {review.DistinctTracks:N0} Titel · {review.DistinctArtists:N0} Künstler";
+		HoursText = review.Listened.TotalHours >= 2 ? string.Format(AppResources.HoursOfMusic, Math.Round(review.Listened.TotalHours)) : "";
+		SummaryText = $"{Formats.PlayCount(review.Plays)} · {Formats.TrackCount(review.DistinctTracks)} · {Formats.ArtistCount(review.DistinctArtists)}";
 		EmptyText = year == DateTime.Now.Year
-			? "Noch nichts gehört. Ab jetzt zählt Bard mit, welche Titel du hörst – hier siehst du dann, was du am meisten gehört hast."
-			: $"In {year} wurde nichts aufgezeichnet.";
+			? AppResources.NothingRecordedYet
+			: string.Format(AppResources.NothingRecordedIn, year);
 
 		TopTracks = Ranked(review.TopTracks, Icons.MusicNote);
 		TopArtists = Ranked(review.TopArtists, Icons.Person, isRound: true);
@@ -292,7 +287,7 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 			.Select(s => new ReviewEntryItem("", s.Track, Icons.MusicNote, isRound: false, caption: SeasonName(s.Season)))
 			.ToList();
 		Evergreen = review.Evergreen is { } evergreen
-			? [new ReviewEntryItem("", evergreen.Track, Icons.MusicNote, isRound: false, caption: $"In {evergreen.Months} von 12 Monaten gehört")]
+			? [new ReviewEntryItem("", evergreen.Track, Icons.MusicNote, isRound: false, caption: string.Format(AppResources.EvergreenCaption, evergreen.Months))]
 			: [];
 		NewArtists = Ranked(review.NewArtists ?? [], Icons.Person, isRound: true);
 
@@ -315,18 +310,20 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 		var maxIndex = review.ByMonth.ToList().IndexOf(max);
 		MonthBars = review.ByMonth
 			.Select((value, i) => new BarItem(
-				German.DateTimeFormat.AbbreviatedMonthNames[i][..1],
-				$"{German.DateTimeFormat.MonthNames[i]}: {FormatDuration(value)}",
+				_culture.DateTimeFormat.AbbreviatedMonthNames[i][..1].ToUpper(_culture),
+				$"{MonthName(i)}: {FormatDuration(value)}",
 				max > TimeSpan.Zero ? value / max : 0,
 				max > TimeSpan.Zero && i == maxIndex,
 				vertical: true,
 				SelectMonth))
 			.ToList();
 		_monthSummary = max > TimeSpan.Zero
-			? $"Am meisten gehört im {German.DateTimeFormat.MonthNames[maxIndex]}: {FormatDuration(max)}"
+			? string.Format(AppResources.MostListenedMonth, MonthName(maxIndex), FormatDuration(max))
 			: "";
 		MonthCaption = _monthSummary;
 	}
+
+	private string MonthName(int index) => _culture.DateTimeFormat.MonthNames[index];
 
 	private void SelectMonth(BarItem bar) => MonthCaption = Toggle(MonthBars, bar) ? bar.Detail : _monthSummary;
 
@@ -336,14 +333,14 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 		var maxIndex = review.ByWeekday.ToList().IndexOf(max);
 		WeekdayBars = review.ByWeekday
 			.Select((value, i) => new BarItem(
-				WeekdayLabels[i],
-				$"{WeekdayNames[i][..1].ToUpperInvariant()}{WeekdayNames[i][1..]}: {FormatDuration(value)}",
+				_weekdayLabels[i],
+				$"{_weekdayNames[i][..1].ToUpper(_culture)}{_weekdayNames[i][1..]}: {FormatDuration(value)}",
 				max > TimeSpan.Zero ? value / max : 0,
 				max > TimeSpan.Zero && i == maxIndex,
 				vertical: true,
 				SelectWeekday))
 			.ToList();
-		_weekdaySummary = max > TimeSpan.Zero ? $"Am meisten {WeekdayNames[maxIndex]}: {FormatDuration(max)}" : "";
+		_weekdaySummary = max > TimeSpan.Zero ? string.Format(AppResources.MostListenedWeekday, _weekdayNames[maxIndex], FormatDuration(max)) : "";
 		WeekdayCaption = _weekdaySummary;
 	}
 
@@ -372,35 +369,39 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 			.ToList();
 
 		var weekday = review.ByWeekday.ToList().IndexOf(review.ByWeekday.Max());
-		HabitText = (DayTime)maxIndex switch
+		var habit = (DayTime)maxIndex switch
 		{
-			DayTime.Morning => "Du bist ein Frühaufsteher",
-			DayTime.Afternoon => "Du hörst am liebsten nachmittags",
-			DayTime.Evening => "Du hörst am liebsten abends",
-			_ => "Du bist eine Nachteule",
-		} + $" – und am meisten {WeekdayNames[weekday]}.";
+			DayTime.Morning => AppResources.HabitMorning,
+			DayTime.Afternoon => AppResources.HabitAfternoon,
+			DayTime.Evening => AppResources.HabitEvening,
+			_ => AppResources.HabitNight,
+		};
+		HabitText = string.Format(AppResources.HabitSentence, habit, _weekdayNames[weekday]);
 	}
 
-	private static List<RecordItem> CreateRecords(YearInReview review)
+	private List<RecordItem> CreateRecords(YearInReview review)
 	{
 		var records = new List<RecordItem>();
 		if (review.BestDay is { } day)
 		{
-			records.Add(new RecordItem(Icons.Event, "Stärkster Tag", day.Date.ToString("dddd, d. MMMM", German), $"{FormatDuration(day.Listened)} gehört"));
+			records.Add(new RecordItem(Icons.Event, AppResources.RecordBestDay,
+				day.Date.ToString(AppResources.DateFormatWeekdayDayMonth, _culture),
+				string.Format(AppResources.ListenedDuration, FormatDuration(day.Listened))));
 		}
 
 		if (review.LongestStreak is { Days: > 1 } streak)
 		{
-			var range = streak.From.Month == streak.To.Month
-				? $"{streak.From:d.}–{streak.To.ToString("d. MMMM", German)}"
-				: $"{streak.From.ToString("d. MMMM", German)} – {streak.To.ToString("d. MMMM", German)}";
-			records.Add(new RecordItem(Icons.Whatshot, "Längste Serie", $"{streak.Days} Tage am Stück", range));
+			var range = string.Format(_culture,
+				streak.From.Month == streak.To.Month ? AppResources.StreakRangeSameMonth : AppResources.StreakRange,
+				streak.From, streak.To);
+			records.Add(new RecordItem(Icons.Whatshot, AppResources.RecordLongestStreak, string.Format(AppResources.StreakDays, streak.Days), range));
 		}
 
 		if (review.LongestSession is { Plays: > 1 } session)
 		{
-			records.Add(new RecordItem(Icons.Headset, "Längste Session", $"{FormatDuration(session.Listened)} am Stück",
-				$"{session.StartLocal.ToString("d. MMMM, 'ab' HH:mm 'Uhr'", German)} · {session.Plays} Titel"));
+			records.Add(new RecordItem(Icons.Headset, AppResources.RecordLongestSession,
+				string.Format(AppResources.InARow, FormatDuration(session.Listened)),
+				$"{string.Format(_culture, AppResources.SessionStart, session.StartLocal)} · {Formats.TrackCount(session.Plays)}"));
 		}
 
 		return records;
@@ -408,25 +409,25 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 
 	private static string DayTimeName(DayTime dayTime) => dayTime switch
 	{
-		DayTime.Morning => "Morgens",
-		DayTime.Afternoon => "Nachmittags",
-		DayTime.Evening => "Abends",
-		_ => "Nachts",
+		DayTime.Morning => AppResources.DayTimeMorning,
+		DayTime.Afternoon => AppResources.DayTimeAfternoon,
+		DayTime.Evening => AppResources.DayTimeEvening,
+		_ => AppResources.DayTimeNight,
 	};
 
 	private static string SeasonName(Season season) => season switch
 	{
-		Season.Spring => "Frühling",
-		Season.Summer => "Sommer",
-		Season.Autumn => "Herbst",
-		_ => "Winter",
+		Season.Spring => AppResources.SeasonSpring,
+		Season.Summer => AppResources.SeasonSummer,
+		Season.Autumn => AppResources.SeasonAutumn,
+		_ => AppResources.SeasonWinter,
 	};
 
 	private static string SourceName(TrackSource source) => source switch
 	{
-		TrackSource.Subsonic => "Gestreamt",
-		TrackSource.Downloaded => "Heruntergeladen",
-		_ => "Auf dem Gerät",
+		TrackSource.Subsonic => AppResources.SourceStreamed,
+		TrackSource.Downloaded => AppResources.Downloaded,
+		_ => AppResources.SourceDevice,
 	};
 
 	/// <summary>

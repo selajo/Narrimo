@@ -2,6 +2,7 @@ using Bard.App.Services;
 using Bard.Core.Subsonic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.ViewModels;
 
@@ -19,7 +20,7 @@ public partial class ArtistItem(SubsonicArtist artist, Uri? image, Func<ArtistIt
 
 	public string Initial { get; } = artist.Name.Length > 0 ? artist.Name[..1].ToUpperInvariant() : "?";
 
-	public string AlbumCountText { get; } = artist.AlbumCount == 1 ? "1 Album" : $"{artist.AlbumCount} Alben";
+	public string AlbumCountText { get; } = Formats.AlbumCount(artist.AlbumCount);
 
 	[RelayCommand]
 	private Task OpenAsync() => open(this);
@@ -92,7 +93,7 @@ public partial class SubsonicArtistsViewModel(SubsonicAccount account) : Observa
 		{
 			_allGroups = [];
 			ApplyFilter();
-			EmptyText = "Noch kein Subsonic-Server eingerichtet.";
+			EmptyText = AppResources.NoServerYet;
 			IsLoading = false;
 			return;
 		}
@@ -113,7 +114,7 @@ public partial class SubsonicArtistsViewModel(SubsonicAccount account) : Observa
 		catch (Exception ex)
 		{
 			Status = "";
-			EmptyText = $"Fehler: {ex.Message}";
+			EmptyText = Formats.Error(ex.Message);
 		}
 		finally
 		{
@@ -134,13 +135,13 @@ public partial class SubsonicArtistsViewModel(SubsonicAccount account) : Observa
 
 		if (query.Length > 0)
 		{
-			Status = $"{Groups.Sum(g => g.Count)} von {total} Künstlern";
-			EmptyText = $"Keine Treffer für „{query}“";
+			Status = string.Format(AppResources.SearchCountArtists, Groups.Sum(g => g.Count), total);
+			EmptyText = string.Format(AppResources.NoMatches, query);
 		}
 		else
 		{
-			Status = total == 0 ? "" : $"{total} Künstler";
-			EmptyText = "Der Server hat keine Künstler geliefert.";
+			Status = total == 0 ? "" : Formats.ArtistCount(total);
+			EmptyText = AppResources.ServerReturnedNoArtists;
 		}
 	}
 

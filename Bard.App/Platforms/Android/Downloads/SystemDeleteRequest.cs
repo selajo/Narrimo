@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Android.Provider;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.Downloads;
 
@@ -33,7 +34,7 @@ internal static class SystemDeleteRequest
         }
         else
         {
-            throw new IOException("Android erlaubt das Löschen dieser Datei nicht.", error);
+            throw new IOException(AppResources.DeleteNotAllowedByAndroid, error);
         }
 
         _pending?.TrySetResult(false);

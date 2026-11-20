@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:controls="clr-namespace:Bard.App.Controls"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
@@ -38,13 +39,13 @@
                     </VerticalStackLayout>
 
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,4,0,0">
-                        <Button Text="Abspielen" Command="{Binding PlayAllCommand}" Style="{StaticResource PillButton}">
+                        <Button Text="{x:Static strings:AppResources.Play}" Command="{Binding PlayAllCommand}" Style="{StaticResource PillButton}">
                             <Button.ImageSource>
                                 <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Play}" Size="22"
                                                  Color="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
                             </Button.ImageSource>
                         </Button>
-                        <Button Grid.Column="1" Text="Zufällig" Command="{Binding ShuffleCommand}" Style="{StaticResource TonalPillButton}">
+                        <Button Grid.Column="1" Text="{x:Static strings:AppResources.Shuffle}" Command="{Binding ShuffleCommand}" Style="{StaticResource TonalPillButton}">
                             <Button.ImageSource>
                                 <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Shuffle}" Size="22"
                                                  Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
@@ -62,11 +63,11 @@
                         </Button>
                         <Button Grid.Column="1" Text="{x:Static app:Icons.Close}" Command="{Binding CancelDownloadCommand}"
                                 IsVisible="{Binding IsDownloading}" Style="{StaticResource RoundIconButton}"
-                                SemanticProperties.Description="Download abbrechen" />
+                                SemanticProperties.Description="{x:Static strings:AppResources.CancelDownload}" />
                         <Button Grid.Column="1" Text="{x:Static app:Icons.Delete}" Command="{Binding DeleteDownloadCommand}"
                                 IsVisible="{Binding CanDeleteDownload}" Style="{StaticResource RoundIconButton}"
                                 TextColor="{AppThemeBinding Light={StaticResource Error}, Dark={StaticResource ErrorDark}}"
-                                SemanticProperties.Description="Download löschen" />
+                                SemanticProperties.Description="{x:Static strings:AppResources.ActionDeleteDownload}" />
                     </Grid>
 
                     <VerticalStackLayout IsVisible="{Binding IsDownloading}" Spacing="4" Margin="8,0">

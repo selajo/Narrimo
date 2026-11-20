@@ -6,6 +6,7 @@ using Bard.Core.Models;
 using Bard.Core.Playback;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.ViewModels;
 
@@ -43,7 +44,7 @@ public partial class LocalAlbumTrackItem(Track track, string number, string? art
 /// </summary>
 public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker) : ObservableObject, IQueryAttributable
 {
-	private const string PlayNextAction = "Als Nächstes abspielen";
+	private static string PlayNextAction => AppResources.ActionPlayNext;
 
 	/// <summary>
 	/// Kantenlänge des großen Covers in Pixeln (200 dp auf einem Bildschirm mit hoher Dichte).
@@ -92,7 +93,7 @@ public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, 
 		var album = item.Album;
 		Title = album.Title;
 		Artist = album.Artist;
-		Summary = $"{item.TrackCountText} · {Audiobook.FormatDuration(album.Duration)}";
+		Summary = $"{item.TrackCountText} · {Formats.ShortDuration(album.Duration)}";
 		Tracks = album.Tracks
 			.Select((t, i) => new LocalAlbumTrackItem(
 				t,

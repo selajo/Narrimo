@@ -63,6 +63,15 @@
 
 		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+
+		<!-- Übersetzungen: AppResources.resx ist Englisch (Rückfall für alle Sprachen), AppResources.de.resx Deutsch.
+		     Die Klasse AppResources mit einer Eigenschaft je Text erzeugt der Build selbst. -->
+		<EmbeddedResource Update="Resources\Strings\AppResources.resx"
+		                  StronglyTypedFileName="$(IntermediateOutputPath)AppResources.Designer.cs"
+		                  StronglyTypedLanguage="CSharp"
+		                  StronglyTypedNamespace="Bard.App.Resources.Strings"
+		                  StronglyTypedClassName="AppResources"
+		                  PublicClass="true" />
 	</ItemGroup>
 
 	<ItemGroup>

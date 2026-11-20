@@ -4,6 +4,7 @@ using Bard.Core.Downloads;
 using Bard.Core.Library;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.ViewModels;
 
@@ -14,7 +15,7 @@ public partial class DownloadedAlbumItem(DownloadedAlbum album, Func<DownloadedA
 {
 	public DownloadedAlbum Album { get; } = album;
 
-	public string Subtitle { get; } = $"{album.Artist ?? "Unbekannt"} · {DownloadsViewModel.FormatTrackCount(album.Tracks.Count)}";
+	public string Subtitle { get; } = $"{album.Artist ?? AppResources.UnknownArtist} · {Formats.TrackCount(album.Tracks.Count)}";
 
 	public string Size { get; } = DownloadsViewModel.FormatSize(album.SizeBytes);
 
@@ -57,8 +58,8 @@ public partial class ActiveDownloadItem(string id, Action<ActiveDownloadItem> ca
 	{
 		Name = status.Name;
 		Fraction = status.Fraction;
-		var kind = status.IsSongJob ? "Titel" : "Album";
-		ProgressText = status.Phase == DownloadPhase.Queued ? $"{kind} · wartet" : $"{kind} · {status.ProgressText}";
+		var kind = status.IsSongJob ? AppResources.DownloadKindTrack : AppResources.DownloadKindAlbum;
+		ProgressText = $"{kind} · {(status.Phase == DownloadPhase.Queued ? AppResources.Waiting : Formats.DownloadProgress(status))}";
 	}
 
 	[RelayCommand]
@@ -119,7 +120,6 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 	public static string FormatSize(long bytes) =>
 		bytes >= 1024L * 1024 * 1024 ? $"{bytes / 1024d / 1024 / 1024:0.0} GB" : $"{bytes / 1024d / 1024:0.0} MB";
 
-	public static string FormatTrackCount(int count) => count == 1 ? "1 Titel" : $"{count} Titel";
 
 	/// <summary>
 	/// Beim Anzeigen der Seite: Downloads laden und laufende mitverfolgen.
@@ -191,8 +191,7 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 
 			IsEmpty = albums.Count == 0 && !HasActive;
 			TotalSize = FormatSize(albums.Sum(a => a.SizeBytes));
-			var albumCount = albums.Count == 1 ? "1 Album" : $"{albums.Count} Alben";
-			Summary = $"{albumCount} · {FormatTrackCount(albums.Sum(a => a.Tracks.Count))}";
+			Summary = $"{Formats.AlbumCount(albums.Count)} · {Formats.TrackCount(albums.Sum(a => a.Tracks.Count))}";
 
 			_coverLoading?.Cancel();
 			_coverLoading = new CancellationTokenSource();
@@ -200,7 +199,7 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 		}
 		catch (Exception ex)
 		{
-			Error = $"Fehler: {ex.Message}";
+			Error = Formats.Error(ex.Message);
 		}
 		finally
 		{
@@ -247,7 +246,7 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 	private async Task DeleteAlbumAsync(DownloadedAlbumItem item)
 	{
 		var confirmed = await Dialogs.ConfirmAsync(
-			"Download löschen?", $"„{item.Album.Name}“ ({item.Subtitle} · {item.Size}) wird vom Gerät gelöscht.", "Löschen", isDestructive: true);
+			AppResources.ConfirmDeleteDownloadTitle, string.Format(AppResources.ConfirmDeleteDownloadedAlbum, item.Album.Name, item.Subtitle, item.Size), AppResources.Delete, isDestructive: true);
 		if (!confirmed)
 		{
 			return;
@@ -263,7 +262,7 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.AlertAsync("Löschen fehlgeschlagen", ex.Message);
+			await Dialogs.AlertAsync(AppResources.DeleteFailed, ex.Message);
 		}
 
 		await LoadAsync();

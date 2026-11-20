@@ -1,0 +1,552 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ActionDeleteDownload" xml:space="preserve">
+    <value>Delete download</value>
+  </data>
+  <data name="ActionDeleteFromDevice" xml:space="preserve">
+    <value>Delete from device</value>
+  </data>
+  <data name="ActionDownload" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="ActionPlayNext" xml:space="preserve">
+    <value>Play next</value>
+  </data>
+  <data name="AlbumCountOne" xml:space="preserve">
+    <value>1 album</value>
+  </data>
+  <data name="AlbumCountOther" xml:space="preserve">
+    <value>{0} albums</value>
+  </data>
+  <data name="Albums" xml:space="preserve">
+    <value>Albums</value>
+  </data>
+  <data name="ArtistCountOne" xml:space="preserve">
+    <value>1 artist</value>
+  </data>
+  <data name="ArtistCountOther" xml:space="preserve">
+    <value>{0} artists</value>
+  </data>
+  <data name="Artists" xml:space="preserve">
+    <value>Artists</value>
+  </data>
+  <data name="Audiobooks" xml:space="preserve">
+    <value>Audiobooks</value>
+  </data>
+  <data name="BookProgress" xml:space="preserve">
+    <value>{0} % · chapter {1}/{2} · {3} left</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CancelDownload" xml:space="preserve">
+    <value>Cancel download</value>
+  </data>
+  <data name="ChapterCountOne" xml:space="preserve">
+    <value>1 chapter</value>
+  </data>
+  <data name="ChapterCountOther" xml:space="preserve">
+    <value>{0} chapters</value>
+  </data>
+  <data name="ChooseOtherFolder" xml:space="preserve">
+    <value>Choose another folder</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ClosePlayer" xml:space="preserve">
+    <value>Close player</value>
+  </data>
+  <data name="ConfirmDeleteAlbumDownload" xml:space="preserve">
+    <value>All downloaded tracks of “{0}” will be deleted from the device.</value>
+  </data>
+  <data name="ConfirmDeleteDownloadTitle" xml:space="preserve">
+    <value>Delete download?</value>
+  </data>
+  <data name="ConfirmDeleteDownloadedAlbum" xml:space="preserve">
+    <value>“{0}” ({1} · {2}) will be deleted from the device.</value>
+  </data>
+  <data name="Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connected ✓</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting …</value>
+  </data>
+  <data name="ContinueListening" xml:space="preserve">
+    <value>Continue listening</value>
+  </data>
+  <data name="CoverFolderHint" xml:space="preserve">
+    <value>Show cover images from the audiobook folders (e.g. cover.jpg) when the files themselves don't contain one. To do so, grant access to the “Audiobooks” folder once.</value>
+  </data>
+  <data name="DateFormatDayMonth" xml:space="preserve">
+    <value>MMMM d</value>
+  </data>
+  <data name="DateFormatWeekdayDayMonth" xml:space="preserve">
+    <value>dddd, MMMM d</value>
+  </data>
+  <data name="DayTimeAfternoon" xml:space="preserve">
+    <value>Afternoons</value>
+  </data>
+  <data name="DayTimeEvening" xml:space="preserve">
+    <value>Evenings</value>
+  </data>
+  <data name="DayTimeMorning" xml:space="preserve">
+    <value>Mornings</value>
+  </data>
+  <data name="DayTimeNight" xml:space="preserve">
+    <value>Nights</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteAlbumDownload" xml:space="preserve">
+    <value>Delete album download</value>
+  </data>
+  <data name="DeleteFailed" xml:space="preserve">
+    <value>Delete failed</value>
+  </data>
+  <data name="DeleteFailedWithError" xml:space="preserve">
+    <value>Delete failed: {0}</value>
+  </data>
+  <data name="DeleteNotAllowedByAndroid" xml:space="preserve">
+    <value>Android does not allow deleting this file.</value>
+  </data>
+  <data name="DownloadAlbum" xml:space="preserve">
+    <value>Download album</value>
+  </data>
+  <data name="DownloadFailed" xml:space="preserve">
+    <value>Download failed: {0}</value>
+  </data>
+  <data name="DownloadKindAlbum" xml:space="preserve">
+    <value>Album</value>
+  </data>
+  <data name="DownloadKindTrack" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="DownloadProgress" xml:space="preserve">
+    <value>{0}/{1} tracks</value>
+  </data>
+  <data name="DownloadProgressWithSize" xml:space="preserve">
+    <value>{0}/{1} tracks · {2:0.0} / {3:0.0} MB</value>
+  </data>
+  <data name="DownloadRemaining" xml:space="preserve">
+    <value>Download remaining ({0}/{1})</value>
+  </data>
+  <data name="Downloaded" xml:space="preserve">
+    <value>Downloaded</value>
+  </data>
+  <data name="DownloadedCount" xml:space="preserve">
+    <value>{0}/{1} downloaded</value>
+  </data>
+  <data name="Downloading" xml:space="preserve">
+    <value>Downloading …</value>
+  </data>
+  <data name="DownloadingPercent" xml:space="preserve">
+    <value>downloading {0:P0}</value>
+  </data>
+  <data name="DownloadingTrackPercent" xml:space="preserve">
+    <value>downloading track · {0:P0}</value>
+  </data>
+  <data name="Downloads" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="DownloadsChannelDescription" xml:space="preserve">
+    <value>Progress while downloading albums</value>
+  </data>
+  <data name="DurationHours" xml:space="preserve">
+    <value>{0:N0} hr</value>
+  </data>
+  <data name="DurationHoursMinutes" xml:space="preserve">
+    <value>{0} hr {1} min</value>
+  </data>
+  <data name="DurationLessThanMinute" xml:space="preserve">
+    <value>&lt; 1 min</value>
+  </data>
+  <data name="DurationMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="EnterFullAddress" xml:space="preserve">
+    <value>Please enter a full address, e.g. https://music.example.com</value>
+  </data>
+  <data name="ErrorWithMessage" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="EvergreenCaption" xml:space="preserve">
+    <value>Played in {0} of 12 months</value>
+  </data>
+  <data name="FileCreateFailed" xml:space="preserve">
+    <value>Could not create file {0}.</value>
+  </data>
+  <data name="FileOpenFailed" xml:space="preserve">
+    <value>Could not open file {0}.</value>
+  </data>
+  <data name="FolderGranted" xml:space="preserve">
+    <value>Granted: {0}</value>
+  </data>
+  <data name="GrantFolder" xml:space="preserve">
+    <value>Grant folder access</value>
+  </data>
+  <data name="HabitAfternoon" xml:space="preserve">
+    <value>You like listening in the afternoon best</value>
+  </data>
+  <data name="HabitEvening" xml:space="preserve">
+    <value>You like listening in the evening best</value>
+  </data>
+  <data name="HabitMorning" xml:space="preserve">
+    <value>You're an early bird</value>
+  </data>
+  <data name="HabitNight" xml:space="preserve">
+    <value>You're a night owl</value>
+  </data>
+  <data name="HabitSentence" xml:space="preserve">
+    <value>{0} – and you listen most on {1}.</value>
+  </data>
+  <data name="HeaderAlbums" xml:space="preserve">
+    <value>ALBUMS</value>
+  </data>
+  <data name="HeaderAllAudiobooks" xml:space="preserve">
+    <value>ALL AUDIOBOOKS</value>
+  </data>
+  <data name="HeaderAppearance" xml:space="preserve">
+    <value>APPEARANCE</value>
+  </data>
+  <data name="HeaderArtists" xml:space="preserve">
+    <value>ARTISTS</value>
+  </data>
+  <data name="HeaderAudiobooks" xml:space="preserve">
+    <value>AUDIOBOOKS</value>
+  </data>
+  <data name="HeaderContinueListening" xml:space="preserve">
+    <value>CONTINUE LISTENING</value>
+  </data>
+  <data name="HeaderEvergreen" xml:space="preserve">
+    <value>EVERGREEN</value>
+  </data>
+  <data name="HeaderGenres" xml:space="preserve">
+    <value>GENRES</value>
+  </data>
+  <data name="HeaderInProgress" xml:space="preserve">
+    <value>IN PROGRESS</value>
+  </data>
+  <data name="HeaderLanguage" xml:space="preserve">
+    <value>LANGUAGE</value>
+  </data>
+  <data name="HeaderMoreAudiobooks" xml:space="preserve">
+    <value>MORE AUDIOBOOKS</value>
+  </data>
+  <data name="HeaderNewDiscoveries" xml:space="preserve">
+    <value>NEW DISCOVERIES</value>
+  </data>
+  <data name="HeaderNowPlaying" xml:space="preserve">
+    <value>NOW PLAYING</value>
+  </data>
+  <data name="HeaderPlayingNow" xml:space="preserve">
+    <value>NOW PLAYING</value>
+  </data>
+  <data name="HeaderPrevious" xml:space="preserve">
+    <value>PREVIOUSLY</value>
+  </data>
+  <data name="HeaderRecords" xml:space="preserve">
+    <value>RECORDS</value>
+  </data>
+  <data name="HeaderSeasonHits" xml:space="preserve">
+    <value>HITS OF THE SEASONS</value>
+  </data>
+  <data name="HeaderSources" xml:space="preserve">
+    <value>WHERE YOUR MUSIC CAME FROM</value>
+  </data>
+  <data name="HeaderSubsonicServer" xml:space="preserve">
+    <value>SUBSONIC SERVER</value>
+  </data>
+  <data name="HeaderTopTracks" xml:space="preserve">
+    <value>TOP TRACKS</value>
+  </data>
+  <data name="HeaderUpNext" xml:space="preserve">
+    <value>UP NEXT</value>
+  </data>
+  <data name="HeaderWhenYouListen" xml:space="preserve">
+    <value>WHEN YOU LISTEN</value>
+  </data>
+  <data name="HeaderWholeBook" xml:space="preserve">
+    <value>WHOLE BOOK</value>
+  </data>
+  <data name="HeaderYearTimeline" xml:space="preserve">
+    <value>YOUR YEAR OVER TIME</value>
+  </data>
+  <data name="HoursOfMusic" xml:space="preserve">
+    <value>That's about {0:N0} hours of music.</value>
+  </data>
+  <data name="InARow" xml:space="preserve">
+    <value>{0} in a row</value>
+  </data>
+  <data name="InternalStorage" xml:space="preserve">
+    <value>Internal storage</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Library" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="LibrarySearchPlaceholder" xml:space="preserve">
+    <value>Tracks, artists or albums</value>
+  </data>
+  <data name="ListenedDuration" xml:space="preserve">
+    <value>{0} listened</value>
+  </data>
+  <data name="ListeningPerMonth" xml:space="preserve">
+    <value>Listening time per month</value>
+  </data>
+  <data name="ListeningPerWeekday" xml:space="preserve">
+    <value>Listening time per weekday</value>
+  </data>
+  <data name="MinutesListened" xml:space="preserve">
+    <value>minutes listened</value>
+  </data>
+  <data name="MostListenedMonth" xml:space="preserve">
+    <value>Most listened in {0}: {1}</value>
+  </data>
+  <data name="MostListenedWeekday" xml:space="preserve">
+    <value>Most listened on {0}: {1}</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="NoAudiobookPermission" xml:space="preserve">
+    <value>Without permission, no audiobooks can be shown.</value>
+  </data>
+  <data name="NoAudiobooksFound" xml:space="preserve">
+    <value>No audiobooks found. Put them in the “Audiobooks” folder.</value>
+  </data>
+  <data name="NoDownloadedTracksLeft" xml:space="preserve">
+    <value>No downloaded tracks left.</value>
+  </data>
+  <data name="NoFolderGranted" xml:space="preserve">
+    <value>No folder granted</value>
+  </data>
+  <data name="NoLocalMusic" xml:space="preserve">
+    <value>No music found on the device.</value>
+  </data>
+  <data name="NoLocalMusicPermission" xml:space="preserve">
+    <value>Without permission, no local music can be shown.</value>
+  </data>
+  <data name="NoMatches" xml:space="preserve">
+    <value>No matches for “{0}”</value>
+  </data>
+  <data name="NoServerYet" xml:space="preserve">
+    <value>No Subsonic server set up yet.</value>
+  </data>
+  <data name="NothingDownloaded" xml:space="preserve">
+    <value>Nothing downloaded yet</value>
+  </data>
+  <data name="NothingDownloadedHint" xml:space="preserve">
+    <value>Long-press an album or track to download it for offline listening.</value>
+  </data>
+  <data name="NothingPlaying" xml:space="preserve">
+    <value>Nothing is playing.</value>
+  </data>
+  <data name="NothingRecordedIn" xml:space="preserve">
+    <value>Nothing was recorded in {0}.</value>
+  </data>
+  <data name="NothingRecordedYet" xml:space="preserve">
+    <value>Nothing played yet. From now on Bard keeps track of the tracks you listen to – this is where you'll see what you played most.</value>
+  </data>
+  <data name="NotificationDownloaded" xml:space="preserve">
+    <value>Downloaded ({0})</value>
+  </data>
+  <data name="NotificationDownloadedSize" xml:space="preserve">
+    <value>Downloaded ({0:0.0} MB)</value>
+  </data>
+  <data name="NotificationDownloadedTracksSize" xml:space="preserve">
+    <value>Downloaded ({0}, {1:0.0} MB)</value>
+  </data>
+  <data name="Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="PlayAll" xml:space="preserve">
+    <value>Play all</value>
+  </data>
+  <data name="PlayCountOne" xml:space="preserve">
+    <value>1 play</value>
+  </data>
+  <data name="PlayCountOther" xml:space="preserve">
+    <value>{0:N0} plays</value>
+  </data>
+  <data name="PlayPause" xml:space="preserve">
+    <value>Play or pause</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Queue" xml:space="preserve">
+    <value>Queue</value>
+  </data>
+  <data name="RecordBestDay" xml:space="preserve">
+    <value>Best day</value>
+  </data>
+  <data name="RecordLongestSession" xml:space="preserve">
+    <value>Longest session</value>
+  </data>
+  <data name="RecordLongestStreak" xml:space="preserve">
+    <value>Longest streak</value>
+  </data>
+  <data name="Repeat" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="RepeatAllHint" xml:space="preserve">
+    <value>then from the start</value>
+  </data>
+  <data name="SearchArtists" xml:space="preserve">
+    <value>Search artists</value>
+  </data>
+  <data name="SearchCountAlbums" xml:space="preserve">
+    <value>{0} of {1} albums</value>
+  </data>
+  <data name="SearchCountArtists" xml:space="preserve">
+    <value>{0} of {1} artists</value>
+  </data>
+  <data name="SearchCountTracks" xml:space="preserve">
+    <value>{0} of {1} tracks</value>
+  </data>
+  <data name="SeasonAutumn" xml:space="preserve">
+    <value>Autumn</value>
+  </data>
+  <data name="SeasonSpring" xml:space="preserve">
+    <value>Spring</value>
+  </data>
+  <data name="SeasonSummer" xml:space="preserve">
+    <value>Summer</value>
+  </data>
+  <data name="SeasonWinter" xml:space="preserve">
+    <value>Winter</value>
+  </data>
+  <data name="ServerAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="ServerReturnedNoArtists" xml:space="preserve">
+    <value>The server didn't return any artists.</value>
+  </data>
+  <data name="SessionStart" xml:space="preserve">
+    <value>{0:MMMM d}, from {0:t}</value>
+  </data>
+  <data name="SetUpServer" xml:space="preserve">
+    <value>Set up server</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="ShortDurationHoursMinutes" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="ShortDurationMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Shuffle" xml:space="preserve">
+    <value>Shuffle</value>
+  </data>
+  <data name="ShuffleMode" xml:space="preserve">
+    <value>Shuffle</value>
+  </data>
+  <data name="SourceDevice" xml:space="preserve">
+    <value>On device</value>
+  </data>
+  <data name="SourceStreamed" xml:space="preserve">
+    <value>Streamed</value>
+  </data>
+  <data name="StreakDays" xml:space="preserve">
+    <value>{0} days in a row</value>
+  </data>
+  <data name="StreakRange" xml:space="preserve">
+    <value>{0:MMMM d} – {1:MMMM d}</value>
+  </data>
+  <data name="StreakRangeSameMonth" xml:space="preserve">
+    <value>{1:MMMM} {0:%d}–{1:%d}</value>
+  </data>
+  <data name="SubsonicHint" xml:space="preserve">
+    <value>Stream your own music from the server and download it for offline listening.</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="TrackCountOne" xml:space="preserve">
+    <value>1 track</value>
+  </data>
+  <data name="TrackCountOther" xml:space="preserve">
+    <value>{0:N0} tracks</value>
+  </data>
+  <data name="Tracks" xml:space="preserve">
+    <value>Tracks</value>
+  </data>
+  <data name="UnknownAlbum" xml:space="preserve">
+    <value>Unknown album</value>
+  </data>
+  <data name="UnknownArtist" xml:space="preserve">
+    <value>Unknown artist</value>
+  </data>
+  <data name="UnknownTitle" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="UsernamePlaceholder" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="VariousArtists" xml:space="preserve">
+    <value>Various artists</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>waiting</value>
+  </data>
+  <data name="WaitingEllipsis" xml:space="preserve">
+    <value>Waiting …</value>
+  </data>
+  <data name="WaitingForDownload" xml:space="preserve">
+    <value>waiting for download</value>
+  </data>
+  <data name="WaitingForOtherDownload" xml:space="preserve">
+    <value>Waiting for another download</value>
+  </data>
+  <data name="WeekdayLabels" xml:space="preserve">
+    <value>Mo,Tu,We,Th,Fr,Sa,Su</value>
+  </data>
+  <data name="WeekdaysAdverbial" xml:space="preserve">
+    <value>Mondays,Tuesdays,Wednesdays,Thursdays,Fridays,Saturdays,Sundays</value>
+  </data>
+  <data name="YearInReview" xml:space="preserve">
+    <value>Year in review</value>
+  </data>
+  <data name="YourYear" xml:space="preserve">
+    <value>Your year {0}</value>
+  </data>
+</root>

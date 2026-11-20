@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:app="clr-namespace:Bard.App"
@@ -31,11 +32,11 @@
         <!-- Kopfzeile: Schließen und Warteschlange -->
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="-16,0">
             <Button Text="{x:Static app:Icons.ExpandMore}" Command="{Binding ClosePlayerCommand}" Style="{StaticResource PlayerButton}"
-                    SemanticProperties.Description="Player schließen" />
-            <Label Grid.Column="1" Text="WIRD GESPIELT" Style="{StaticResource SectionHeader}" Margin="0"
+                    SemanticProperties.Description="{x:Static strings:AppResources.ClosePlayer}" />
+            <Label Grid.Column="1" Text="{x:Static strings:AppResources.HeaderNowPlaying}" Style="{StaticResource SectionHeader}" Margin="0"
                    HorizontalOptions="Center" VerticalOptions="Center" />
             <Button Grid.Column="2" Text="{x:Static app:Icons.QueueMusic}" Command="{Binding OpenQueueCommand}" Style="{StaticResource PlayerButton}"
-                    FontSize="28" SemanticProperties.Description="Warteschlange" />
+                    FontSize="28" SemanticProperties.Description="{x:Static strings:AppResources.Queue}" />
         </Grid>
 
         <!-- Großes, quadratisches Cover; die Größe setzt PlayerPage.xaml.cs passend zum Platz -->
@@ -72,7 +73,7 @@
         <!-- Hörbuch: Fortschritt im ganzen Buch -->
         <Border Grid.Row="5" Style="{StaticResource Card}" Padding="16,12" Margin="0,12,0,0" IsVisible="{Binding IsAudiobook}">
             <VerticalStackLayout Spacing="4">
-                <Label Text="GESAMTES BUCH" Style="{StaticResource SectionHeader}" Margin="0" />
+                <Label Text="{x:Static strings:AppResources.HeaderWholeBook}" Style="{StaticResource SectionHeader}" Margin="0" />
                 <Slider Minimum="0" Maximum="1" Value="{Binding BookProgress}" Margin="-8,0"
                         DragStartedCommand="{Binding StartBookSeekCommand}" DragCompletedCommand="{Binding CompleteBookSeekCommand}" />
                 <Label Text="{Binding BookProgressText}" FontSize="12"
@@ -83,7 +84,7 @@
         <!-- Steuerung: Zufall · Zurück · Play · Weiter · Wiederholen -->
         <Grid Grid.Row="6" ColumnDefinitions="*,Auto,Auto,Auto,*" ColumnSpacing="12" Margin="-12,16,-12,0">
             <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" IsVisible="{Binding IsAudiobook, Converter={StaticResource Not}}">
-                <Button Text="{x:Static app:Icons.Shuffle}" Command="{Binding ToggleShuffleCommand}" SemanticProperties.Description="Zufallswiedergabe">
+                <Button Text="{x:Static app:Icons.Shuffle}" Command="{Binding ToggleShuffleCommand}" SemanticProperties.Description="{x:Static strings:AppResources.ShuffleMode}">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource ModeButton}">
                             <Style.Triggers>
@@ -98,20 +99,20 @@
             </VerticalStackLayout>
 
             <Button Grid.Column="1" Text="{x:Static app:Icons.SkipPrevious}" Command="{Binding PreviousCommand}" Style="{StaticResource PlayerButton}"
-                    FontSize="40" VerticalOptions="Center" SemanticProperties.Description="Zurück" />
+                    FontSize="40" VerticalOptions="Center" SemanticProperties.Description="{x:Static strings:AppResources.Previous}" />
 
             <Button Grid.Column="2" Text="{Binding PlayPauseText}" Command="{Binding TogglePlayPauseCommand}"
                     FontFamily="MaterialIcons" FontSize="40" Padding="0"
                     WidthRequest="76" HeightRequest="76" CornerRadius="38" VerticalOptions="Center"
                     BackgroundColor="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}"
                     TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}"
-                    SemanticProperties.Description="Abspielen oder pausieren" />
+                    SemanticProperties.Description="{x:Static strings:AppResources.PlayPause}" />
 
             <Button Grid.Column="3" Text="{x:Static app:Icons.SkipNext}" Command="{Binding NextCommand}" Style="{StaticResource PlayerButton}"
-                    FontSize="40" VerticalOptions="Center" SemanticProperties.Description="Weiter" />
+                    FontSize="40" VerticalOptions="Center" SemanticProperties.Description="{x:Static strings:AppResources.Next}" />
 
             <VerticalStackLayout Grid.Column="4" VerticalOptions="Center" HorizontalOptions="Center" IsVisible="{Binding IsAudiobook, Converter={StaticResource Not}}">
-                <Button Text="{Binding RepeatIcon}" Command="{Binding CycleRepeatCommand}" SemanticProperties.Description="Wiederholen">
+                <Button Text="{Binding RepeatIcon}" Command="{Binding CycleRepeatCommand}" SemanticProperties.Description="{x:Static strings:AppResources.Repeat}">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource ModeButton}">
                             <Style.Triggers>
@@ -135,7 +136,7 @@
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                 <Label Text="{x:Static app:Icons.QueueMusic}" FontFamily="MaterialIcons" FontSize="22" VerticalOptions="Center" Style="{StaticResource AccentLabel}" />
                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                    <Label Text="ALS NÄCHSTES" FontFamily="OpenSansSemibold" FontSize="11" CharacterSpacing="1"
+                    <Label Text="{x:Static strings:AppResources.HeaderUpNext}" FontFamily="OpenSansSemibold" FontSize="11" CharacterSpacing="1"
                            TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
                     <Label Text="{Binding NextUpText}" FontSize="14" LineBreakMode="TailTruncation" />
                 </VerticalStackLayout>

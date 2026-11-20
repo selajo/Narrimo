@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:app="clr-namespace:Bard.App"
              x:Class="Bard.App.YearInReviewPage"
              x:DataType="vm:YearInReviewViewModel"
-             Title="Jahresrückblick">
+             Title="{x:Static strings:AppResources.YearInReview}">
 
     <ContentPage.Resources>
         <Style TargetType="Label" x:Key="Muted">
@@ -116,18 +117,11 @@
             <Border Style="{StaticResource Card}" Padding="20" Margin="0,8,0,0"
                     BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource SurfaceDark}}">
                 <VerticalStackLayout Spacing="4">
-                    <Label FontSize="15" TextColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray400}}">
-                        <Label.FormattedText>
-                            <FormattedString>
-                                <Span Text="Dein Jahr " />
-                                <Span Text="{Binding Year}" />
-                            </FormattedString>
-                        </Label.FormattedText>
-                    </Label>
+                    <Label Text="{Binding YearTitle}" FontSize="15" TextColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray400}}" />
                     <HorizontalStackLayout Spacing="8" IsVisible="{Binding HasData}">
                         <Label Text="{Binding MinutesText}" FontFamily="OpenSansSemibold" FontSize="44"
                                TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource AccentDark}}" />
-                        <Label Text="Minuten gehört" FontSize="16" VerticalOptions="End" Margin="0,0,0,10" TextColor="{StaticResource White}" />
+                        <Label Text="{x:Static strings:AppResources.MinutesListened}" FontSize="16" VerticalOptions="End" Margin="0,0,0,10" TextColor="{StaticResource White}" />
                     </HorizontalStackLayout>
                     <Label Text="{Binding HoursText}" FontSize="14" IsVisible="{Binding HasData}"
                            TextColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray400}}" />
@@ -137,47 +131,47 @@
             </Border>
 
             <VerticalStackLayout IsVisible="{Binding HasData}" Spacing="8">
-                <Label Text="MEISTGEHÖRTE TITEL" Style="{StaticResource SectionHeader}" />
+                <Label Text="{x:Static strings:AppResources.HeaderTopTracks}" Style="{StaticResource SectionHeader}" />
                 <Border Style="{StaticResource Card}" Padding="12,8">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopTracks}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
                 </Border>
 
-                <Label Text="KÜNSTLER" Style="{StaticResource SectionHeader}" />
+                <Label Text="{x:Static strings:AppResources.HeaderArtists}" Style="{StaticResource SectionHeader}" />
                 <Border Style="{StaticResource Card}" Padding="12,8">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopArtists}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
                 </Border>
 
-                <Label Text="ALBEN" Style="{StaticResource SectionHeader}" />
+                <Label Text="{x:Static strings:AppResources.HeaderAlbums}" Style="{StaticResource SectionHeader}" />
                 <Border Style="{StaticResource Card}" Padding="12,8">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopAlbums}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
                 </Border>
 
-                <Label Text="GENRES" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasGenres}" />
+                <Label Text="{x:Static strings:AppResources.HeaderGenres}" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasGenres}" />
                 <Border Style="{StaticResource Card}" Padding="12,8" IsVisible="{Binding HasGenres}">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopGenres}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
                 </Border>
 
-                <Label Text="DEIN JAHR IM VERLAUF" Style="{StaticResource SectionHeader}" />
+                <Label Text="{x:Static strings:AppResources.HeaderYearTimeline}" Style="{StaticResource SectionHeader}" />
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="12">
-                        <Label Text="Hörzeit je Monat" Style="{StaticResource Muted}" />
+                        <Label Text="{x:Static strings:AppResources.ListeningPerMonth}" Style="{StaticResource Muted}" />
                         <FlexLayout BindableLayout.ItemsSource="{Binding MonthBars}" BindableLayout.ItemTemplate="{StaticResource ColumnTemplate}" Direction="Row" />
                         <Label Text="{Binding MonthCaption}" FontSize="14" FontFamily="OpenSansSemibold" HorizontalTextAlignment="Center" />
                     </VerticalStackLayout>
                 </Border>
 
-                <Label Text="WANN DU HÖRST" Style="{StaticResource SectionHeader}" />
+                <Label Text="{x:Static strings:AppResources.HeaderWhenYouListen}" Style="{StaticResource SectionHeader}" />
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="12">
                         <Label Text="{Binding HabitText}" FontSize="15" FontFamily="OpenSansSemibold" />
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding DayTimeBars}" BindableLayout.ItemTemplate="{StaticResource RowBarTemplate}" />
-                        <Label Text="Hörzeit je Wochentag" Style="{StaticResource Muted}" Margin="0,8,0,0" />
+                        <Label Text="{x:Static strings:AppResources.ListeningPerWeekday}" Style="{StaticResource Muted}" Margin="0,8,0,0" />
                         <FlexLayout BindableLayout.ItemsSource="{Binding WeekdayBars}" BindableLayout.ItemTemplate="{StaticResource ColumnTemplate}" Direction="Row" />
                         <Label Text="{Binding WeekdayCaption}" FontSize="14" FontFamily="OpenSansSemibold" HorizontalTextAlignment="Center" />
                     </VerticalStackLayout>
                 </Border>
 
-                <Label Text="REKORDE" Style="{StaticResource SectionHeader}" />
+                <Label Text="{x:Static strings:AppResources.HeaderRecords}" Style="{StaticResource SectionHeader}" />
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Records}" Spacing="14">
                         <BindableLayout.ItemTemplate>
@@ -199,22 +193,22 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <Label Text="HITS DER JAHRESZEITEN" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasSeasonHits}" />
+                <Label Text="{x:Static strings:AppResources.HeaderSeasonHits}" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasSeasonHits}" />
                 <Border Style="{StaticResource Card}" Padding="12,8" IsVisible="{Binding HasSeasonHits}">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding SeasonHits}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
                 </Border>
 
-                <Label Text="DAUERBRENNER" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasEvergreen}" />
+                <Label Text="{x:Static strings:AppResources.HeaderEvergreen}" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasEvergreen}" />
                 <Border Style="{StaticResource Card}" Padding="12,8" IsVisible="{Binding HasEvergreen}">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Evergreen}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
                 </Border>
 
-                <Label Text="NEU ENTDECKT" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasNewArtists}" />
+                <Label Text="{x:Static strings:AppResources.HeaderNewDiscoveries}" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasNewArtists}" />
                 <Border Style="{StaticResource Card}" Padding="12,8" IsVisible="{Binding HasNewArtists}">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding NewArtists}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
                 </Border>
 
-                <Label Text="WOHER DEINE MUSIK KAM" Style="{StaticResource SectionHeader}" />
+                <Label Text="{x:Static strings:AppResources.HeaderSources}" Style="{StaticResource SectionHeader}" />
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding SourceBars}" BindableLayout.ItemTemplate="{StaticResource RowBarTemplate}" />
                 </Border>

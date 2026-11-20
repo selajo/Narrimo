@@ -372,23 +372,6 @@ public class DownloadManagerTests
 public class DownloadStatusTests
 {
     [Fact]
-    public void ProgressText_ShowsMegabytes_WhenSizesAreKnown()
-    {
-        using var _ = new CultureScope("de-DE");
-        var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running, BytesDone: 47_500_000, BytesTotal: 126_700_000);
-
-        Assert.Equal("3/12 Titel · 45,3 / 120,8 MB", status.ProgressText);
-    }
-
-    [Fact]
-    public void ProgressText_OmitsMegabytes_WithoutSizes()
-    {
-        var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running);
-
-        Assert.Equal("3/12 Titel", status.ProgressText);
-    }
-
-    [Fact]
     public void Fraction_UsesBytes_WhenSizesAreKnown()
     {
         var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running, BytesDone: 50, BytesTotal: 200);
@@ -402,14 +385,5 @@ public class DownloadStatusTests
         var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running);
 
         Assert.Equal(0.25, status.Fraction);
-    }
-
-    private sealed class CultureScope : IDisposable
-    {
-        private readonly System.Globalization.CultureInfo _previous = System.Globalization.CultureInfo.CurrentCulture;
-
-        public CultureScope(string name) => System.Globalization.CultureInfo.CurrentCulture = new(name);
-
-        public void Dispose() => System.Globalization.CultureInfo.CurrentCulture = _previous;
     }
 }

@@ -7,6 +7,7 @@ using Bard.Core.Models;
 using Bard.Core.Playback;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.ViewModels;
 
@@ -58,7 +59,7 @@ public partial class LocalAlbumItem(LocalAlbum album, Func<LocalAlbumItem, Task>
 {
 	public LocalAlbum Album { get; } = album;
 
-	public string TrackCountText { get; } = DownloadsViewModel.FormatTrackCount(album.Tracks.Count);
+	public string TrackCountText { get; } = Formats.TrackCount(album.Tracks.Count);
 
 	/// <summary>
 	/// Wird nach dem Laden der Liste im Hintergrund nachgereicht.
@@ -88,7 +89,7 @@ public partial class LocalArtistItem(LocalArtist artist, IReadOnlyList<LocalAlbu
 	/// <summary>
 	/// Z. B. "2 Alben · 18 Titel".
 	/// </summary>
-	public string Summary { get; } = $"{LibraryViewModel.FormatAlbumCount(albums.Count)} · {DownloadsViewModel.FormatTrackCount(artist.Tracks.Count())}";
+	public string Summary { get; } = $"{Formats.AlbumCount(albums.Count)} · {Formats.TrackCount(artist.Tracks.Count())}";
 
 	/// <summary>
 	/// Cover des ersten Albums, das eins hat; solange es fehlt, ist <see cref="Initial"/> zu sehen.
@@ -112,9 +113,9 @@ public enum LibraryView
 
 public partial class LibraryViewModel : ObservableObject
 {
-	private const string PlayNextAction = "Als Nächstes abspielen";
-	private const string DeleteDownloadAction = "Download löschen";
-	private const string DeleteFileAction = "Vom Gerät löschen";
+	private static string PlayNextAction => AppResources.ActionPlayNext;
+	private static string DeleteDownloadAction => AppResources.ActionDeleteDownload;
+	private static string DeleteFileAction => AppResources.ActionDeleteFromDevice;
 
 	/// <summary>
 	/// Kantenlänge der Vorschaubilder in Pixeln. Reicht für das Album-Raster; die Titelliste nutzt dasselbe Bild.
@@ -214,7 +215,7 @@ public partial class LibraryViewModel : ObservableObject
 		if (!await _library.RequestAccessAsync())
 		{
 			Status = "";
-			EmptyText = "Ohne Berechtigung kann keine lokale Musik angezeigt werden.";
+			EmptyText = AppResources.NoLocalMusicPermission;
 			return;
 		}
 
@@ -235,7 +236,7 @@ public partial class LibraryViewModel : ObservableObject
 		}
 		catch (Exception ex)
 		{
-			Status = $"Fehler: {ex.Message}";
+			Status = Formats.Error(ex.Message);
 		}
 		finally
 		{
@@ -326,7 +327,7 @@ public partial class LibraryViewModel : ObservableObject
 		}
 		catch (Exception ex)
 		{
-			Status = $"Löschen fehlgeschlagen: {ex.Message}";
+			Status = string.Format(AppResources.DeleteFailedWithError, ex.Message);
 		}
 	}
 
@@ -363,21 +364,21 @@ public partial class LibraryViewModel : ObservableObject
 		{
 			Status = View switch
 			{
-				LibraryView.Artists => $"{Artists.Count} von {_allArtists.Count} Künstlern",
-				LibraryView.Albums => $"{Albums.Count} von {_allAlbums.Count} Alben",
-				_ => $"{Tracks.Count} von {_allTracks.Count} Titeln",
+				LibraryView.Artists => string.Format(AppResources.SearchCountArtists, Artists.Count, _allArtists.Count),
+				LibraryView.Albums => string.Format(AppResources.SearchCountAlbums, Albums.Count, _allAlbums.Count),
+				_ => string.Format(AppResources.SearchCountTracks, Tracks.Count, _allTracks.Count),
 			};
-			EmptyText = $"Keine Treffer für „{query}“";
+			EmptyText = string.Format(AppResources.NoMatches, query);
 		}
 		else
 		{
 			Status = _allTracks.Count == 0 ? "" : View switch
 			{
-				LibraryView.Artists => $"{_allArtists.Count} Künstler",
-				LibraryView.Albums => FormatAlbumCount(_allAlbums.Count),
-				_ => $"{_allTracks.Count} Titel · {FormatTotal(_allTracks)}",
+				LibraryView.Artists => Formats.ArtistCount(_allArtists.Count),
+				LibraryView.Albums => Formats.AlbumCount(_allAlbums.Count),
+				_ => $"{Formats.TrackCount(_allTracks.Count)} · {FormatTotal(_allTracks)}",
 			};
-			EmptyText = "Keine Musik auf dem Gerät gefunden.";
+			EmptyText = AppResources.NoLocalMusic;
 		}
 	}
 
@@ -432,11 +433,12 @@ public partial class LibraryViewModel : ObservableObject
 		}
 	}
 
-	public static string FormatAlbumCount(int count) => count == 1 ? "1 Album" : $"{count} Alben";
 
 	private static string FormatTotal(IEnumerable<TrackItem> items)
 	{
 		var total = TimeSpan.FromTicks(items.Sum(i => i.Track.Duration?.Ticks ?? 0));
-		return total.TotalHours >= 1 ? $"{(int)total.TotalHours} Std. {total.Minutes} Min." : $"{total.Minutes} Min.";
+		return total.TotalHours >= 1
+			? string.Format(AppResources.DurationHoursMinutes, (int)total.TotalHours, total.Minutes)
+			: string.Format(AppResources.DurationMinutes, total.Minutes);
 	}
 }

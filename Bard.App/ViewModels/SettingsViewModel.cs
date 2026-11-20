@@ -3,19 +3,23 @@ using Bard.Core.Library;
 using Bard.Core.Subsonic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.ViewModels;
 
 /// <summary>
-/// Ein Feld im Design-Umschalter (System, Hell, Dunkel).
+/// Ein Feld in einem Umschalter, z. B. Design (System, Hell, Dunkel) oder Sprache (System, Deutsch, English).
 /// </summary>
-public partial class ThemeOption(string name, string icon, AppTheme theme, Action<ThemeOption> select) : ObservableObject
+public partial class SegmentOption(string name, string icon, object value, Action<SegmentOption> select) : ObservableObject
 {
 	public string Name { get; } = name;
 
+	/// <summary>
+	/// Leer für Felder ohne Symbol.
+	/// </summary>
 	public string Icon { get; } = icon;
 
-	public AppTheme Theme { get; } = theme;
+	public object Value { get; } = value;
 
 	[ObservableProperty]
 	public partial bool IsSelected { get; set; }
@@ -36,29 +40,61 @@ public partial class SettingsViewModel : ObservableObject
 		CoverFolder = folderCovers.GrantedFolderName;
 		ThemeOptions =
 		[
-			new ThemeOption("System", Icons.BrightnessAuto, AppTheme.Unspecified, SelectTheme),
-			new ThemeOption("Hell", Icons.LightMode, AppTheme.Light, SelectTheme),
-			new ThemeOption("Dunkel", Icons.DarkMode, AppTheme.Dark, SelectTheme),
+			new SegmentOption(AppResources.ThemeSystem, Icons.BrightnessAuto, AppTheme.Unspecified, SelectTheme),
+			new SegmentOption(AppResources.ThemeLight, Icons.LightMode, AppTheme.Light, SelectTheme),
+			new SegmentOption(AppResources.ThemeDark, Icons.DarkMode, AppTheme.Dark, SelectTheme),
 		];
-		MarkSelectedTheme();
+		// Sprachnamen absichtlich nicht übersetzt: jeder soll seine eigene Sprache wiederfinden.
+		LanguageOptions =
+		[
+			new SegmentOption(AppResources.LanguageSystem, Icons.Language, LanguageService.FollowSystem, SelectLanguage),
+			new SegmentOption("Deutsch", "", LanguageService.German, SelectLanguage),
+			new SegmentOption("English", "", LanguageService.English, SelectLanguage),
+		];
+		MarkSelected(ThemeOptions, ThemeService.Current);
+		MarkSelected(LanguageOptions, LanguageService.Current);
 		_ = LoadAsync();
 	}
 
-	public IReadOnlyList<ThemeOption> ThemeOptions { get; }
+	public IReadOnlyList<SegmentOption> ThemeOptions { get; }
+
+	public IReadOnlyList<SegmentOption> LanguageOptions { get; }
 
 	public string Version { get; } = $"Bard {AppInfo.VersionString} ({AppInfo.BuildString})";
 
-	private void SelectTheme(ThemeOption option)
+	private void SelectTheme(SegmentOption option)
 	{
-		ThemeService.Set(option.Theme);
-		MarkSelectedTheme();
+		ThemeService.Set((AppTheme)option.Value);
+		MarkSelected(ThemeOptions, ThemeService.Current);
 	}
 
-	private void MarkSelectedTheme()
+	/// <summary>
+	/// Texte stehen schon beim Aufbau der Seiten fest. Deshalb wird die Oberfläche neu aufgebaut
+	/// und die Einstellungen gleich wieder geöffnet; die Wiedergabe läuft dabei weiter.
+	/// Absichtlich nicht async: Am Ende einer async-Methode setzt .NET die Kultur auf den alten Wert zurück.
+	/// </summary>
+	private void SelectLanguage(SegmentOption option)
 	{
-		foreach (var option in ThemeOptions)
+		if (option.IsSelected)
 		{
-			option.IsSelected = option.Theme == ThemeService.Current;
+			return;
+		}
+
+		LanguageService.Set((string)option.Value);
+		MarkSelected(LanguageOptions, LanguageService.Current);
+		if (Application.Current?.Windows.FirstOrDefault() is { } window)
+		{
+			var shell = new AppShell();
+			window.Page = shell;
+			shell.Dispatcher.Dispatch(() => _ = shell.GoToAsync(nameof(SettingsPage), animate: false));
+		}
+	}
+
+	private static void MarkSelected(IEnumerable<SegmentOption> options, object current)
+	{
+		foreach (var option in options)
+		{
+			option.IsSelected = option.Value.Equals(current);
 		}
 	}
 
@@ -69,9 +105,9 @@ public partial class SettingsViewModel : ObservableObject
 	[NotifyPropertyChangedFor(nameof(CoverFolderText), nameof(PickCoverFolderText))]
 	public partial string? CoverFolder { get; set; }
 
-	public string CoverFolderText => CoverFolder is null ? "Kein Ordner freigegeben" : $"Freigegeben: {CoverFolder}";
+	public string CoverFolderText => CoverFolder is null ? AppResources.NoFolderGranted : string.Format(AppResources.FolderGranted, CoverFolder);
 
-	public string PickCoverFolderText => CoverFolder is null ? "Ordner freigeben" : "Anderen Ordner wählen";
+	public string PickCoverFolderText => CoverFolder is null ? AppResources.GrantFolder : AppResources.ChooseOtherFolder;
 
 	[RelayCommand]
 	private async Task PickCoverFolderAsync()
@@ -114,7 +150,7 @@ public partial class SettingsViewModel : ObservableObject
 	{
 		if (!Uri.TryCreate(ServerUrl.Trim(), UriKind.Absolute, out var serverUrl))
 		{
-			Status = "Bitte eine vollständige Adresse eingeben, z. B. https://music.example.com";
+			Status = AppResources.EnterFullAddress;
 			IsStatusError = true;
 			return;
 		}
@@ -122,13 +158,13 @@ public partial class SettingsViewModel : ObservableObject
 		try
 		{
 			IsStatusError = false;
-			Status = "Verbinde …";
+			Status = AppResources.Connecting;
 			await _account.ConnectAsync(new SubsonicCredentials(serverUrl, Username.Trim(), Password));
-			Status = "Verbunden ✓";
+			Status = AppResources.Connected;
 		}
 		catch (Exception ex)
 		{
-			Status = $"Fehler: {ex.Message}";
+			Status = Formats.Error(ex.Message);
 			IsStatusError = true;
 		}
 	}

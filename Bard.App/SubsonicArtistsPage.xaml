@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:controls="clr-namespace:Bard.App.Controls"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
@@ -21,13 +22,13 @@
     <Grid RowDefinitions="Auto,*,Auto">
         <VerticalStackLayout Padding="16,4,16,4" Spacing="12" IsVisible="{Binding NeedsServer, Converter={StaticResource Not}}">
             <Border Style="{StaticResource InputField}">
-                <SearchBar Text="{Binding SearchText}" Placeholder="Künstler suchen" />
+                <SearchBar Text="{Binding SearchText}" Placeholder="{x:Static strings:AppResources.SearchArtists}" />
             </Border>
 
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <Label Text="{Binding Status}" FontSize="13" Margin="4,0" VerticalOptions="Center"
                        TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
-                <Button Grid.Column="1" Text="Downloads" Command="{Binding OpenDownloadsCommand}" Style="{StaticResource TonalPillButton}"
+                <Button Grid.Column="1" Text="{x:Static strings:AppResources.Downloads}" Command="{Binding OpenDownloadsCommand}" Style="{StaticResource TonalPillButton}"
                         HeightRequest="40" FontSize="14" Padding="16,0">
                     <Button.ImageSource>
                         <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.DownloadDone}" Size="20"
@@ -45,7 +46,7 @@
                                TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
                         <Label Text="{Binding EmptyText}" HorizontalTextAlignment="Center"
                                TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
-                        <Button Text="Server einrichten" Command="{Binding OpenSettingsCommand}" Style="{StaticResource PillButton}"
+                        <Button Text="{x:Static strings:AppResources.SetUpServer}" Command="{Binding OpenSettingsCommand}" Style="{StaticResource PillButton}"
                                 IsVisible="{Binding NeedsServer}" HorizontalOptions="Center" Padding="24,0" Margin="0,8,0,0" />
                     </VerticalStackLayout>
                 </CollectionView.EmptyView>

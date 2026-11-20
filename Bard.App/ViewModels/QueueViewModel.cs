@@ -4,6 +4,8 @@ using Bard.Core.Models;
 using Bard.Core.Playback;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bard.App.Resources.Strings;
+using Bard.App.Services;
 
 namespace Bard.App.ViewModels;
 
@@ -214,17 +216,17 @@ public partial class QueueViewModel(IPlayer player, ILocalLibrary library) : Obs
 
 		if (previous.Count > 0)
 		{
-			Rows.Add(new QueueHeader("ZUVOR", Describe(previous)));
+			Rows.Add(new QueueHeader(AppResources.HeaderPrevious, Describe(previous)));
 			previous.ForEach(Rows.Add);
 		}
 
-		CurrentHeader = new QueueHeader("JETZT LÄUFT", "");
+		CurrentHeader = new QueueHeader(AppResources.HeaderPlayingNow, "");
 		Rows.Add(CurrentHeader);
 		Rows.Add(Current);
 		UpcomingCount = upcoming.Count;
 		if (upcoming.Count > 0)
 		{
-			Rows.Add(new QueueHeader("ALS NÄCHSTES", Describe(upcoming, withModes: true)));
+			Rows.Add(new QueueHeader(AppResources.HeaderUpNext, Describe(upcoming, withModes: true)));
 			upcoming.ForEach(Rows.Add);
 		}
 
@@ -242,10 +244,10 @@ public partial class QueueViewModel(IPlayer player, ILocalLibrary library) : Obs
 		var duration = TimeSpan.FromTicks(items.Sum(i => i.Track.Duration?.Ticks ?? 0));
 		return string.Join(" · ", new[]
 		{
-			items.Count == 1 ? "1 Titel" : $"{items.Count} Titel",
-			duration > TimeSpan.Zero ? Audiobook.FormatDuration(duration) : null,
-			withModes && player.IsShuffleEnabled ? "Zufallswiedergabe" : null,
-			withModes && player.RepeatMode == RepeatMode.All ? "danach von vorn" : null,
+			Formats.TrackCount(items.Count),
+			duration > TimeSpan.Zero ? Formats.ShortDuration(duration) : null,
+			withModes && player.IsShuffleEnabled ? AppResources.ShuffleMode : null,
+			withModes && player.RepeatMode == RepeatMode.All ? AppResources.RepeatAllHint : null,
 		}.Where(s => s is not null));
 	}
 

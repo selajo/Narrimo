@@ -35,20 +35,11 @@ public sealed record DownloadStatus(
     public bool IsActive => Phase is DownloadPhase.Queued or DownloadPhase.Running;
 
     /// <summary>
-    /// Z. B. "3/12 Titel · 45,3 / 120,8 MB" (ohne MB, wenn der Server keine Größen liefert).
-    /// </summary>
-    public string ProgressText => BytesTotal > 0
-        ? $"{Done}/{Total} Titel · {ToMegabytes(Math.Min(BytesDone, BytesTotal)):0.0} / {ToMegabytes(BytesTotal):0.0} MB"
-        : $"{Done}/{Total} Titel";
-
-    /// <summary>
     /// 0 bis 1 für einen Fortschrittsbalken: nach Bytes, wenn der Server Größen liefert, sonst nach Titeln.
     /// </summary>
     public double Fraction => BytesTotal > 0
         ? Math.Clamp((double)BytesDone / BytesTotal, 0, 1)
         : Total > 0 ? (double)Done / Total : 0;
-
-    private static double ToMegabytes(long bytes) => bytes / 1024d / 1024d;
 }
 
 /// <summary>
@@ -138,7 +129,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
             .GroupBy(t => t.AlbumId ?? "")
             .Select(g => new DownloadedAlbum(
                 g.Key,
-                g.First().AlbumName ?? "Unbekanntes Album",
+                g.First().AlbumName ?? Library.LibraryGrouper.UnknownAlbum,
                 g.First().Artist,
                 g.OrderBy(t => t.DiscNumber ?? 1)
                     .ThenBy(t => t.TrackNumber ?? int.MaxValue)

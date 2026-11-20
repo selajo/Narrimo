@@ -26,9 +26,10 @@ public sealed record LocalArtist(string Name, IReadOnlyList<LocalAlbum> Albums)
 /// </summary>
 public static class LibraryGrouper
 {
-    public const string UnknownAlbum = "Unbekanntes Album";
-    public const string UnknownArtist = "Unbekannter Künstler";
-    public const string VariousArtists = "Verschiedene Künstler";
+    // Anzeigenamen; die App setzt sie passend zur gewählten Sprache.
+    public static string UnknownAlbum { get; set; } = "Unknown album";
+    public static string UnknownArtist { get; set; } = "Unknown artist";
+    public static string VariousArtists { get; set; } = "Various artists";
 
     /// <summary>
     /// Titel mit gleichem Album-Tag gehören zusammen, wenn sie denselben Albumkünstler haben – oder, ohne diesen Tag,

@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.Provider;
 using Bard.Core.Library;
+using Bard.App.Resources.Strings;
 
 namespace Bard.App.Library;
 
@@ -32,7 +33,7 @@ public sealed class AndroidFolderCovers : IFolderCovers
             }
 
             var (_, path) = SplitDocumentId(DocumentsContract.GetTreeDocumentId(treeUri)!);
-            return path == "" ? "Interner Speicher" : path;
+            return path == "" ? AppResources.InternalStorage : path;
         }
     }
 

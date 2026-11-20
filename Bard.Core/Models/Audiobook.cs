@@ -40,20 +40,13 @@ public sealed record Audiobook(string Id, string Title, string? Series, IReadOnl
     }
 
     /// <summary>
-    /// Z. B. "37 % · Kapitel 12/162 · noch 8 h 5 min".
+    /// Restliche Zeit bis zum Ende des Buchs (nie negativ).
     /// </summary>
-    public string DescribeProgress(int trackIndex, TimeSpan position)
+    public TimeSpan RemainingAt(int trackIndex, TimeSpan position)
     {
         var remaining = Duration - ElapsedAt(trackIndex, position);
-        var percent = (int)(FractionAt(trackIndex, position) * 100);
-        return $"{percent} % · Kapitel {trackIndex + 1}/{Tracks.Count} · noch {FormatDuration(remaining < TimeSpan.Zero ? TimeSpan.Zero : remaining)}";
+        return remaining < TimeSpan.Zero ? TimeSpan.Zero : remaining;
     }
-
-    /// <summary>
-    /// "8 h 5 min" bzw. "42 min".
-    /// </summary>
-    public static string FormatDuration(TimeSpan duration) =>
-        duration.TotalHours >= 1 ? $"{(int)duration.TotalHours} h {duration.Minutes} min" : $"{duration.Minutes} min";
 
     public int IndexOfTrack(string trackId)
     {

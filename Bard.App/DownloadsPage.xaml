@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
              xmlns:vm="clr-namespace:Bard.App.ViewModels"
              xmlns:controls="clr-namespace:Bard.App.Controls"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:app="clr-namespace:Bard.App"
              x:Class="Bard.App.DownloadsPage"
              x:DataType="vm:DownloadsViewModel"
-             Title="Downloads">
+             Title="{x:Static strings:AppResources.Downloads}">
 
     <ContentPage.Resources>
         <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
@@ -19,7 +20,7 @@
                 <CollectionView.Header>
                     <VerticalStackLayout Padding="16,8,16,0" Spacing="8">
                         <!-- Laufende und wartende Downloads mit Fortschritt und Abbrechen -->
-                        <Label Text="LÄUFT GERADE" Style="{StaticResource SectionHeader}" Margin="4,0,0,0" IsVisible="{Binding HasActive}" />
+                        <Label Text="{x:Static strings:AppResources.HeaderInProgress}" Style="{StaticResource SectionHeader}" Margin="4,0,0,0" IsVisible="{Binding HasActive}" />
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Active}" Spacing="8" IsVisible="{Binding HasActive}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ActiveDownloadItem">
@@ -34,7 +35,7 @@
                                             <Button Grid.Column="1" Text="{x:Static app:Icons.Close}" Command="{Binding CancelCommand}"
                                                     Style="{StaticResource RoundIconButton}" VerticalOptions="Center"
                                                     BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}"
-                                                    SemanticProperties.Description="Download abbrechen" />
+                                                    SemanticProperties.Description="{x:Static strings:AppResources.CancelDownload}" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -60,7 +61,7 @@
                         <Label Text="{Binding Error}" FontSize="13" IsVisible="{Binding Error, Converter={StaticResource HasText}}"
                                TextColor="{AppThemeBinding Light={StaticResource Error}, Dark={StaticResource ErrorDark}}" />
 
-                        <Label Text="ALBEN" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasAlbums}" />
+                        <Label Text="{x:Static strings:AppResources.HeaderAlbums}" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasAlbums}" />
                     </VerticalStackLayout>
                 </CollectionView.Header>
 
@@ -68,8 +69,8 @@
                     <VerticalStackLayout Padding="32,64" Spacing="12" IsVisible="{Binding IsEmpty}">
                         <Label Text="{x:Static app:Icons.Download}" FontFamily="MaterialIcons" FontSize="64" HorizontalOptions="Center"
                                TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
-                        <Label Text="Noch nichts heruntergeladen" FontFamily="OpenSansSemibold" FontSize="16" HorizontalTextAlignment="Center" />
-                        <Label Text="Lange auf ein Album oder einen Titel drücken, um ihn für unterwegs herunterzuladen."
+                        <Label Text="{x:Static strings:AppResources.NothingDownloaded}" FontFamily="OpenSansSemibold" FontSize="16" HorizontalTextAlignment="Center" />
+                        <Label Text="{x:Static strings:AppResources.NothingDownloadedHint}"
                                HorizontalTextAlignment="Center" FontSize="14"
                                TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
                     </VerticalStackLayout>

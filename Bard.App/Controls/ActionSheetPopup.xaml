@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
                xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
                xmlns:controls="clr-namespace:Bard.App.Controls"
                x:Class="Bard.App.Controls.ActionSheetPopup"
@@ -31,7 +32,7 @@
             </BindableLayout.ItemTemplate>
         </VerticalStackLayout>
 
-        <Button Text="Abbrechen" Clicked="OnCancelClicked" Style="{StaticResource TonalPillButton}" Margin="0,12,0,0"
+        <Button Text="{x:Static strings:AppResources.Cancel}" Clicked="OnCancelClicked" Style="{StaticResource TonalPillButton}" Margin="0,12,0,0"
                 BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource BackgroundDark}}" />
     </VerticalStackLayout>
 

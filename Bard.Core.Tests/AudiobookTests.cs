@@ -17,16 +17,17 @@ public class AudiobookTests
     }
 
     [Fact]
-    public void DescribeProgress_ShowsPercentChapterAndRemainingTime()
+    public void RemainingAt_CountsFollowingChapters()
     {
-        Assert.Equal("37 % · Kapitel 2/4 · noch 2 h 30 min", Book.DescribeProgress(1, TimeSpan.FromMinutes(30)));
+        Assert.Equal(TimeSpan.FromMinutes(150), Book.RemainingAt(1, TimeSpan.FromMinutes(30)));
     }
 
     [Fact]
-    public void DescribeProgress_NeverShowsNegativeRemainingTime()
+    public void RemainingAt_IsNeverNegative()
     {
         // Gemeldete Kapitellängen sind manchmal etwas kürzer als die echte Position.
-        Assert.Equal("100 % · Kapitel 4/4 · noch 0 min", Book.DescribeProgress(3, TimeSpan.FromMinutes(61)));
+        Assert.Equal(TimeSpan.Zero, Book.RemainingAt(3, TimeSpan.FromMinutes(61)));
+        Assert.Equal(1.0, Book.FractionAt(3, TimeSpan.FromMinutes(61)));
     }
 
     [Theory]
