@@ -28,6 +28,10 @@ public sealed class DownloadedTrack
 
     public int? DurationSeconds { get; set; }
 
+    public string? Genre { get; set; }
+
+    public int? Year { get; set; }
+
     public long SizeBytes { get; set; }
 
     public DateTime DownloadedAtUtc { get; set; }

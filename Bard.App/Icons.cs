@@ -43,4 +43,8 @@ public static class Icons
 	public const string QueueMusic = "\ue03d";
 	public const string PlaylistAdd = "\ue03b";
 	public const string DragIndicator = "\ue945";
+	public const string Insights = "\uf092";
+	public const string Event = "\ue878";
+	public const string Whatshot = "\ue80e";
+	public const string Headset = "\ue310";
 }

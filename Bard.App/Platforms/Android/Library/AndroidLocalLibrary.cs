@@ -71,12 +71,13 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
             MediaStore.Audio.Media.InterfaceConsts.Album,
             MediaStore.Audio.Media.InterfaceConsts.Duration,
             MediaStore.Audio.Media.InterfaceConsts.Track,
+            MediaStore.Audio.Media.InterfaceConsts.Year,
         ];
 
-        // Den Albumkünstler liefert der MediaStore erst ab Android 11.
+        // Albumkünstler und Genre liefert der MediaStore erst ab Android 11.
         if (OperatingSystem.IsAndroidVersionAtLeast(30))
         {
-            projection = [.. projection, MediaStore.Audio.Media.InterfaceConsts.AlbumArtist];
+            projection = [.. projection, MediaStore.Audio.Media.InterfaceConsts.AlbumArtist, MediaStore.Audio.Media.InterfaceConsts.Genre];
         }
 
         var files = new List<AudiobookFile>();
@@ -96,8 +97,12 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
         var albumColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Album);
         var durationColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Duration);
         var trackColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Track);
+        var yearColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Year);
         var albumArtistColumn = OperatingSystem.IsAndroidVersionAtLeast(30)
             ? cursor.GetColumnIndex(MediaStore.Audio.Media.InterfaceConsts.AlbumArtist)
+            : -1;
+        var genreColumn = OperatingSystem.IsAndroidVersionAtLeast(30)
+            ? cursor.GetColumnIndex(MediaStore.Audio.Media.InterfaceConsts.Genre)
             : -1;
 
         while (cursor.MoveToNext())
@@ -124,7 +129,9 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
                 Folder: folder,
                 AlbumArtist: albumArtistColumn >= 0 ? Tag(cursor.GetString(albumArtistColumn)) : null,
                 TrackNumber: trackValue % 1000 > 0 ? trackValue % 1000 : null,
-                DiscNumber: trackValue >= 1000 ? trackValue / 1000 : null);
+                DiscNumber: trackValue >= 1000 ? trackValue / 1000 : null,
+                Genre: genreColumn >= 0 ? Tag(cursor.GetString(genreColumn)) : null,
+                Year: !cursor.IsNull(yearColumn) && cursor.GetInt(yearColumn) is > 0 and var year ? year : null);
             files.Add(new AudiobookFile(folder, fileName, track));
         }
 

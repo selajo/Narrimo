@@ -181,7 +181,9 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         Album: track.AlbumName,
         Duration: track.DurationSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null,
         StreamUri: new Uri(track.LocalUri),
-        Source: TrackSource.Downloaded);
+        Source: TrackSource.Downloaded,
+        Genre: track.Genre,
+        Year: track.Year);
 
     /// <summary>
     /// Löscht eine heruntergeladene Datei anhand ihrer MediaStore-Adresse (z. B. aus der lokalen Bibliothek).
@@ -305,6 +307,8 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
                             TrackNumber = song.Track,
                             DiscNumber = song.DiscNumber,
                             DurationSeconds = song.Duration,
+                            Genre = song.Genre,
+                            Year = song.Year is > 0 ? song.Year : null,
                             SizeBytes = songBytes,
                             DownloadedAtUtc = DateTime.UtcNow,
                         });

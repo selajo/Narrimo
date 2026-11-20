@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Bard.App.ViewModels"
+             xmlns:app="clr-namespace:Bard.App"
+             x:Class="Bard.App.YearInReviewPage"
+             x:DataType="vm:YearInReviewViewModel"
+             Title="Jahresrückblick">
+
+    <ContentPage.Resources>
+        <Style TargetType="Label" x:Key="Muted">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+        </Style>
+
+        <!-- Ein Eintrag mit Cover: Platz (falls vorhanden), Cover, Name, Anzahl -->
+        <DataTemplate x:Key="EntryTemplate" x:DataType="vm:ReviewEntryItem">
+            <!-- Ohne Platz (Jahreszeiten, Dauerbrenner) fällt die erste Spalte weg -->
+            <Grid ColumnDefinitions="Auto,48,*,Auto" ColumnSpacing="12" Padding="0,6">
+                <Label Text="{Binding Rank}" WidthRequest="22" IsVisible="{Binding HasRank}"
+                       FontFamily="OpenSansSemibold" FontSize="16" VerticalOptions="Center" HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding IsFirst}" Value="True">
+                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                            <Setter Property="FontSize" Value="20" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+
+                <Border Grid.Column="1" WidthRequest="48" HeightRequest="48" StrokeThickness="0"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="{Binding CoverRadius}" />
+                    </Border.StrokeShape>
+                    <Grid>
+                        <Label Text="{Binding Icon}" FontFamily="MaterialIcons" FontSize="22" IsVisible="{Binding HasNoCover}"
+                               HorizontalOptions="Center" VerticalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                        <Image Source="{Binding Cover}" Aspect="AspectFill" />
+                    </Grid>
+                </Border>
+
+                <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="2">
+                    <Label Text="{Binding Caption}" FontSize="12" FontFamily="OpenSansSemibold" IsVisible="{Binding HasCaption}"
+                           Style="{StaticResource AccentLabel}" />
+                    <Label Text="{Binding Name}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation" />
+                    <Label Text="{Binding Subtitle}" Style="{StaticResource Muted}" LineBreakMode="TailTruncation" IsVisible="{Binding HasSubtitle}" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Grid.Column="3" VerticalOptions="Center" Spacing="0">
+                    <Label Text="{Binding PlaysText}" FontFamily="OpenSansSemibold" FontSize="15" HorizontalTextAlignment="End"
+                           Style="{StaticResource AccentLabel}" />
+                    <Label Text="{Binding ListenedText}" FontSize="12" HorizontalTextAlignment="End"
+                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                </VerticalStackLayout>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Senkrechter Balken (Monate, Wochentage); Antippen zeigt den Wert unter dem Diagramm -->
+        <DataTemplate x:Key="ColumnTemplate" x:DataType="vm:BarItem">
+            <Grid FlexLayout.Grow="1" FlexLayout.Basis="0" RowDefinitions="96,Auto" RowSpacing="6" Padding="2,0" BackgroundColor="Transparent">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SelectCommand}" />
+                </Grid.GestureRecognizers>
+                <AbsoluteLayout>
+                    <Border AbsoluteLayout.LayoutBounds="{Binding Bounds}" AbsoluteLayout.LayoutFlags="All" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 4,4,0,0" Opacity="{Binding BarOpacity}" IsVisible="{Binding HasValue}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                </AbsoluteLayout>
+                <!-- Grundlinie -->
+                <BoxView HeightRequest="1" VerticalOptions="End" Margin="-2,0"
+                         Color="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" />
+                <Label Grid.Row="1" Text="{Binding Label}" FontSize="12" HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- Waagerechter Balken mit Beschriftung links und Wert rechts (Tageszeiten, Quellen) -->
+        <DataTemplate x:Key="RowBarTemplate" x:DataType="vm:BarItem">
+            <Grid ColumnDefinitions="116,*,64" ColumnSpacing="10" Padding="0,5">
+                <Label Text="{Binding Label}" FontSize="14" VerticalOptions="Center" />
+                <Grid Grid.Column="1" HeightRequest="14" VerticalOptions="Center" ColumnDefinitions="{Binding BarColumns}">
+                    <Border StrokeThickness="0" StrokeShape="RoundRectangle 0,4,0,4" Opacity="{Binding BarOpacity}" IsVisible="{Binding HasValue}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                </Grid>
+                <Label Grid.Column="2" Text="{Binding Detail}" Style="{StaticResource Muted}" VerticalOptions="Center" HorizontalTextAlignment="End" />
+            </Grid>
+        </DataTemplate>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,8,16,24" Spacing="8">
+
+            <!-- Jahr wählen -->
+            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Years}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:YearOption">
+                            <Button Text="{Binding Year}" Command="{Binding SelectCommand}" Style="{StaticResource SegmentButton}"
+                                    Padding="20,0" HeightRequest="40"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </ScrollView>
+
+            <!-- Überblick -->
+            <Border Style="{StaticResource Card}" Padding="20" Margin="0,8,0,0"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource SurfaceDark}}">
+                <VerticalStackLayout Spacing="4">
+                    <Label FontSize="15" TextColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray400}}">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Dein Jahr " />
+                                <Span Text="{Binding Year}" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <HorizontalStackLayout Spacing="8" IsVisible="{Binding HasData}">
+                        <Label Text="{Binding MinutesText}" FontFamily="OpenSansSemibold" FontSize="44"
+                               TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource AccentDark}}" />
+                        <Label Text="Minuten gehört" FontSize="16" VerticalOptions="End" Margin="0,0,0,10" TextColor="{StaticResource White}" />
+                    </HorizontalStackLayout>
+                    <Label Text="{Binding HoursText}" FontSize="14" IsVisible="{Binding HasData}"
+                           TextColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray400}}" />
+                    <Label Text="{Binding SummaryText}" FontSize="14" Margin="0,8,0,0" IsVisible="{Binding HasData}" TextColor="{StaticResource White}" />
+                    <Label Text="{Binding EmptyText}" FontSize="15" Margin="0,8,0,0" IsVisible="{Binding IsEmpty}" TextColor="{StaticResource White}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <VerticalStackLayout IsVisible="{Binding HasData}" Spacing="8">
+                <Label Text="MEISTGEHÖRTE TITEL" Style="{StaticResource SectionHeader}" />
+                <Border Style="{StaticResource Card}" Padding="12,8">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopTracks}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
+                </Border>
+
+                <Label Text="KÜNSTLER" Style="{StaticResource SectionHeader}" />
+                <Border Style="{StaticResource Card}" Padding="12,8">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopArtists}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
+                </Border>
+
+                <Label Text="ALBEN" Style="{StaticResource SectionHeader}" />
+                <Border Style="{StaticResource Card}" Padding="12,8">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopAlbums}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
+                </Border>
+
+                <Label Text="GENRES" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasGenres}" />
+                <Border Style="{StaticResource Card}" Padding="12,8" IsVisible="{Binding HasGenres}">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopGenres}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
+                </Border>
+
+                <Label Text="DEIN JAHR IM VERLAUF" Style="{StaticResource SectionHeader}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Hörzeit je Monat" Style="{StaticResource Muted}" />
+                        <FlexLayout BindableLayout.ItemsSource="{Binding MonthBars}" BindableLayout.ItemTemplate="{StaticResource ColumnTemplate}" Direction="Row" />
+                        <Label Text="{Binding MonthCaption}" FontSize="14" FontFamily="OpenSansSemibold" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="WANN DU HÖRST" Style="{StaticResource SectionHeader}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="{Binding HabitText}" FontSize="15" FontFamily="OpenSansSemibold" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding DayTimeBars}" BindableLayout.ItemTemplate="{StaticResource RowBarTemplate}" />
+                        <Label Text="Hörzeit je Wochentag" Style="{StaticResource Muted}" Margin="0,8,0,0" />
+                        <FlexLayout BindableLayout.ItemsSource="{Binding WeekdayBars}" BindableLayout.ItemTemplate="{StaticResource ColumnTemplate}" Direction="Row" />
+                        <Label Text="{Binding WeekdayCaption}" FontSize="14" FontFamily="OpenSansSemibold" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="REKORDE" Style="{StaticResource SectionHeader}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Records}" Spacing="14">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RecordItem">
+                                <Grid ColumnDefinitions="44,*" ColumnSpacing="12">
+                                    <Border WidthRequest="44" HeightRequest="44" StrokeThickness="0" StrokeShape="RoundRectangle 22" VerticalOptions="Center"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}">
+                                        <Label Text="{Binding Icon}" FontFamily="MaterialIcons" FontSize="22" HorizontalOptions="Center" VerticalOptions="Center"
+                                               Style="{StaticResource AccentLabel}" />
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                                        <Label Text="{Binding Label}" Style="{StaticResource Muted}" FontSize="12" />
+                                        <Label Text="{Binding Value}" FontFamily="OpenSansSemibold" FontSize="15" />
+                                        <Label Text="{Binding Detail}" Style="{StaticResource Muted}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="HITS DER JAHRESZEITEN" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasSeasonHits}" />
+                <Border Style="{StaticResource Card}" Padding="12,8" IsVisible="{Binding HasSeasonHits}">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding SeasonHits}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
+                </Border>
+
+                <Label Text="DAUERBRENNER" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasEvergreen}" />
+                <Border Style="{StaticResource Card}" Padding="12,8" IsVisible="{Binding HasEvergreen}">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Evergreen}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
+                </Border>
+
+                <Label Text="NEU ENTDECKT" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasNewArtists}" />
+                <Border Style="{StaticResource Card}" Padding="12,8" IsVisible="{Binding HasNewArtists}">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding NewArtists}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
+                </Border>
+
+                <Label Text="WOHER DEINE MUSIK KAM" Style="{StaticResource SectionHeader}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding SourceBars}" BindableLayout.ItemTemplate="{StaticResource RowBarTemplate}" />
+                </Border>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

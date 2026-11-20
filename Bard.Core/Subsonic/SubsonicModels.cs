@@ -35,7 +35,9 @@ public sealed record SubsonicSong(
     string? CoverArt,
     string? Suffix = null,
     string? ContentType = null,
-    long? Size = null);
+    long? Size = null,
+    string? Genre = null,
+    int? Year = null);
 
 /// <summary>
 /// Navidrome liefert IDs als Text, ältere Subsonic-Server teils als Zahl.

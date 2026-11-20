@@ -91,7 +91,22 @@ public sealed class SubsonicClient
         Duration: song.Duration is { } seconds ? TimeSpan.FromSeconds(seconds) : null,
         StreamUri: GetStreamUri(song.Id),
         Source: TrackSource.Subsonic,
-        CoverUri: song.CoverArt is { } coverArt ? GetCoverArtUri(coverArt, 512) : null);
+        CoverUri: song.CoverArt is { } coverArt ? GetCoverArtUri(coverArt, 512) : null,
+        Genre: song.Genre,
+        Year: song.Year is > 0 ? song.Year : null);
+
+    /// <summary>
+    /// Liest die Cover-ID aus einer Adresse von <see cref="GetCoverArtUri"/> – ohne die Zugangsdaten,
+    /// die ebenfalls darin stecken. So lässt sich die ID speichern und später eine frische Adresse bauen.
+    /// </summary>
+    public static string? CoverArtIdFrom(Uri coverUri) =>
+        coverUri.AbsolutePath.EndsWith("/getCoverArt", StringComparison.OrdinalIgnoreCase)
+            ? coverUri.Query.TrimStart('?').Split('&')
+                .Select(p => p.Split('=', 2))
+                .Where(p => p.Length == 2 && p[0] == "id")
+                .Select(p => Uri.UnescapeDataString(p[1]))
+                .FirstOrDefault()
+            : null;
 
     public Uri GetStreamUri(string songId) => BuildUri("stream", [new("id", songId)]);
 

@@ -12,7 +12,7 @@ public enum TrackSource
 /// Für den Player zählt nur <see cref="StreamUri"/>. <see cref="Folder"/> ist bei lokalen Dateien
 /// der Ordner relativ zum Speicher (z. B. "Music/Bard/Spiritbox/Tsunami Sea/").
 /// <see cref="AlbumArtist"/>, <see cref="TrackNumber"/> und <see cref="DiscNumber"/> braucht nur die lokale Bibliothek,
-/// um Titel zu Alben zusammenzufassen.
+/// um Titel zu Alben zusammenzufassen. <see cref="Genre"/> und <see cref="Year"/> (Erscheinungsjahr) zählt der Jahresrückblick.
 /// </summary>
 public sealed record Track(
     string Id,
@@ -26,4 +26,6 @@ public sealed record Track(
     string? Folder = null,
     string? AlbumArtist = null,
     int? TrackNumber = null,
-    int? DiscNumber = null);
+    int? DiscNumber = null,
+    string? Genre = null,
+    int? Year = null);

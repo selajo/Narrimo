@@ -1,11 +1,13 @@
 using Bard.App.Services;
+using Bard.Core.History;
 
 namespace Bard.App;
 
 public partial class App : Application
 {
-	// downloadNotifications wird nur angefordert, damit es ab dem Start auf Download-Ereignisse hört.
-	public App(IDownloadNotifications downloadNotifications)
+	// downloadNotifications und playHistory werden nur angefordert, damit sie ab dem Start
+	// auf Download- bzw. Player-Ereignisse hören.
+	public App(IDownloadNotifications downloadNotifications, PlayHistoryTracker playHistory)
 	{
 		InitializeComponent();
 		ThemeService.Apply();
