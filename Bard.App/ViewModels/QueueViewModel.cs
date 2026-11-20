@@ -140,10 +140,34 @@ public partial class QueueViewModel(IPlayer player, ILocalLibrary library) : Obs
 		player.QueueChanged -= OnPlayerChanged;
 		_coverLoading?.Cancel();
 		_shownCurrentId = null;
+		_coversEnabled = false;
 	}
 
-	[RelayCommand]
-	private Task CloseAsync() => Shell.Current.GoToAsync("..");
+	/// <summary>
+	/// Cover erst laden, wenn die Seite fertig hereingeglitten ist (siehe QueuePage); bis dahin bleiben die Platzhalter.
+	/// </summary>
+	private bool _coversEnabled;
+
+	public void EnableCovers()
+	{
+		_coversEnabled = true;
+		StartCoverLoading();
+	}
+
+	private void StartCoverLoading()
+	{
+		_coverLoading?.Cancel();
+		if (!_coversEnabled || Current is null)
+		{
+			return;
+		}
+
+		// Der laufende und die nächsten Titel zuerst, weil man die beim Öffnen sieht.
+		var items = Rows.OfType<QueueItem>().ToList();
+		var current = items.IndexOf(Current);
+		_coverLoading = new CancellationTokenSource();
+		_ = LoadCoversAsync([.. items.Skip(current), .. Enumerable.Reverse(items.Take(current))], _coverLoading.Token);
+	}
 
 	/// <summary>
 	/// Ein Titel wurde beim Ziehen um einen Platz verschoben; angewendet wird erst mit <see cref="CommitReorderAsync"/>.
@@ -230,9 +254,7 @@ public partial class QueueViewModel(IPlayer player, ILocalLibrary library) : Obs
 			upcoming.ForEach(Rows.Add);
 		}
 
-		_coverLoading?.Cancel();
-		_coverLoading = new CancellationTokenSource();
-		_ = LoadCoversAsync([Current, .. upcoming, .. Enumerable.Reverse(previous)], _coverLoading.Token);
+		StartCoverLoading();
 
 		var currentChanged = Current.Track.Id != _shownCurrentId;
 		_shownCurrentId = Current.Track.Id;

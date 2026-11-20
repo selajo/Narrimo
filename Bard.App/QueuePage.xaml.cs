@@ -34,10 +34,57 @@ public partial class QueuePage : ContentPage
 #endif
 	}
 
+	private static readonly TimeSpan SlideDuration = TimeSpan.FromMilliseconds(280);
+	private bool _isClosing;
+
+	/// <summary>
+	/// Die Seite öffnet ohne System-Animation und mit durchsichtigem Hintergrund; den Inhalt schieben wir selbst hoch.
+	/// Grund: Der erste Frame mit den Listenzeilen braucht gut 250 ms. Bei der System-Animation fiel er in die Animation,
+	/// deren Anfang dann übersprungen wurde – die Seite sprang nur noch auf. Füllt man die Liste erst danach, ploppt
+	/// stattdessen der Inhalt auf. So startet die Animation erst, wenn die Zeilen gezeichnet sind, und alles gleitet zusammen.
+	/// </summary>
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
+		Sheet.TranslationY = Math.Max(Height, DeviceDisplay.MainDisplayInfo.Height); // bis zum Hereinschieben unten außerhalb
 		_viewModel.Attach();
+		_ = SlideInAsync();
+	}
+
+	private async Task SlideInAsync()
+	{
+		// Warten, bis der teure erste Frame durch ist: erst gelayoutet, dann noch einmal hinten anstellen.
+		while (Sheet.Height <= 0)
+		{
+			await Task.Delay(16);
+		}
+
+		await Task.Delay(32);
+		Sheet.TranslationY = Sheet.Height;
+		await Sheet.TranslateToAsync(0, 0, (uint)SlideDuration.TotalMilliseconds, Easing.CubicOut);
+		// Cover erst danach: sie einzusetzen kostet ebenfalls Frames.
+		_viewModel.EnableCovers();
+	}
+
+	private async void OnCloseClicked(object? sender, EventArgs e) => await CloseAsync();
+
+	protected override bool OnBackButtonPressed()
+	{
+		_ = CloseAsync();
+		return true;
+	}
+
+	private async Task CloseAsync()
+	{
+		if (_isClosing)
+		{
+			return;
+		}
+
+		_isClosing = true;
+		Sheet.CancelAnimations();
+		await Sheet.TranslateToAsync(0, Sheet.Height, (uint)SlideDuration.TotalMilliseconds, Easing.CubicIn);
+		await Shell.Current.GoToAsync("..", animate: false);
 	}
 
 	/// <summary>

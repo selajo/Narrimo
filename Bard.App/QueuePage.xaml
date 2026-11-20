@@ -7,7 +7,8 @@
              xmlns:app="clr-namespace:Bard.App"
              x:Class="Bard.App.QueuePage"
              x:DataType="vm:QueueViewModel"
-             Shell.PresentationMode="ModalAnimated">
+             Shell.PresentationMode="ModalNotAnimated"
+             BackgroundColor="Transparent">
 
     <ContentPage.Resources>
         <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
@@ -68,9 +69,11 @@
         </DataTemplate>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,*">
+    <!-- Durchsichtige Seite ohne System-Animation; QueuePage.xaml.cs schiebt diesen Inhalt selbst herein (siehe dort) -->
+    <Grid x:Name="Sheet" RowDefinitions="Auto,*"
+          BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}">
         <Grid ColumnDefinitions="Auto,*,Auto" Padding="8,8,8,0">
-            <Button Text="{x:Static app:Icons.ExpandMore}" Command="{Binding CloseCommand}" Style="{StaticResource PlayerButton}"
+            <Button Text="{x:Static app:Icons.ExpandMore}" Clicked="OnCloseClicked" Style="{StaticResource PlayerButton}"
                     SemanticProperties.Description="{x:Static strings:AppResources.Close}" />
             <Label Grid.Column="1" Text="{x:Static strings:AppResources.Queue}" FontFamily="OpenSansSemibold" FontSize="18"
                    HorizontalOptions="Center" VerticalOptions="Center" />
