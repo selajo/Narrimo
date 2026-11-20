@@ -2,6 +2,7 @@ using Android.Content;
 using Android.Provider;
 using Bard.Core.Downloads;
 using Bard.App.Resources.Strings;
+using Microsoft.Win32.SafeHandles;
 
 namespace Bard.App.Downloads;
 
@@ -68,6 +69,84 @@ public sealed class AndroidMediaFileWriter : IMediaFileWriter
             if (!OperatingSystem.IsAndroidVersionAtLeast(30))
             {
                 Resolver.Delete(androidUri, null, null);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Über einen Dateideskriptor, weil nur der suchbar ist. Solange der Stream offen ist, steht die Datei auf
+    /// IS_PENDING; erst beim Schließen liest Android sie neu ein – sonst erwischt es sie mitten im Schreiben
+    /// und speichert z. B. keine Dauer.
+    /// </summary>
+    public Stream OpenReadWrite(Uri uri)
+    {
+        var androidUri = Android.Net.Uri.Parse(uri.AbsoluteUri)!;
+        Android.OS.ParcelFileDescriptor descriptor;
+        try
+        {
+            descriptor = Resolver.OpenFileDescriptor(androidUri, "rw")
+                ?? throw new IOException(string.Format(AppResources.FileOpenFailed, uri));
+        }
+        catch (Java.Lang.SecurityException ex)
+        {
+            // Datei aus einer früheren Installation: erst nach RequestWriteAccessAsync änderbar.
+            throw new UnauthorizedAccessException(ex.Message, ex);
+        }
+
+        var pending = TrySetPending(androidUri, true);
+        return new PendingFileStream(
+            new SafeFileHandle(descriptor.DetachFd(), ownsHandle: true),
+            () =>
+            {
+                if (pending)
+                {
+                    TrySetPending(androidUri, false);
+                }
+            });
+    }
+
+    public Stream OpenRead(Uri uri)
+    {
+        var descriptor = Resolver.OpenFileDescriptor(Android.Net.Uri.Parse(uri.AbsoluteUri)!, "r")
+            ?? throw new IOException(string.Format(AppResources.FileOpenFailed, uri));
+        return new FileStream(new SafeFileHandle(descriptor.DetachFd(), ownsHandle: true), FileAccess.Read);
+    }
+
+    public Task<bool> RequestWriteAccessAsync(IReadOnlyList<Uri> uris) =>
+        SystemWriteRequest.ConfirmAsync([.. uris.Select(u => Android.Net.Uri.Parse(u.AbsoluteUri)!)]);
+
+    /// <summary>
+    /// IS_PENDING darf nicht jede App setzen (z. B. bei fremden Dateien trotz Schreib-Erlaubnis);
+    /// dann liest Android die Datei eben ohne diesen Schutz neu ein.
+    /// </summary>
+    private static bool TrySetPending(Android.Net.Uri uri, bool pending)
+    {
+        try
+        {
+            var values = new ContentValues();
+            values.Put(MediaStore.Audio.Media.InterfaceConsts.IsPending, pending ? 1 : 0);
+            return Resolver.Update(uri, values, null, null) > 0;
+        }
+        catch (Java.Lang.Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Gibt die Datei nach dem Schließen wieder frei.
+    /// </summary>
+    private sealed class PendingFileStream(SafeFileHandle handle, Action release) : FileStream(handle, FileAccess.ReadWrite)
+    {
+        private bool _released;
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (!_released)
+            {
+                _released = true;
+                release();
             }
         }
     }

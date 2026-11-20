@@ -43,6 +43,10 @@ public sealed record DownloadStatus(
         : Total > 0 ? (double)Done / Total : 0;
 }
 
+/// <param name="Embedded">Dateien, die ein Cover bekommen haben.</param>
+/// <param name="Denied">Dateien ohne Cover, die die App nicht ändern durfte.</param>
+public sealed record CoverRepairResult(int Embedded, int Denied);
+
 /// <summary>
 /// Ein Album in der Download-Übersicht (auch wenn nur einzelne Titel daraus heruntergeladen sind).
 /// </summary>
@@ -55,10 +59,17 @@ public sealed record DownloadedAlbum(string AlbumId, string Name, string? Artist
 /// Lädt Subsonic-Alben und -Titel nach Music/Bard/&lt;Interpret&gt;/&lt;Album&gt;/ und merkt sich, wo sie liegen,
 /// damit sie danach offline abgespielt werden. Downloads laufen nacheinander und können abgebrochen werden.
 /// Mit <paramref name="lyrics"/> wird der Songtext vom Server gleich mitgespeichert.
+/// Fehlt in einer Datei das Cover, wird das vom Server eingebettet.
 /// </summary>
-public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter writer, LyricsProvider? lyrics = null)
+/// <param name="images">Wandelt WebP-Cover in JPEG um; ohne werden solche Cover nicht eingebettet.</param>
+public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter writer, LyricsProvider? lyrics = null, IImageConverter? images = null)
 {
     public const string RootFolder = "Music/Bard/";
+
+    /// <summary>
+    /// Kantenlänge eingebetteter Cover in Pixeln: scharf genug für den Sperrbildschirm, ohne die Dateien aufzublähen.
+    /// </summary>
+    private const int CoverSize = 1000;
 
     // Byte-Fortschritt höchstens alle 250 ms melden, sonst kommen pro Sekunde hunderte Ereignisse.
     private static readonly TimeSpan ByteProgressInterval = TimeSpan.FromMilliseconds(250);
@@ -412,6 +423,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
 
                 status = Report(status with { Phase = DownloadPhase.Running });
                 var folder = AlbumFolder(album);
+                var covers = new Dictionary<string, CoverImage?>();
 
                 foreach (var song in missing)
                 {
@@ -424,16 +436,28 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
                     {
                         var bytesBefore = status.BytesDone;
                         var lastReport = DateTime.UtcNow;
-                        await using var content = new ProgressStream(await client.DownloadAsync(song.Id, cts.Token), read =>
+                        var fileName = FileName(song);
+
+                        // Erst in eine temporäre Datei, weil das Cover nur in eine suchbare Datei eingebettet werden kann.
+                        await using var file = new FileStream(
+                            Path.Combine(Path.GetTempPath(), $"bard-{Guid.NewGuid():N}{Path.GetExtension(fileName)}"),
+                            FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
+                        await using (var content = new ProgressStream(await client.DownloadAsync(song.Id, cts.Token), read =>
                         {
                             if (DateTime.UtcNow - lastReport >= ByteProgressInterval)
                             {
                                 lastReport = DateTime.UtcNow;
                                 status = Report(status with { BytesDone = bytesBefore + read });
                             }
-                        });
-                        var localUri = await writer.SaveAsync(content, folder, FileName(song), MimeType(song), cts.Token);
-                        songBytes = song.Size ?? content.BytesRead;
+                        }))
+                        {
+                            await content.CopyToAsync(file, cts.Token);
+                            songBytes = song.Size ?? content.BytesRead;
+                        }
+
+                        await TryEmbedCoverAsync(client, song.CoverArt ?? album.CoverArt, file, covers, cts.Token);
+                        file.Position = 0;
+                        var localUri = await writer.SaveAsync(file, folder, fileName, MimeType(song), cts.Token);
                         await store.SaveAsync(new DownloadedTrack
                         {
                             TrackId = trackId,
@@ -545,6 +569,118 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         });
     }
 
+    /// <summary>
+    /// Trägt bei schon heruntergeladenen Titeln das Cover vom Server nach, wo es in der Datei fehlt
+    /// (Downloads aus älteren Versionen). Darf die App einige davon nicht ändern (Dateien aus einer früheren
+    /// Installation), wird einmal für alle zusammen um Erlaubnis gefragt.
+    /// </summary>
+    public async Task<CoverRepairResult> EmbedMissingCoversAsync(SubsonicClient client, CancellationToken cancellationToken = default)
+    {
+        var missing = await FindTracksWithoutCoverAsync(client, cancellationToken);
+        var covers = new Dictionary<string, CoverImage?>();
+        var embedded = 0;
+        var denied = new List<(Uri Uri, string CoverArtId)>();
+        foreach (var (uri, coverArtId) in missing)
+        {
+            switch (await TryEmbedCoverIntoFileAsync(client, uri, coverArtId, covers, cancellationToken))
+            {
+                case true:
+                    embedded++;
+                    break;
+                case null:
+                    denied.Add((uri, coverArtId));
+                    break;
+            }
+        }
+
+        if (denied.Count > 0 && await writer.RequestWriteAccessAsync([.. denied.Select(d => d.Uri)]))
+        {
+            foreach (var (uri, coverArtId) in denied.ToList())
+            {
+                if (await TryEmbedCoverIntoFileAsync(client, uri, coverArtId, covers, cancellationToken) is not null)
+                {
+                    denied.Remove((uri, coverArtId));
+                    embedded++;
+                }
+            }
+        }
+
+        return new CoverRepairResult(embedded, denied.Count);
+    }
+
+    /// <returns>True, wenn ein Cover eingebettet wurde; null, wenn die App die Datei nicht ändern darf.</returns>
+    private async Task<bool?> TryEmbedCoverIntoFileAsync(
+        SubsonicClient client,
+        Uri uri,
+        string coverArtId,
+        Dictionary<string, CoverImage?> covers,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var audio = writer.OpenReadWrite(uri);
+            return await TryEmbedCoverAsync(client, coverArtId, audio, covers, cancellationToken);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Heruntergeladene Titel ohne (anzeigbares) Cover, für die der Server eins hat. Prüft nur lesend,
+    /// damit später nur für diese Dateien um Schreib-Erlaubnis gefragt wird.
+    /// </summary>
+    private async Task<List<(Uri Uri, string CoverArtId)>> FindTracksWithoutCoverAsync(SubsonicClient client, CancellationToken cancellationToken)
+    {
+        var missing = new List<(Uri Uri, string CoverArtId)>();
+        foreach (var album in await GetDownloadedAlbumsAsync())
+        {
+            IReadOnlyList<SubsonicSong> songs;
+            try
+            {
+                songs = album.AlbumId.Length == 0 ? [] : await client.GetAlbumSongsAsync(album.AlbumId, cancellationToken);
+            }
+            catch (SubsonicException)
+            {
+                // Album gibt es auf dem Server nicht mehr.
+                continue;
+            }
+
+            // Findet sich der Titel nicht mehr (der Server hat ihm z. B. nach einem Neu-Einlesen eine andere ID gegeben),
+            // passt das Cover eines anderen Titels aus dem Album genauso.
+            var albumCoverArt = songs.Select(s => s.CoverArt).FirstOrDefault(c => c is not null);
+            foreach (var track in album.Tracks)
+            {
+                var coverArtId = songs.FirstOrDefault(s => SubsonicClient.TrackId(s.Id) == track.TrackId)?.CoverArt ?? albumCoverArt;
+                if (coverArtId is null)
+                {
+                    continue;
+                }
+
+                var uri = new Uri(track.LocalUri);
+                try
+                {
+                    await using var audio = writer.OpenRead(uri);
+                    if (!CoverEmbedder.HasCover(audio))
+                    {
+                        missing.Add((uri, coverArtId));
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // Nicht lesbar oder Format unbekannt: dann auch nicht ändern.
+                }
+            }
+        }
+
+        return missing;
+    }
+
     public static string FileName(SubsonicSong song)
     {
         var number = song.Track is { } track ? $"{track:00} - " : "";
@@ -568,6 +704,61 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         _status[status.Id] = status;
         StatusChanged?.Invoke(this, status);
         return status;
+    }
+
+    /// <summary>
+    /// Bettet das Cover ein, falls die Datei noch keins hat. Jedes Cover wird nur einmal vom Server geholt.
+    /// Klappt das nicht (kein Cover, Format unbekannt), bleibt die Datei, wie sie ist.
+    /// </summary>
+    /// <returns>True, wenn ein Cover eingebettet wurde.</returns>
+    private async Task<bool> TryEmbedCoverAsync(
+        SubsonicClient client,
+        string? coverArtId,
+        Stream audio,
+        Dictionary<string, CoverImage?> covers,
+        CancellationToken cancellationToken)
+    {
+        if (coverArtId is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (CoverEmbedder.HasCover(audio))
+            {
+                return false;
+            }
+
+            if (!covers.TryGetValue(coverArtId, out var cover))
+            {
+                covers[coverArtId] = cover = ToEmbeddable(await client.GetCoverArtAsync(coverArtId, CoverSize, cancellationToken));
+            }
+
+            return cover is not null && CoverEmbedder.Embed(audio, cover);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// JPEG und PNG bleiben, wie sie sind; alles andere wird in JPEG umgewandelt.
+    /// </summary>
+    private CoverImage? ToEmbeddable(CoverImage? cover)
+    {
+        if (cover is null)
+        {
+            return null;
+        }
+
+        if (CoverImage.EmbeddableMimeType(cover.Data) is { } mimeType)
+        {
+            return cover with { MimeType = mimeType };
+        }
+
+        return images?.ToJpeg(cover.Data) is { } jpeg ? new CoverImage(jpeg, "image/jpeg") : null;
     }
 
     private static string MimeType(SubsonicSong song) =>

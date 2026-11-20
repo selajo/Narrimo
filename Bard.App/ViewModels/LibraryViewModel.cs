@@ -413,7 +413,7 @@ public partial class LibraryViewModel : ObservableObject
 
 	/// <summary>
 	/// Titel eines Albums teilen sich meist das Cover, deshalb wird es nur einmal pro Album gelesen
-	/// und an alle Titel des Albums und an den Künstler weitergereicht.
+	/// (aus dem ersten Titel, der eins hat) und an alle Titel des Albums und an den Künstler weitergereicht.
 	/// </summary>
 	private async Task LoadCoversAsync(CancellationToken cancellationToken)
 	{
@@ -425,7 +425,7 @@ public partial class LibraryViewModel : ObservableObject
 		{
 			foreach (var album in _allAlbums.ToList())
 			{
-				var cover = await _library.GetCoverThumbnailAsync(album.Album.Tracks[0], CoverSize, cancellationToken);
+				var cover = await _library.GetAlbumCoverAsync(album.Album.Tracks, CoverSize, cancellationToken);
 				if (cover is null)
 				{
 					continue;

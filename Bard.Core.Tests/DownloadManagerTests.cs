@@ -464,14 +464,195 @@ public class DownloadManagerTests
     public void SanitizeFileName_ReplacesInvalidCharacters(string name, string expected) =>
         Assert.Equal(expected, DownloadManager.SanitizeFileName(name));
 
-    private SubsonicClient CreateClient() =>
-        new(new HttpClient(_http), new SubsonicCredentials(new Uri("https://music.example.com"), "josef", "sesame"));
+    [Fact]
+    public async Task DownloadAlbumAsync_EmbedsCoverFromServer_OncePerAlbum()
+    {
+        var http = new StubHttpHandler(request => request.RequestUri!.AbsolutePath.EndsWith("getCoverArt")
+            ? StubHttpHandler.Content(Jpeg, "image/jpeg")
+            : StubHttpHandler.Content(Mp3(), "audio/mpeg"));
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(http), Album with { CoverArt = "co-1" }, [Songs[0], Songs[0] with { Id = "s-3", Title = "Fata Morgana", Track = 3 }]);
+
+        Assert.All(_writer.Contents.Values, bytes => Assert.True(CoverEmbedder.HasCover(new MemoryStream(bytes))));
+        Assert.Single(http.Requests, r => r.AbsolutePath.EndsWith("getCoverArt"));
+    }
+
+    [Fact]
+    public async Task DownloadAlbumAsync_KeepsFile_WhenCoverCannotBeEmbedded()
+    {
+        var http = new StubHttpHandler(request => request.RequestUri!.AbsolutePath.EndsWith("getCoverArt")
+            ? StubHttpHandler.Json("""{"subsonic-response":{"status":"failed","error":{"code":70,"message":"not found"}}}""")
+            : StubHttpHandler.Content([1, 2, 3], "audio/mpeg"));
+        var manager = new DownloadManager(_store, _writer);
+
+        var result = await manager.DownloadAlbumAsync(CreateClient(http), Album with { CoverArt = "co-1" }, Songs[..1]);
+
+        Assert.Equal(DownloadPhase.Completed, result);
+        Assert.Equal([1, 2, 3], Assert.Single(_writer.Contents.Values));
+    }
+
+    [Fact]
+    public async Task EmbedMissingCoversAsync_AddsCoverToOlderDownloads()
+    {
+        var http = new StubHttpHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            var path when path.EndsWith("getCoverArt") => StubHttpHandler.Content(Jpeg, "image/jpeg"),
+            var path when path.EndsWith("getAlbum") => StubHttpHandler.Json(
+                """{"subsonic-response":{"status":"ok","album":{"song":[{"id":"s-1","title":"Black Rainbow","track":1,"coverArt":"co-1","suffix":"mp3"}]}}}"""),
+            _ => StubHttpHandler.Content(Mp3(), "audio/mpeg"),
+        });
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(http), Album, Songs[..1]);
+        Assert.False(CoverEmbedder.HasCover(new MemoryStream(_writer.Contents.Values.Single())));
+
+        Assert.Equal(new CoverRepairResult(1, 0), await manager.EmbedMissingCoversAsync(CreateClient(http)));
+        Assert.True(CoverEmbedder.HasCover(new MemoryStream(_writer.Contents.Values.Single())));
+        Assert.Equal(new CoverRepairResult(0, 0), await manager.EmbedMissingCoversAsync(CreateClient(http)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EmbedMissingCoversAsync_AsksOnce_ForFilesItMayNotChange(bool granted)
+    {
+        var http = new StubHttpHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            var path when path.EndsWith("getCoverArt") => StubHttpHandler.Content(Jpeg, "image/jpeg"),
+            var path when path.EndsWith("getAlbum") => StubHttpHandler.Json(
+                """{"subsonic-response":{"status":"ok","album":{"song":[{"id":"s-1","title":"A","coverArt":"co-1"},{"id":"s-2","title":"B","coverArt":"co-1"}]}}}"""),
+            _ => StubHttpHandler.Content(Mp3(), "audio/mpeg"),
+        });
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(http), Album, Songs);
+        var (first, second) = (_writer.Contents.Keys.First(), _writer.Contents.Keys.Last());
+
+        // Die erste Datei hat schon ein Cover; für sie darf nicht gefragt werden.
+        await using (var audio = _writer.OpenReadWrite(first))
+        {
+            CoverEmbedder.Embed(audio, new CoverImage(Jpeg, "image/jpeg"));
+        }
+
+        _writer.ReadOnly.UnionWith([first, second]);
+        _writer.GrantWriteAccess = granted;
+
+        var result = await manager.EmbedMissingCoversAsync(CreateClient(http));
+
+        Assert.Equal([second], Assert.Single(_writer.AccessRequests));
+        Assert.Equal(granted ? new CoverRepairResult(1, 0) : new CoverRepairResult(0, 1), result);
+        Assert.Equal(granted, CoverEmbedder.HasCover(new MemoryStream(_writer.Contents[second])));
+    }
+
+    [Fact]
+    public async Task EmbedMissingCoversAsync_UsesAlbumCover_WhenServerNoLongerKnowsTheSong()
+    {
+        var http = new StubHttpHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            var path when path.EndsWith("getCoverArt") => StubHttpHandler.Content(Jpeg, "image/jpeg"),
+            var path when path.EndsWith("getAlbum") => StubHttpHandler.Json(
+                """{"subsonic-response":{"status":"ok","album":{"song":[{"id":"s-neu","title":"Black Rainbow","coverArt":"co-1"}]}}}"""),
+            _ => StubHttpHandler.Content(Mp3(), "audio/mpeg"),
+        });
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(http), Album, Songs[..1]);
+
+        Assert.Equal(new CoverRepairResult(1, 0), await manager.EmbedMissingCoversAsync(CreateClient(http)));
+    }
+
+    [Fact]
+    public async Task DownloadAlbumAsync_DetectsFormatFromContent_NotFromSuffix()
+    {
+        var http = new StubHttpHandler(request => request.RequestUri!.AbsolutePath.EndsWith("getCoverArt")
+            ? StubHttpHandler.Content(Jpeg, "image/jpeg")
+            : StubHttpHandler.Content(Mp3(), "audio/mpeg"));
+        var manager = new DownloadManager(_store, _writer);
+
+        // Der Server meldet "flac", liefert aber MP3.
+        await manager.DownloadAlbumAsync(CreateClient(http), Album with { CoverArt = "co-1" }, Songs[1..]);
+
+        Assert.True(CoverEmbedder.HasCover(new MemoryStream(_writer.Contents.Values.Single())));
+    }
+
+    [Fact]
+    public async Task WebpCover_IsConvertedToJpeg_AndReplacedOnRepair()
+    {
+        byte[] webp = [.. "RIFF\0\0\0\0WEBPVP8 "u8];
+        var http = new StubHttpHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            var path when path.EndsWith("getCoverArt") => StubHttpHandler.Content(webp, "image/webp"),
+            var path when path.EndsWith("getAlbum") => StubHttpHandler.Json(
+                """{"subsonic-response":{"status":"ok","album":{"song":[{"id":"s-1","title":"Black Rainbow","coverArt":"co-1"}]}}}"""),
+            _ => StubHttpHandler.Content(Mp3(), "audio/mpeg"),
+        });
+
+        // Ohne Umwandler wird WebP gar nicht erst eingebettet …
+        await new DownloadManager(_store, _writer).DownloadAlbumAsync(CreateClient(http), Album with { CoverArt = "co-1" }, Songs[..1]);
+        Assert.False(CoverEmbedder.HasCover(new MemoryStream(_writer.Contents.Values.Single())));
+
+        // … mit Umwandler beim Nachtragen schon.
+        var manager = new DownloadManager(_store, _writer, images: new FakeImageConverter());
+        Assert.Equal(new CoverRepairResult(1, 0), await manager.EmbedMissingCoversAsync(CreateClient(http)));
+        Assert.True(CoverEmbedder.HasCover(new MemoryStream(_writer.Contents.Values.Single())));
+    }
+
+    [Fact]
+    public void HasCover_IgnoresPicturesPlayersCannotShow()
+    {
+        var audio = new MemoryStream();
+        audio.Write(Mp3());
+        CoverEmbedder.Embed(audio, new CoverImage([.. "RIFF\0\0\0\0WEBP"u8], "image/webp"));
+
+        Assert.False(CoverEmbedder.HasCover(audio));
+        Assert.True(CoverEmbedder.Embed(audio, new CoverImage(Jpeg, "image/jpeg")));
+        Assert.True(CoverEmbedder.HasCover(audio));
+    }
+
+    [Fact]
+    public void Embed_LeavesM4aWithLeadingId3TagAlone()
+    {
+        // ID3-Tag (10 Byte Kopf, Größe 0) und danach eine M4A-Datei: darf nicht als MP3 bearbeitet werden.
+        byte[] original = [.. "ID3\u0003\0\0\0\0\0\0"u8, 0, 0, 0, 0x1C, .. "ftypM4A "u8, .. new byte[100]];
+        var audio = new MemoryStream();
+        audio.Write(original);
+
+        Assert.Throws<TagLib.UnsupportedFormatException>(() => CoverEmbedder.Embed(audio, new CoverImage(Jpeg, "image/jpeg")));
+        Assert.Equal(original, audio.ToArray());
+    }
+
+    /// <summary>
+    /// Kleinstes JPEG-Gerüst; TagLib prüft den Inhalt nicht.
+    /// </summary>
+    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 0xFF, 0xD9];
+
+    /// <summary>
+    /// Ein paar stumme MPEG-1-Layer-3-Frames (128 kbit/s, 44,1 kHz), damit TagLib die Datei als MP3 erkennt.
+    /// </summary>
+    private static byte[] Mp3()
+    {
+        const int frameLength = 417;
+        var bytes = new byte[frameLength * 10];
+        for (var i = 0; i < bytes.Length; i += frameLength)
+        {
+            bytes[i] = 0xFF;
+            bytes[i + 1] = 0xFB;
+            bytes[i + 2] = 0x90;
+            bytes[i + 3] = 0x64;
+        }
+
+        return bytes;
+    }
+
+    private SubsonicClient CreateClient() => CreateClient(_http);
+
+    private static SubsonicClient CreateClient(StubHttpHandler http) =>
+        new(new HttpClient(http), new SubsonicCredentials(new Uri("https://music.example.com"), "josef", "sesame"));
 
     private sealed class FakeWriter : IMediaFileWriter
     {
         private readonly HashSet<Uri> _existing = [];
 
         public List<(string Folder, string FileName, string MimeType)> Saved { get; } = [];
+
+        public Dictionary<Uri, byte[]> Contents { get; } = [];
 
         public Action<string, CancellationToken>? OnSave { get; set; }
 
@@ -485,11 +666,42 @@ public class DownloadManagerTests
                 await OnSaveAsync(fileName);
             }
 
-            await content.CopyToAsync(Stream.Null, cancellationToken);
+            var buffer = new MemoryStream();
+            await content.CopyToAsync(buffer, cancellationToken);
             Saved.Add((folder, fileName, mimeType));
             var uri = new Uri($"content://media/external/audio/media/{Saved.Count}");
             _existing.Add(uri);
+            Contents[uri] = buffer.ToArray();
             return uri;
+        }
+
+        /// <summary>
+        /// Dateien, die die App nicht ändern darf (z. B. aus einer früheren Installation).
+        /// </summary>
+        public HashSet<Uri> ReadOnly { get; } = [];
+
+        /// <summary>
+        /// Antwort auf die Schreib-Abfrage; die angefragten Dateien landen in <see cref="AccessRequests"/>.
+        /// </summary>
+        public bool GrantWriteAccess { get; set; }
+
+        public List<IReadOnlyList<Uri>> AccessRequests { get; } = [];
+
+        public Stream OpenRead(Uri uri) => new MemoryStream(Contents[uri], writable: false);
+
+        public Stream OpenReadWrite(Uri uri) => ReadOnly.Contains(uri)
+            ? throw new UnauthorizedAccessException()
+            : new WriteBackStream(Contents[uri], bytes => Contents[uri] = bytes);
+
+        public Task<bool> RequestWriteAccessAsync(IReadOnlyList<Uri> uris)
+        {
+            AccessRequests.Add(uris);
+            if (GrantWriteAccess)
+            {
+                ReadOnly.ExceptWith(uris);
+            }
+
+            return Task.FromResult(GrantWriteAccess);
         }
 
         public bool Exists(Uri uri) => _existing.Contains(uri);
@@ -511,6 +723,36 @@ public class DownloadManagerTests
             _existing.Add(uri);
             return uri;
         }
+    }
+
+    /// <summary>
+    /// Speichert den geänderten Inhalt beim Schließen zurück, wie eine echte Datei.
+    /// </summary>
+    private sealed class WriteBackStream : MemoryStream
+    {
+        private readonly Action<byte[]> _save;
+
+        public WriteBackStream(byte[] initial, Action<byte[]> save)
+        {
+            _save = save;
+            Write(initial);
+            Position = 0;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _save(ToArray());
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class FakeImageConverter : IImageConverter
+    {
+        public byte[]? ToJpeg(byte[] image) => Jpeg;
     }
 
     internal sealed class InMemoryDownloadStore : IDownloadStore

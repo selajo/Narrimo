@@ -717,4 +717,25 @@
   <data name="NotificationLyricsStopped" xml:space="preserve">
     <value>Stopped, server not reachable. {0} lyrics found, {1} of {2} tracks checked.</value>
   </data>
+  <data name="EmbedMissingCovers" xml:space="preserve">
+    <value>Load missing covers</value>
+  </data>
+  <data name="CoversNeedServer" xml:space="preserve">
+    <value>A Subsonic server must be set up for this.</value>
+  </data>
+  <data name="CoversLoading" xml:space="preserve">
+    <value>Loading covers …</value>
+  </data>
+  <data name="CoversNoneMissing" xml:space="preserve">
+    <value>All downloads already have a cover (or the server has none).</value>
+  </data>
+  <data name="CoversEmbeddedOne" xml:space="preserve">
+    <value>Added 1 cover.</value>
+  </data>
+  <data name="CoversEmbeddedMany" xml:space="preserve">
+    <value>Added {0} covers.</value>
+  </data>
+  <data name="CoversDenied" xml:space="preserve">
+    <value>{0} file(s) without a cover were skipped because Android did not allow changing them.</value>
+  </data>
 </root>

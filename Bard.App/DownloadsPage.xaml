@@ -58,6 +58,18 @@
                             </Grid>
                         </Border>
 
+                        <!-- Ältere Downloads haben teils kein Cover in der Datei; das holt der Server nach -->
+                        <Button Text="{x:Static strings:AppResources.EmbedMissingCovers}" Command="{Binding EmbedMissingCoversCommand}" Style="{StaticResource TonalPillButton}"
+                                IsVisible="{Binding HasAlbums}" HeightRequest="40" FontSize="14">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Album}" Size="20"
+                                                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                            </Button.ImageSource>
+                        </Button>
+                        <Label Text="{Binding CoverInfo}" FontSize="13" HorizontalTextAlignment="Center"
+                               IsVisible="{Binding CoverInfo, Converter={StaticResource HasText}}"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+
                         <Label Text="{Binding Error}" FontSize="13" IsVisible="{Binding Error, Converter={StaticResource HasText}}"
                                TextColor="{AppThemeBinding Light={StaticResource Error}, Dark={StaticResource ErrorDark}}" />
 

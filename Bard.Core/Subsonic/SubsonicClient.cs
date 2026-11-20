@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Bard.Core.Downloads;
 using Bard.Core.Lyrics;
 using Bard.Core.Models;
 
@@ -167,6 +168,21 @@ public sealed class SubsonicClient
         }
 
         return await response.Content.ReadAsStreamAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Lädt ein Cover-Bild; null, wenn der Server statt eines Bildes einen Fehler schickt.
+    /// </summary>
+    public async Task<CoverImage?> GetCoverArtAsync(string coverArtId, int? size = null, CancellationToken cancellationToken = default)
+    {
+        using var response = await _http.GetAsync(GetCoverArtUri(coverArtId, size), cancellationToken);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentType?.MediaType is not { } mediaType || !mediaType.StartsWith("image/", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return new CoverImage(await response.Content.ReadAsByteArrayAsync(cancellationToken), mediaType);
     }
 
     public Track ToTrack(SubsonicSong song) => new(

@@ -110,7 +110,7 @@ public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, 
 		Cover = item.Cover;
 		try
 		{
-			if (await library.GetCoverThumbnailAsync(album.Tracks[0], CoverSize) is { } cover)
+			if (await library.GetAlbumCoverAsync(album.Tracks, CoverSize) is { } cover)
 			{
 				Cover = ImageSource.FromStream(() => new MemoryStream(cover));
 			}

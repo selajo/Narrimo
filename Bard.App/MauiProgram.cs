@@ -68,6 +68,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IFolderCovers, Library.AndroidFolderCovers>();
 		builder.Services.AddSingleton<IAudioFileOpener, Library.AndroidAudioFileOpener>();
 		builder.Services.AddSingleton<IMediaFileWriter, Downloads.AndroidMediaFileWriter>();
+		builder.Services.AddSingleton<IImageConverter, Downloads.AndroidImageConverter>();
 		builder.Services.AddSingleton<IDownloadNotifications, Downloads.AndroidDownloadNotifications>();
 		builder.Services.AddSingleton<ILyricsCacheNotifications, Downloads.AndroidLyricsCacheNotifications>();
 
@@ -77,7 +78,7 @@ public static class MauiProgram
 		Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoUnderline", (handler, _) =>
 			handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent));
 #endif
-		// iOS: hier später Implementierungen von IPlayer, ILocalLibrary, IFolderCovers, IAudioFileOpener, IMediaFileWriter, IDownloadNotifications und ILyricsCacheNotifications registrieren.
+		// iOS: hier später Implementierungen von IPlayer, ILocalLibrary, IFolderCovers, IAudioFileOpener, IMediaFileWriter, IImageConverter, IDownloadNotifications und ILyricsCacheNotifications registrieren.
 
 		builder.Services.AddSingleton<PlayerViewModel>();
 		builder.Services.AddTransient<PlayerPage>();

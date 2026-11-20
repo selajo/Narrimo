@@ -66,7 +66,7 @@ public partial class ActiveDownloadItem(string id, Action<ActiveDownloadItem> ca
 	private void Cancel() => cancel(this);
 }
 
-public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary library) : ObservableObject
+public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary library, SubsonicAccount account) : ObservableObject
 {
 	/// <summary>
 	/// Kantenlänge der Vorschaubilder in Pixeln (groß genug auch für die Albumseite).
@@ -116,6 +116,12 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 
 	[ObservableProperty]
 	public partial bool IsLoading { get; set; }
+
+	/// <summary>
+	/// Ergebnis von "Fehlende Cover laden", z. B. "12 Cover nachgetragen".
+	/// </summary>
+	[ObservableProperty]
+	public partial string CoverInfo { get; set; } = "";
 
 	public static string FormatSize(long bytes) =>
 		bytes >= 1024L * 1024 * 1024 ? $"{bytes / 1024d / 1024 / 1024:0.0} GB" : $"{bytes / 1024d / 1024:0.0} MB";
@@ -179,6 +185,44 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 		IsEmpty = Albums.Count == 0 && !HasActive;
 	}
 
+	/// <summary>
+	/// Bettet in ältere Downloads das Cover vom Server ein, damit es auch in der Bibliothek
+	/// und auf dem Sperrbildschirm zu sehen ist.
+	/// </summary>
+	[RelayCommand]
+	private async Task EmbedMissingCoversAsync()
+	{
+		if (await account.GetClientAsync() is not { } client)
+		{
+			CoverInfo = AppResources.CoversNeedServer;
+			return;
+		}
+
+		try
+		{
+			Error = "";
+			CoverInfo = AppResources.CoversLoading;
+			var result = await downloads.EmbedMissingCoversAsync(client);
+			var embedded = result.Embedded switch
+			{
+				0 when result.Denied == 0 => AppResources.CoversNoneMissing,
+				0 => null,
+				1 => AppResources.CoversEmbeddedOne,
+				_ => string.Format(AppResources.CoversEmbeddedMany, result.Embedded),
+			};
+			var denied = result.Denied > 0 ? string.Format(AppResources.CoversDenied, result.Denied) : null;
+			CoverInfo = string.Join(" ", new[] { embedded, denied }.Where(s => s is not null));
+
+			_covers.Clear();
+			await LoadAsync();
+		}
+		catch (Exception ex)
+		{
+			CoverInfo = "";
+			Error = Formats.Error(ex.Message);
+		}
+	}
+
 	[RelayCommand]
 	public async Task LoadAsync()
 	{
@@ -232,12 +276,10 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 	}
 
 	/// <summary>
-	/// Cover aus der ersten Datei des Albums. Auch von der Albumseite genutzt.
+	/// Cover aus der ersten Datei des Albums, die eins hat. Auch von der Albumseite genutzt.
 	/// </summary>
-	public static async Task<byte[]?> LoadCoverAsync(ILocalLibrary library, DownloadedAlbum album, CancellationToken cancellationToken = default) =>
-		album.Tracks.Count == 0
-			? null
-			: await library.GetCoverThumbnailAsync(DownloadManager.ToTrack(album.Tracks[0]), CoverSize, cancellationToken);
+	public static Task<byte[]?> LoadCoverAsync(ILocalLibrary library, DownloadedAlbum album, CancellationToken cancellationToken = default) =>
+		library.GetAlbumCoverAsync(album.Tracks.Select(DownloadManager.ToTrack), CoverSize, cancellationToken);
 
 	private async Task LoadCoversAsync(IReadOnlyList<DownloadedAlbumItem> items, CancellationToken cancellationToken)
 	{
