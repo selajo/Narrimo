@@ -122,8 +122,67 @@ public sealed class AndroidPlayer : IPlayer
         _ => RepeatMode.Off,
     };
 
-    // Kopiert die Bytes aus Java – nur beim Titelwechsel abfragen, nicht ständig.
-    public byte[]? Artwork => _controller?.MediaMetadata?.ArtworkData?.ToArray();
+    /// <summary>
+    /// Zwischengespeichert: Das Cover aus Java zu kopieren dauert bei großen Bildern deutlich über 100 ms. Früher geschah das
+    /// bei jedem Statuswechsel (auch Play/Pause) auf dem UI-Thread; jetzt nur, wenn sich die Metadaten ändern, und im Hintergrund.
+    /// </summary>
+    public byte[]? Artwork { get; private set; }
+
+    // Zählt Metadaten-Änderungen, damit eine langsame Kopie für einen alten Titel kein neueres Cover überschreibt.
+    private int _artworkVersion;
+    private string? _artworkMediaId;
+
+    /// <summary>
+    /// Liest das Cover des aktuellen Titels neu. Muss auf dem UI-Thread laufen (der MediaController verlangt das);
+    /// nur das Kopieren der Bytes geschieht im Hintergrund. Danach meldet <see cref="TrackChanged"/> das neue Cover.
+    /// </summary>
+    private void RefreshArtwork()
+    {
+        var version = ++_artworkVersion;
+
+        // Anderer Titel: das alte Cover sofort verwerfen, sonst stünde es kurz beim neuen Titel.
+        var mediaId = _controller?.CurrentMediaItem?.MediaId;
+        if (mediaId != _artworkMediaId)
+        {
+            _artworkMediaId = mediaId;
+            Artwork = null;
+        }
+
+        if (_controller?.MediaMetadata is not { } metadata)
+        {
+            Artwork = null;
+            return;
+        }
+
+        // Das Java-Objekt ist unveränderlich und darf von einem anderen Thread gelesen werden.
+        _ = Task.Run(() => CopyArtwork(metadata.ArtworkData)).ContinueWith(
+            copy => MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (version != _artworkVersion || !copy.IsCompletedSuccessfully || SameBytes(Artwork, copy.Result))
+                {
+                    return;
+                }
+
+                Artwork = copy.Result;
+                TrackChanged?.Invoke(this, EventArgs.Empty);
+            }),
+            TaskScheduler.Default);
+    }
+
+    private static bool SameBytes(byte[]? a, byte[]? b) =>
+        a is null || b is null ? a == b : a.AsSpan().SequenceEqual(b);
+
+    /// <summary>
+    /// Die Bindung liefert das Cover als IList&lt;byte&gt; über einem Java-Array. LINQ-ToArray holt darauf jedes Byte
+    /// einzeln über JNI (bei 330 KB gut 0,3 s). Stattdessen das ganze Array auf einmal kopieren.
+    /// </summary>
+    private static byte[]? CopyArtwork(IList<byte>? data) => data switch
+    {
+        null => null,
+        byte[] bytes => bytes,
+        Android.Runtime.IJavaObject javaArray => Android.Runtime.JNIEnv.GetArray<byte>(javaArray.Handle),
+        _ => [.. data],
+    };
 
     public event EventHandler? StateChanged;
 
@@ -253,7 +312,18 @@ public sealed class AndroidPlayer : IPlayer
         var controller = (MediaController)(await future.AsTask(_context))!;
         controller.AddListener(new Listener(this));
         _controller = controller;
+        // Läuft schon etwas (App neu geöffnet, Wiedergabe lief im Hintergrund weiter), dessen Cover holen.
+        RefreshArtwork();
         return controller;
+    }
+
+    /// <summary>
+    /// Titel und Infos sofort melden; das Cover folgt, sobald es kopiert ist (zweites <see cref="TrackChanged"/>).
+    /// </summary>
+    private void OnTrackOrMetadataChanged()
+    {
+        RefreshArtwork();
+        TrackChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void UpdateState()
@@ -285,9 +355,9 @@ public sealed class AndroidPlayer : IPlayer
 
         void IPlayerListener.OnPlaybackStateChanged(int playbackState) => owner.UpdateState();
 
-        void IPlayerListener.OnMediaItemTransition(MediaItem? mediaItem, int reason) => owner.TrackChanged?.Invoke(owner, EventArgs.Empty);
+        void IPlayerListener.OnMediaItemTransition(MediaItem? mediaItem, int reason) => owner.OnTrackOrMetadataChanged();
 
-        void IPlayerListener.OnMediaMetadataChanged(MediaMetadata? mediaMetadata) => owner.TrackChanged?.Invoke(owner, EventArgs.Empty);
+        void IPlayerListener.OnMediaMetadataChanged(MediaMetadata? mediaMetadata) => owner.OnTrackOrMetadataChanged();
 
         void IPlayerListener.OnTimelineChanged(Timeline? timeline, int reason) => owner.QueueChanged?.Invoke(owner, EventArgs.Empty);
 
