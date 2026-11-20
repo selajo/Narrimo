@@ -90,6 +90,18 @@ public partial class PlaylistViewModel(
 	public partial IReadOnlyList<ImageSource>? Covers { get; set; }
 
 	/// <summary>
+	/// Album-Mosaik oder Titelbild.
+	/// </summary>
+	[ObservableProperty]
+	public partial PlaylistCoverStyle CoverStyle { get; set; }
+
+	/// <summary>
+	/// Variante des Titelbilds.
+	/// </summary>
+	[ObservableProperty]
+	public partial int CoverVariant { get; set; }
+
+	/// <summary>
 	/// True, sobald die Titel geladen sind; vorher zeigt die leere Liste noch keinen Hinweis.
 	/// </summary>
 	[ObservableProperty]
@@ -102,10 +114,12 @@ public partial class PlaylistViewModel(
 			Covers = covers.GetLast(id);
 			_playlist = await playlists.Store.GetAsync(id);
 			Title = _playlist?.Name ?? "";
+			CoverStyle = _playlist?.CoverStyle ?? PlaylistCoverStyle.Mosaic;
+			CoverVariant = _playlist?.CoverVariant ?? 0;
 			await LoadAsync();
 			if (Covers is null)
 			{
-				await ShuffleCoverAsync();
+				await ShuffleMosaicAsync();
 			}
 		}
 	}
@@ -159,10 +173,26 @@ public partial class PlaylistViewModel(
 	}
 
 	/// <summary>
-	/// Neue zufällige Alben für das Cover (Antippen des großen Covers).
+	/// Antippen des großen Covers: beim Mosaik neue zufällige Alben, beim Titelbild die nächste Farbvariante.
 	/// </summary>
 	[RelayCommand]
 	private async Task ShuffleCoverAsync()
+	{
+		if (_playlist?.CoverStyle == PlaylistCoverStyle.Generated)
+		{
+			await playlists.NextCoverVariantAsync(_playlist);
+			CoverVariant = _playlist.CoverVariant;
+		}
+		else
+		{
+			await ShuffleMosaicAsync();
+		}
+	}
+
+	/// <summary>
+	/// Neue zufällige Alben für das Mosaik. Auch bei einem Titelbild gemerkt, falls zurück auf das Mosaik gewechselt wird.
+	/// </summary>
+	private async Task ShuffleMosaicAsync()
 	{
 		if (_playlist is null)
 		{
@@ -229,16 +259,24 @@ public partial class PlaylistViewModel(
 		}
 
 		var rename = new SheetAction(AppResources.Rename, Icons.Edit);
+		var cover = new SheetAction(AppResources.ChangeCover, Icons.Image);
 		var share = new SheetAction(AppResources.Share, Icons.Share);
 		var export = new SheetAction(AppResources.SaveAsM3u, Icons.SaveAlt);
 		var delete = new SheetAction(AppResources.DeletePlaylist, Icons.Delete, isDestructive: true);
 
-		var chosen = await Dialogs.ChooseActionAsync(_playlist.Name, [rename, share, export, delete]);
+		var chosen = await Dialogs.ChooseActionAsync(_playlist.Name, [rename, cover, share, export, delete]);
 		if (chosen == rename)
 		{
 			if (await playlists.RenameAsync(_playlist) is { } name)
 			{
 				Title = name;
+			}
+		}
+		else if (chosen == cover)
+		{
+			if (await playlists.ChooseCoverAsync(_playlist))
+			{
+				CoverStyle = _playlist.CoverStyle;
 			}
 		}
 		else if (chosen == share)
@@ -277,7 +315,7 @@ public partial class PlaylistViewModel(
 			UpdateSummary();
 
 			// Der Titel kann im Mosaik gewesen sein.
-			await ShuffleCoverAsync();
+			await ShuffleMosaicAsync();
 		}
 	}
 

@@ -38,7 +38,8 @@
                                 <!-- Antippen würfelt neue Alben für das Cover -->
                                 <TapGestureRecognizer Command="{Binding ShuffleCoverCommand}" />
                             </Border.GestureRecognizers>
-                            <controls:PlaylistCoverView Covers="{Binding Covers}" IconSize="72" />
+                            <controls:PlaylistCoverView Covers="{Binding Covers}" Title="{Binding Title}" IconSize="72"
+                                                        CoverStyle="{Binding CoverStyle}" Variant="{Binding CoverVariant}" />
                         </Border>
 
                         <VerticalStackLayout Spacing="2" Margin="0,8,0,0">

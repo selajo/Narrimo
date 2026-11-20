@@ -141,6 +141,39 @@ public sealed class PlaylistService(IPlaylistStore store, ILocalLibrary library,
 	}
 
 	/// <summary>
+	/// "Cover ändern": Album-Mosaik oder Titelbild; die aktuelle Wahl ist abgehakt. True, wenn sich etwas geändert hat.
+	/// </summary>
+	public async Task<bool> ChooseCoverAsync(Playlist playlist)
+	{
+		var current = playlist.CoverStyle;
+		var mosaic = new SheetAction(AppResources.CoverMosaic, current == PlaylistCoverStyle.Mosaic ? Icons.Check : Icons.GridView);
+		var generated = new SheetAction(AppResources.CoverGenerated, current == PlaylistCoverStyle.Generated ? Icons.Check : Icons.Palette);
+
+		var chosen = await Dialogs.ChooseActionAsync(AppResources.ChangeCover, [mosaic, generated]);
+		var style = chosen == mosaic ? PlaylistCoverStyle.Mosaic
+			: chosen == generated ? PlaylistCoverStyle.Generated
+			: current;
+		if (style == current)
+		{
+			return false;
+		}
+
+		await store.SetCoverAsync(playlist.Id, style, playlist.CoverVariant);
+		playlist.CoverStyle = style;
+		Changed?.Invoke(this, EventArgs.Empty);
+		return true;
+	}
+
+	/// <summary>
+	/// Neue Farbvariante des Titelbilds (wird gespeichert).
+	/// </summary>
+	public async Task NextCoverVariantAsync(Playlist playlist)
+	{
+		playlist.CoverVariant++;
+		await store.SetCoverAsync(playlist.Id, playlist.CoverStyle, playlist.CoverVariant);
+	}
+
+	/// <summary>
 	/// Löscht nach Rückfrage; true, wenn gelöscht wurde. Die Titel selbst bleiben, wo sie sind.
 	/// </summary>
 	public async Task<bool> DeleteAsync(Playlist playlist)

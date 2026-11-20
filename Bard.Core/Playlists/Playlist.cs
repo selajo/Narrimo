@@ -17,6 +17,16 @@ public sealed class Playlist
     public DateTime CreatedAtUtc { get; set; }
 
     public DateTime UpdatedAtUtc { get; set; }
+
+    /// <summary>
+    /// Album-Mosaik (Voreinstellung) oder aus dem Namen berechnetes Titelbild.
+    /// </summary>
+    public PlaylistCoverStyle CoverStyle { get; set; }
+
+    /// <summary>
+    /// Variante des Titelbilds; "Neu würfeln" zählt sie weiter.
+    /// </summary>
+    public int CoverVariant { get; set; }
 }
 
 /// <summary>

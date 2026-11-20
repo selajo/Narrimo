@@ -69,6 +69,9 @@
   <data name="CancelDownload" xml:space="preserve">
     <value>Download abbrechen</value>
   </data>
+  <data name="ChangeCover" xml:space="preserve">
+    <value>Cover ändern</value>
+  </data>
   <data name="ChapterCountOne" xml:space="preserve">
     <value>1 Kapitel</value>
   </data>
@@ -110,6 +113,12 @@
   </data>
   <data name="CoverFolderHint" xml:space="preserve">
     <value>Cover-Bilder aus den Hörbuch-Ordnern anzeigen (z. B. cover.jpg), wenn in den Dateien selbst keins steckt. Dafür den Ordner „Audiobooks“ einmal freigeben.</value>
+  </data>
+  <data name="CoverGenerated" xml:space="preserve">
+    <value>Titelbild</value>
+  </data>
+  <data name="CoverMosaic" xml:space="preserve">
+    <value>Album-Mosaik</value>
   </data>
   <data name="Create" xml:space="preserve">
     <value>Anlegen</value>

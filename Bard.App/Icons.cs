@@ -56,4 +56,8 @@ public static class Icons
 	public const string PlaylistPlay = "\ue05f";
 	public const string PlaylistRemove = "\ueb80";
 	public const string Backup = "\ue864";
+	public const string GridView = "\ue9b0";
+	public const string Palette = "\ue40a";
+	public const string Check = "\ue5ca";
+	public const string Image = "\ue3f4";
 }

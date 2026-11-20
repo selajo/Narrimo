@@ -16,6 +16,11 @@ public interface IPlaylistStore
     Task RenameAsync(int playlistId, string name);
 
     /// <summary>
+    /// Merkt sich, welches Cover die Playlist zeigt (und welche Variante des Titelbilds).
+    /// </summary>
+    Task SetCoverAsync(int playlistId, PlaylistCoverStyle style, int variant);
+
+    /// <summary>
     /// Löscht die Playlist samt ihren Einträgen.
     /// </summary>
     Task DeleteAsync(int playlistId);
@@ -71,6 +76,14 @@ public sealed class SqlitePlaylistStore(string databasePath) : IPlaylistStore
         var playlist = new Playlist { Name = name.Trim(), CreatedAtUtc = now, UpdatedAtUtc = now };
         await _db.InsertAsync(playlist);
         return playlist;
+    }
+
+    public async Task SetCoverAsync(int playlistId, PlaylistCoverStyle style, int variant)
+    {
+        await EnsureInitializedAsync();
+        await _db.ExecuteAsync(
+            $"UPDATE {nameof(Playlist)} SET {nameof(Playlist.CoverStyle)} = ?, {nameof(Playlist.CoverVariant)} = ? WHERE {nameof(Playlist.Id)} = ?",
+            (int)style, variant, playlistId);
     }
 
     public async Task RenameAsync(int playlistId, string name)

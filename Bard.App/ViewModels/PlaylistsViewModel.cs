@@ -90,7 +90,8 @@ public partial class PlaylistsViewModel(PlaylistService playlists, PlaylistCover
 	{
 		try
 		{
-			foreach (var item in items)
+			// Titelbilder brauchen keine Album-Cover.
+			foreach (var item in items.Where(i => i.Playlist.CoverStyle == PlaylistCoverStyle.Mosaic))
 			{
 				var entries = await playlists.Store.GetEntriesAsync(item.Playlist.Id);
 				item.Covers = await covers.ShuffleAsync(item.Playlist.Id, entries, cancellationToken);
@@ -136,14 +137,22 @@ public partial class PlaylistsViewModel(PlaylistService playlists, PlaylistCover
 		var play = new SheetAction(AppResources.Play, Icons.Play);
 		var shuffle = new SheetAction(AppResources.Shuffle, Icons.Shuffle);
 		var rename = new SheetAction(AppResources.Rename, Icons.Edit);
+		var cover = new SheetAction(AppResources.ChangeCover, Icons.Image);
 		var share = new SheetAction(AppResources.Share, Icons.Share);
 		var export = new SheetAction(AppResources.SaveAsM3u, Icons.SaveAlt);
 		var delete = new SheetAction(AppResources.DeletePlaylist, Icons.Delete, isDestructive: true);
 
-		var chosen = await Dialogs.ChooseActionAsync(item.Playlist.Name, [play, shuffle, rename, share, export, delete]);
+		var chosen = await Dialogs.ChooseActionAsync(item.Playlist.Name, [play, shuffle, rename, cover, share, export, delete]);
 		if (chosen == play || chosen == shuffle)
 		{
 			await PlayAsync(item.Playlist, shuffle: chosen == shuffle);
+		}
+		else if (chosen == cover)
+		{
+			if (await playlists.ChooseCoverAsync(item.Playlist))
+			{
+				await LoadAsync();
+			}
 		}
 		else if (chosen == rename)
 		{

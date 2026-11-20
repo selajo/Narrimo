@@ -66,6 +66,20 @@ public sealed class PlaylistStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task SetCoverAsync_IsStored()
+    {
+        var store = new SqlitePlaylistStore(_dbPath);
+        var playlist = await store.CreateAsync("Mix");
+        Assert.Equal(PlaylistCoverStyle.Mosaic, playlist.CoverStyle);
+
+        await store.SetCoverAsync(playlist.Id, PlaylistCoverStyle.Generated, 3);
+
+        var loaded = await store.GetAsync(playlist.Id);
+        Assert.Equal(PlaylistCoverStyle.Generated, loaded!.CoverStyle);
+        Assert.Equal(3, loaded.CoverVariant);
+    }
+
+    [Fact]
     public void FromTrack_StoresDownloadedTrackAsSubsonic_WithoutCredentials()
     {
         var track = new Track("subsonic:42", "Song", "Artist", "Album", TimeSpan.FromSeconds(90),

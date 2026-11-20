@@ -69,6 +69,9 @@
   <data name="CancelDownload" xml:space="preserve">
     <value>Cancel download</value>
   </data>
+  <data name="ChangeCover" xml:space="preserve">
+    <value>Change cover</value>
+  </data>
   <data name="ChapterCountOne" xml:space="preserve">
     <value>1 chapter</value>
   </data>
@@ -110,6 +113,12 @@
   </data>
   <data name="CoverFolderHint" xml:space="preserve">
     <value>Show cover images from the audiobook folders (e.g. cover.jpg) when the files themselves don't contain one. To do so, grant access to the “Audiobooks” folder once.</value>
+  </data>
+  <data name="CoverGenerated" xml:space="preserve">
+    <value>Title artwork</value>
+  </data>
+  <data name="CoverMosaic" xml:space="preserve">
+    <value>Album mosaic</value>
   </data>
   <data name="Create" xml:space="preserve">
     <value>Create</value>
