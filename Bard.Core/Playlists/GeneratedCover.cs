@@ -73,13 +73,15 @@ public static class GeneratedCover
     }
 
     /// <summary>
-    /// Verlauf aus den ersten beiden Farben, Flecken aus allen. Die Helligkeit wird begrenzt, damit die weiße Schrift
-    /// lesbar bleibt – ein fast weißes Cover wird zu Hellgrau, ein schwarzes zu Dunkelgrau statt Schwarz.
+    /// Verlauf aus den ersten beiden (häufigsten) Farben, Flecken bevorzugt aus den häufigen Farben – so überwiegt im Bild,
+    /// was in der Playlist überwiegt. Die kräftigste echte Farbe bekommt immer einen Akzent, damit eine schwarz-weiße
+    /// Playlist mit einem roten Cover nicht ganz grau wird. Die Helligkeit wird begrenzt, damit die weiße Schrift
+    /// lesbar bleibt – Weiß wird zu Hellgrau, Schwarz zu Dunkelgrau.
     /// </summary>
     private static GeneratedCoverSpec FromPalette(Random random, IReadOnlyList<Hsl> palette)
     {
-        // Gemittelte Cover-Farben wirken matt; bunte Töne kräftiger machen, Grautöne bleiben grau.
-        palette = palette.Select(c => c.Saturation >= 0.12 ? c with { Saturation = Math.Max(c.Saturation, 0.6) } : c).ToList();
+        // Gemittelte Cover-Farben wirken matt: echte Farben kräftiger machen; Schwarz, Weiß und Grau bleiben, wie sie sind.
+        palette = palette.Select(c => CoverColors.IsChromatic(c) ? c with { Saturation = Math.Max(c.Saturation, 0.6) } : c).ToList();
 
         var first = palette[0];
         var second = palette.Count > 1 ? palette[1] : first with { Hue = Wrap(first.Hue + 25) };
@@ -88,17 +90,38 @@ public static class GeneratedCover
 
         var blobs = new List<CoverBlob>();
         var count = 3 + random.Next(2);
+        var accent = palette.FirstOrDefault(CoverColors.IsChromatic);
         for (var i = 0; i < count; i++)
         {
-            var color = palette[random.Next(palette.Count)];
+            var color = i == 0 && CoverColors.IsChromatic(accent) ? accent : palette[WeightedIndex(random, palette.Count)];
             blobs.Add(new CoverBlob(
                 X: random.NextDouble(),
                 Y: random.NextDouble() * 0.8,
-                Radius: 0.3 + random.NextDouble() * 0.35,
+                // Der Akzent etwas kleiner, damit er nicht das ganze Bild einfärbt.
+                Radius: (i == 0 ? 0.22 : 0.3) + random.NextDouble() * 0.3,
                 Color: WithLightness(color with { Saturation = Math.Min(1, color.Saturation * 1.15) }, 0.38, 0.66)));
         }
 
         return new GeneratedCoverSpec(from, to, blobs);
+    }
+
+    /// <summary>
+    /// Zufälliger Index, vordere (häufigere) Farben öfter: Gewicht 1, 1/2, 1/3 …
+    /// </summary>
+    private static int WeightedIndex(Random random, int count)
+    {
+        var total = Enumerable.Range(1, count).Sum(i => 1d / i);
+        var pick = random.NextDouble() * total;
+        for (var i = 0; i < count; i++)
+        {
+            pick -= 1d / (i + 1);
+            if (pick <= 0)
+            {
+                return i;
+            }
+        }
+
+        return count - 1;
     }
 
     private static Hsl WithLightness(Hsl color, double min, double max) =>

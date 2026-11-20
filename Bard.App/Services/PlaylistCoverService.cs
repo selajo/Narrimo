@@ -21,9 +21,9 @@ public sealed class PlaylistCoverService(ILocalLibrary library, SubsonicAccount 
 	/// <summary>
 	/// Aus so vielen Alben stammen die Farben des Titelbilds.
 	/// </summary>
-	private const int PaletteAlbums = 3;
+	private const int PaletteAlbums = 8;
 
-	private readonly Dictionary<string, IReadOnlyList<Hsl>> _albumColors = [];
+	private readonly Dictionary<string, IReadOnlyList<Rgb>> _albumPixels = [];
 	private readonly Dictionary<int, IReadOnlyList<Hsl>> _lastPalettes = [];
 
 	/// <summary>
@@ -32,49 +32,53 @@ public sealed class PlaylistCoverService(ILocalLibrary library, SubsonicAccount 
 	public IReadOnlyList<Hsl>? GetLastPalette(int playlistId) => _lastPalettes.GetValueOrDefault(playlistId);
 
 	/// <summary>
-	/// Farben für das Titelbild: aus bis zu drei Alben der Playlist je die prägenden Farben, abwechselnd gemischt.
-	/// Welche Alben, hängt vom Namen und der Variante ab – "Neu würfeln" wählt also auch andere Alben.
-	/// Leer, wenn kein Album ein Cover hat; dann nimmt das Titelbild die Farben aus dem Namen.
+	/// Farben für das Titelbild: die prägenden Farben aus den Covern von bis zu acht Alben der Playlist, gemeinsam
+	/// ermittelt und nach der Zahl der Titel je Album gewichtet – was in der Playlist überwiegt, überwiegt im Bild.
+	/// Bei mehr Alben hängt die Auswahl vom Namen und der Variante ab. Leer, wenn kein Album ein Cover hat;
+	/// dann nimmt das Titelbild die Farben aus dem Namen.
 	/// </summary>
 	public async Task<IReadOnlyList<Hsl>> GetPaletteAsync(Playlist playlist, IReadOnlyList<PlaylistEntry> entries, CancellationToken cancellationToken = default)
 	{
 		var random = new Random(GeneratedCover.StableHash($"{playlist.Name.Trim().ToUpperInvariant()}#{playlist.CoverVariant}"));
-		var perAlbum = new List<IReadOnlyList<Hsl>>();
+		var tracksPerAlbum = entries.GroupBy(PlaylistCovers.AlbumKey).ToDictionary(g => g.Key, g => g.Count());
+		var weighted = new List<(Rgb, double)>();
+		var albums = 0;
 		foreach (var entry in PlaylistCovers.ShuffledAlbums(entries, random).Take(MaxAlbumsTried))
 		{
-			if (await GetAlbumColorsAsync(entry, cancellationToken) is { Count: > 0 } colors)
+			var pixels = await GetAlbumPixelsAsync(entry, cancellationToken);
+			if (pixels.Count == 0)
 			{
-				perAlbum.Add(colors);
-				if (perAlbum.Count == PaletteAlbums)
-				{
-					break;
-				}
+				continue;
+			}
+
+			// Jedes Cover zählt gleich viel (unabhängig von seiner Auflösung), mal die Zahl seiner Titel.
+			var weight = (double)tracksPerAlbum[PlaylistCovers.AlbumKey(entry)] / pixels.Count;
+			weighted.AddRange(pixels.Select(p => (p, weight)));
+			if (++albums == PaletteAlbums)
+			{
+				break;
 			}
 		}
 
-		// Erst die wichtigste Farbe jedes Albums, dann die zweitwichtigste usw.
-		var palette = Enumerable.Range(0, perAlbum.Count == 0 ? 0 : perAlbum.Max(c => c.Count))
-			.SelectMany(rank => perAlbum.Where(c => rank < c.Count).Select(c => c[rank]))
-			.Take(5)
-			.ToList();
+		var palette = await Task.Run(() => CoverColors.Dominant(weighted, 5), cancellationToken);
 		_lastPalettes[playlist.Id] = palette;
 		return palette;
 	}
 
-	private async Task<IReadOnlyList<Hsl>> GetAlbumColorsAsync(PlaylistEntry entry, CancellationToken cancellationToken)
+	private async Task<IReadOnlyList<Rgb>> GetAlbumPixelsAsync(PlaylistEntry entry, CancellationToken cancellationToken)
 	{
 		var key = PlaylistCovers.AlbumKey(entry);
-		if (_albumColors.TryGetValue(key, out var cached))
+		if (_albumPixels.TryGetValue(key, out var cached))
 		{
 			return cached;
 		}
 
-		IReadOnlyList<Hsl> colors = [];
+		IReadOnlyList<Rgb> colors = [];
 		try
 		{
 			if (await GetCoverBytesAsync(entry, cancellationToken) is { } bytes)
 			{
-				colors = await Task.Run(() => CoverColors.Dominant(CoverPixels.Read(bytes)), cancellationToken);
+				colors = await Task.Run(() => CoverPixels.Read(bytes), cancellationToken);
 			}
 		}
 		catch (OperationCanceledException)
@@ -86,7 +90,7 @@ public sealed class PlaylistCoverService(ILocalLibrary library, SubsonicAccount 
 			// Cover nicht lesbar: dann eben ein anderes Album.
 		}
 
-		_albumColors[key] = colors;
+		_albumPixels[key] = colors;
 		return colors;
 	}
 

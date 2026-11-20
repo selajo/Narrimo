@@ -57,16 +57,53 @@ public sealed class GeneratedCoverTests
     }
 
     [Fact]
-    public void Dominant_PrefersVividColorOverLargerGreyArea()
+    public void Dominant_VividColorWinsAtEqualArea_ButLargerGreyAreaWins()
     {
-        // 60 % Grau, 40 % kräftiges Violett: Violett prägt das Cover.
-        var pixels = Enumerable.Repeat(new Rgb(128, 128, 128), 60).Concat(Enumerable.Repeat(new Rgb(140, 40, 200), 40));
+        var violet = new Rgb(140, 40, 200);
+        var grey = new Rgb(128, 128, 128);
 
-        var colors = CoverColors.Dominant(pixels);
+        var equal = CoverColors.Dominant(Enumerable.Repeat(grey, 50).Concat(Enumerable.Repeat(violet, 50)));
+        var mostlyGrey = CoverColors.Dominant(Enumerable.Repeat(grey, 70).Concat(Enumerable.Repeat(violet, 30)));
 
-        Assert.Equal(2, colors.Count);
-        Assert.InRange(colors[0].Hue, 270, 290);
-        Assert.Equal(0, colors[1].Saturation);
+        Assert.InRange(equal[0].Hue, 270, 290);
+        Assert.Equal(0, mostlyGrey[0].Saturation);
+    }
+
+    [Fact]
+    public void Dominant_NearBlackWithTint_CountsAsBlack()
+    {
+        // Fast schwarz mit leichtem Rotstich (wie der dunkle Rand vieler Cover): rechnerisch hohe Sättigung, aber kein echter Farbton.
+        var colors = CoverColors.Dominant(Enumerable.Repeat(new Rgb(20, 4, 12), 100));
+
+        Assert.Equal(new Hsl(0, 0, colors[0].Lightness), colors[0]);
+        Assert.False(CoverColors.IsChromatic(colors[0]));
+    }
+
+    [Fact]
+    public void Dominant_Weighted_MajorityOfCoversDecides()
+    {
+        // Drei schwarz-weiße Cover, eins mit blauem Himmel: Schwarz/Weiß prägen, Blau ist nur ein Akzent.
+        var bw = Enumerable.Range(0, 3).SelectMany(_ => Enumerable.Repeat(new Rgb(15, 15, 15), 50).Concat(Enumerable.Repeat(new Rgb(235, 235, 235), 50)));
+        var blue = Enumerable.Repeat(new Rgb(60, 110, 200), 100);
+
+        var colors = CoverColors.Dominant(bw.Concat(blue).Select(p => (p, 1d)), 5);
+
+        Assert.False(CoverColors.IsChromatic(colors[0]));
+        Assert.Contains(colors, CoverColors.IsChromatic);
+    }
+
+    [Fact]
+    public void Create_WithMostlyGreyPalette_KeepsGradientGrey_AndAccentsTheColor()
+    {
+        var black = new Hsl(0, 0, 0.06);
+        var white = new Hsl(0, 0, 0.92);
+        var blue = new Hsl(220, 0.55, 0.5);
+
+        var spec = GeneratedCover.Create("Metal Queens", 0, [black, white, blue]);
+
+        Assert.Equal(0, spec.From.Saturation);
+        Assert.Equal(0, spec.To.Saturation);
+        Assert.Equal(220, spec.Blobs[0].Color.Hue); // der Akzent
     }
 
     [Fact]
