@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Automatische Sicherung bis Android 11; ab Android 12 gilt data_extraction_rules.xml (gleicher Inhalt). -->
+<full-backup-content>
+	<!-- Hörverlauf, Playlisten, Hörbuch-Fortschritt, Downloads. Der Songtext-Cache liegt in lyrics.db und bleibt draußen. -->
+	<include domain="file" path="bard.db" />
+	<include domain="sharedpref" path="." />
+	<!-- SecureStorage (Subsonic-Passwort): Der Schlüssel liegt im Keystore und wird nicht mitgesichert,
+	     wiederhergestellt wäre die Datei unlesbar. Nach einer Neuinstallation also nur das Passwort neu eingeben. -->
+	<exclude domain="sharedpref" path="de.brosef.bard.microsoft.maui.essentials.preferences.xml" />
+</full-backup-content>

@@ -1,6 +1,7 @@
 using Bard.App.Services;
 using Bard.App.ViewModels;
 using Bard.Core.Audiobooks;
+using Bard.Core.Backup;
 using Bard.Core.Downloads;
 using Bard.Core.History;
 using Bard.Core.Library;
@@ -34,8 +35,9 @@ public static class MauiProgram
 		builder.Services.AddSingleton<SubsonicAccount>();
 		builder.Services.AddSingleton<IDownloadStore>(_ =>
 			new SqliteDownloadStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
+		// Eigene Datenbank, damit der Cache nicht in die Android-Sicherung wandert (siehe Platforms/Android/Resources/xml).
 		builder.Services.AddSingleton<ILyricsStore>(_ =>
-			new SqliteLyricsStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
+			new SqliteLyricsStore(Path.Combine(FileSystem.AppDataDirectory, "lyrics.db"), Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
 		builder.Services.AddSingleton(services =>
 		{
 			var account = services.GetRequiredService<SubsonicAccount>();
@@ -51,6 +53,8 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IPlaylistStore>(_ =>
 			new SqlitePlaylistStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
 		builder.Services.AddSingleton<PlaylistService>();
+		builder.Services.AddSingleton(_ => new AppBackup(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
+		builder.Services.AddSingleton<BackupService>();
 		builder.Services.AddSingleton<PlaylistCoverService>();
 		// Hörbuch-Kapitel zählen nicht für den Jahresrückblick.
 		builder.Services.AddSingleton(services =>

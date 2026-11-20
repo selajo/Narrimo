@@ -32,11 +32,13 @@ public partial class SettingsViewModel : ObservableObject
 {
 	private readonly SubsonicAccount _account;
 	private readonly IFolderCovers _folderCovers;
+	private readonly BackupService _backup;
 
-	public SettingsViewModel(SubsonicAccount account, IFolderCovers folderCovers)
+	public SettingsViewModel(SubsonicAccount account, IFolderCovers folderCovers, BackupService backup)
 	{
 		_account = account;
 		_folderCovers = folderCovers;
+		_backup = backup;
 		CoverFolder = folderCovers.GrantedFolderName;
 		ThemeOptions =
 		[
@@ -117,6 +119,12 @@ public partial class SettingsViewModel : ObservableObject
 			CoverFolder = _folderCovers.GrantedFolderName;
 		}
 	}
+
+	[RelayCommand]
+	private Task BackupAsync() => _backup.SaveAsync();
+
+	[RelayCommand]
+	private Task RestoreAsync() => _backup.RestoreAsync();
 
 	[ObservableProperty]
 	public partial string ServerUrl { get; set; } = "";

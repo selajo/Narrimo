@@ -220,7 +220,7 @@ public sealed class PlaylistService(IPlaylistStore store, ILocalLibrary library,
 	{
 		var text = await ToM3uAsync(playlist.Name, await store.GetEntriesAsync(playlist.Id));
 		using var stream = new MemoryStream(new UTF8Encoding(false).GetBytes(text));
-		await SaveAsync(M3uPlaylist.FileName(playlist.Name), stream);
+		await SaveFileAsync(M3uPlaylist.FileName(playlist.Name), stream);
 	}
 
 	/// <summary>
@@ -249,7 +249,7 @@ public sealed class PlaylistService(IPlaylistStore store, ILocalLibrary library,
 		}
 
 		stream.Position = 0;
-		await SaveAsync($"Bard-Playlists-{DateTime.Now:yyyy-MM-dd}.zip", stream);
+		await SaveFileAsync($"Bard-Playlists-{DateTime.Now:yyyy-MM-dd}.zip", stream);
 	}
 
 	/// <summary>
@@ -353,6 +353,11 @@ public sealed class PlaylistService(IPlaylistStore store, ILocalLibrary library,
 	}
 
 	/// <summary>
+	/// Für Änderungen von außen, z. B. nach dem Wiederherstellen einer Sicherung.
+	/// </summary>
+	public void NotifyChanged() => Changed?.Invoke(this, EventArgs.Empty);
+
+	/// <summary>
 	/// Kurzer Hinweis unten am Bildschirm, der von selbst verschwindet.
 	/// </summary>
 	public static Task ToastAsync(string text) => Toast.Make(text).Show();
@@ -399,7 +404,10 @@ public sealed class PlaylistService(IPlaylistStore store, ILocalLibrary library,
 		}
 	}
 
-	private static async Task SaveAsync(string fileName, Stream stream)
+	/// <summary>
+	/// Speichern-Dialog des Systems; meldet Erfolg als Hinweis und Fehler als Dialog (Abbrechen bleibt stumm).
+	/// </summary>
+	public static async Task SaveFileAsync(string fileName, Stream stream)
 	{
 		var result = await FileSaver.Default.SaveAsync(fileName, stream);
 		if (result.IsSuccessful)

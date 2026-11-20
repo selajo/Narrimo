@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Automatische Sicherung ab Android 12: in das Google-Konto und beim Umzug auf ein neues Gerät. -->
+<data-extraction-rules>
+	<cloud-backup>
+		<!-- Hörverlauf, Playlisten, Hörbuch-Fortschritt, Downloads. Der Songtext-Cache liegt in lyrics.db und bleibt draußen. -->
+		<include domain="file" path="bard.db" />
+		<include domain="sharedpref" path="." />
+		<!-- SecureStorage (Subsonic-Passwort): Der Schlüssel liegt im Keystore und wird nicht mitgesichert,
+		     wiederhergestellt wäre die Datei unlesbar. Nach einer Neuinstallation also nur das Passwort neu eingeben. -->
+		<exclude domain="sharedpref" path="de.brosef.bard.microsoft.maui.essentials.preferences.xml" />
+	</cloud-backup>
+	<device-transfer>
+		<!-- Hörverlauf, Playlisten, Hörbuch-Fortschritt, Downloads. Der Songtext-Cache liegt in lyrics.db und bleibt draußen. -->
+		<include domain="file" path="bard.db" />
+		<include domain="sharedpref" path="." />
+		<!-- SecureStorage (Subsonic-Passwort): Der Schlüssel liegt im Keystore und wird nicht mitgesichert,
+		     wiederhergestellt wäre die Datei unlesbar. Nach einer Neuinstallation also nur das Passwort neu eingeben. -->
+		<exclude domain="sharedpref" path="de.brosef.bard.microsoft.maui.essentials.preferences.xml" />
+	</device-transfer>
+</data-extraction-rules>

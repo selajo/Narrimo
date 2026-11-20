@@ -738,4 +738,34 @@
   <data name="CoversDenied" xml:space="preserve">
     <value>{0} Datei(en) ohne Cover übersprungen, weil Android das Ändern nicht erlaubt hat.</value>
   </data>
+  <data name="HeaderBackup" xml:space="preserve">
+    <value>DATENSICHERUNG</value>
+  </data>
+  <data name="BackupHint" xml:space="preserve">
+    <value>Hörverlauf für den Jahresrückblick, Playlisten und Hörbuch-Fortschritt als Datei sichern – etwa vor einer Neuinstallation. Beim Wiederherstellen kommt nur dazu, was noch fehlt. Ist die Gerätesicherung von Android eingeschaltet, landen diese Daten außerdem automatisch in deinem Google-Konto.</value>
+  </data>
+  <data name="BackUpData" xml:space="preserve">
+    <value>Sichern</value>
+  </data>
+  <data name="RestoreData" xml:space="preserve">
+    <value>Wiederherstellen</value>
+  </data>
+  <data name="RestoreBackup" xml:space="preserve">
+    <value>Sicherung wiederherstellen</value>
+  </data>
+  <data name="RestoreFailed" xml:space="preserve">
+    <value>Wiederherstellen fehlgeschlagen</value>
+  </data>
+  <data name="NotABackupFile" xml:space="preserve">
+    <value>Die Datei ist keine Sicherung von Bard.</value>
+  </data>
+  <data name="BackupFromNewerVersion" xml:space="preserve">
+    <value>Die Sicherung stammt aus einer neueren Version von Bard. Aktualisiere die App und versuche es dann noch mal.</value>
+  </data>
+  <data name="RestoreNothingNew" xml:space="preserve">
+    <value>Alles aus der Sicherung war schon da</value>
+  </data>
+  <data name="RestoredSummary" xml:space="preserve">
+    <value>Wiederhergestellt – Wiedergaben: {0}, Playlisten: {1}, Hörbücher: {2}</value>
+  </data>
 </root>

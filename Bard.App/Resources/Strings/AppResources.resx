@@ -738,4 +738,34 @@
   <data name="CoversDenied" xml:space="preserve">
     <value>{0} file(s) without a cover were skipped because Android did not allow changing them.</value>
   </data>
+  <data name="HeaderBackup" xml:space="preserve">
+    <value>BACKUP</value>
+  </data>
+  <data name="BackupHint" xml:space="preserve">
+    <value>Save your listening history for the year in review, your playlists and audiobook progress to a file – for example before reinstalling. Restoring only adds what is missing. If Android device backup is turned on, this data is also backed up to your Google account automatically.</value>
+  </data>
+  <data name="BackUpData" xml:space="preserve">
+    <value>Back up</value>
+  </data>
+  <data name="RestoreData" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="RestoreBackup" xml:space="preserve">
+    <value>Restore backup</value>
+  </data>
+  <data name="RestoreFailed" xml:space="preserve">
+    <value>Restore failed</value>
+  </data>
+  <data name="NotABackupFile" xml:space="preserve">
+    <value>This file is not a Bard backup.</value>
+  </data>
+  <data name="BackupFromNewerVersion" xml:space="preserve">
+    <value>This backup was made by a newer version of Bard. Update the app and try again.</value>
+  </data>
+  <data name="RestoreNothingNew" xml:space="preserve">
+    <value>Everything in the backup was already there</value>
+  </data>
+  <data name="RestoredSummary" xml:space="preserve">
+    <value>Restored – plays: {0}, playlists: {1}, audiobooks: {2}</value>
+  </data>
 </root>
