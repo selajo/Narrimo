@@ -186,7 +186,6 @@ public partial class SubsonicAlbumViewModel(
 		}
 
 		await player.PlayAsync(queue, startIndex);
-		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 
 	/// <summary>

@@ -142,7 +142,6 @@ public partial class SubsonicArtistViewModel(
 			await tracker.StopTrackingAsync();
 			await player.SetShuffleAsync(shuffle);
 			await player.PlayAsync(queue, shuffle ? Random.Shared.Next(queue.Count) : 0);
-			await Shell.Current.GoToAsync(nameof(PlayerPage));
 		}
 		catch (Exception ex)
 		{

@@ -139,7 +139,6 @@ public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, 
 		}
 
 		await player.PlayAsync(Tracks.Select(t => t.Track).ToList(), startIndex);
-		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 
 	/// <summary>

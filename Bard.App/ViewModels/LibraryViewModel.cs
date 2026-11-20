@@ -306,7 +306,6 @@ public partial class LibraryViewModel : ObservableObject
 		}
 
 		await _player.PlayAsync(queue, startIndex);
-		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 
 	private async Task ShowActionsAsync(TrackItem item)

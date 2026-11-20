@@ -135,7 +135,6 @@ public partial class AudiobooksViewModel(
 	private async Task PlayAsync(AudiobookItem item)
 	{
 		await tracker.PlayAsync(item.Book);
-		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 
 	private async Task ShowBooksAsync()

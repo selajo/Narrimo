@@ -128,7 +128,6 @@ public partial class DownloadedAlbumViewModel(
 		}
 
 		await player.PlayAsync(queue, startIndex);
-		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 
 	private void OnTrackChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);

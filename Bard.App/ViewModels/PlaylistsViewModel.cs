@@ -207,6 +207,5 @@ public partial class PlaylistsViewModel(PlaylistService playlists, PlaylistCover
 		await tracker.StopTrackingAsync();
 		await player.SetShuffleAsync(shuffle);
 		await player.PlayAsync(tracks, shuffle ? Random.Shared.Next(tracks.Count) : 0);
-		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 }

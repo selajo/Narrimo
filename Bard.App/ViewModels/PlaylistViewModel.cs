@@ -276,7 +276,6 @@ public partial class PlaylistViewModel(
 		}
 
 		await player.PlayAsync(available.Select(t => t.Track!).ToList(), startIndex);
-		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 
 	/// <summary>
