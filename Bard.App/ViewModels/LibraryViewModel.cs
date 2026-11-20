@@ -234,6 +234,19 @@ public partial class LibraryViewModel : ObservableObject
 			_coverLoading?.Cancel();
 			_coverLoading = new CancellationTokenSource();
 			_ = LoadCoversAsync(_coverLoading.Token);
+
+			// Downloads, die die App nicht (mehr) kennt (z. B. nach einer Neuinstallation), gleich wieder aufnehmen,
+			// damit Download-Übersicht und Subsonic-Seiten sie zeigen. Fehler stören die Bibliothek nicht.
+			_ = Task.Run(async () =>
+			{
+				try
+				{
+					await _downloads.AdoptLocalFilesAsync(tracks);
+				}
+				catch (Exception)
+				{
+				}
+			});
 		}
 		catch (Exception ex)
 		{

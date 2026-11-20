@@ -182,7 +182,7 @@ public partial class SubsonicArtistViewModel(
 			else if (action == DeleteAction
 				&& await Dialogs.ConfirmAsync(AppResources.ConfirmDeleteDownloadTitle, string.Format(AppResources.ConfirmDeleteAlbumDownload, item.Album.Name), AppResources.Delete, isDestructive: true))
 			{
-				await downloads.DeleteAlbumAsync(item.Album.Id);
+				await downloads.DeleteAlbumAsync(item.Album);
 				await UpdateDownloadInfoAsync();
 			}
 
@@ -222,10 +222,10 @@ public partial class SubsonicArtistViewModel(
 
 	private async Task UpdateDownloadInfoAsync()
 	{
-		var downloaded = (await downloads.GetDownloadedAlbumsAsync()).ToDictionary(a => a.AlbumId, a => a.Tracks.Count);
+		var downloaded = await downloads.GetDownloadedAlbumsAsync();
 		foreach (var item in Albums)
 		{
-			item.DownloadedCount = downloaded.GetValueOrDefault(item.Album.Id);
+			item.DownloadedCount = DownloadManager.DownloadedCount(downloaded, item.Album);
 			item.IsDownloaded = item.DownloadedCount >= item.Album.SongCount;
 			item.DownloadInfo = item.DownloadedCount switch
 			{

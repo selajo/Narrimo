@@ -186,6 +186,7 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 		{
 			IsLoading = true;
 			Error = "";
+			await AdoptLocalFilesAsync();
 			var albums = await downloads.GetDownloadedAlbumsAsync();
 			Albums.Clear();
 			foreach (var album in albums)
@@ -208,6 +209,25 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 		finally
 		{
 			IsLoading = false;
+		}
+	}
+
+	/// <summary>
+	/// Dateien in Music/Bard/, die die App nicht (mehr) kennt – etwa nach einer Neuinstallation – mit aufnehmen.
+	/// Ohne Leseberechtigung bleibt es bei den bekannten Downloads.
+	/// </summary>
+	private async Task AdoptLocalFilesAsync()
+	{
+		try
+		{
+			if (await library.RequestAccessAsync())
+			{
+				await downloads.AdoptLocalFilesAsync(await library.GetTracksAsync());
+			}
+		}
+		catch (Exception)
+		{
+			// Bibliothek nicht lesbar: die bekannten Downloads trotzdem zeigen.
 		}
 	}
 

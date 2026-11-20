@@ -119,10 +119,17 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     /// </summary>
     public async Task<IReadOnlyList<DownloadedAlbum>> GetDownloadedAlbumsAsync()
     {
+        var all = await store.GetAllAsync();
+        // Eine gefundene Datei, die inzwischen (z. B. durch einen gleichzeitig fertig gewordenen Download) einem Titel zugeordnet ist, nicht doppelt zeigen.
+        var linked = all.Where(t => !t.TrackId.StartsWith(FoundFilePrefix, StringComparison.Ordinal)).Select(t => MediaId(t.LocalUri)).ToHashSet();
         var existing = new List<DownloadedTrack>();
-        foreach (var track in await store.GetAllAsync())
+        foreach (var track in all)
         {
-            if (writer.Exists(new Uri(track.LocalUri)))
+            if (track.TrackId.StartsWith(FoundFilePrefix, StringComparison.Ordinal) && linked.Contains(MediaId(track.LocalUri)))
+            {
+                await store.DeleteAsync(track.TrackId);
+            }
+            else if (writer.Exists(new Uri(track.LocalUri)))
             {
                 existing.Add(track);
             }
@@ -148,12 +155,60 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     }
 
     /// <summary>
-    /// Ergänzt Titel/Album bei Downloads aus älteren Versionen, die das noch nicht gespeichert haben.
+    /// Kennung für eine Datei aus Music/Bard/, die die App nicht selbst eingetragen hat, z. B. "file:Music/Bard/Spiritbox/Tsunami Sea/01 - Black Rainbow.mp3".
+    /// </summary>
+    public const string FoundFilePrefix = "file:";
+
+    /// <summary>
+    /// Album-Kennung für solche Dateien: der Ordner, in dem sie liegen.
+    /// </summary>
+    public const string FolderAlbumPrefix = "folder:";
+
+    /// <summary>
+    /// Nimmt Dateien aus Music/Bard/ in die Download-Übersicht auf, die die App nicht (mehr) kennt –
+    /// z. B. nach einer Neuinstallation, bei der die Datenbank verloren ging, die Dateien aber blieben.
+    /// Sie werden nach Ordner zu Alben gruppiert und später beim Öffnen bzw. Laden des Subsonic-Albums
+    /// wieder dem richtigen Titel zugeordnet (<see cref="FillMissingMetadataAsync"/>).
+    /// </summary>
+    /// <param name="localTracks">Alle Titel der lokalen Bibliothek; nur die aus Music/Bard/ zählen.</param>
+    public async Task AdoptLocalFilesAsync(IEnumerable<Track> localTracks)
+    {
+        var known = (await store.GetAllAsync()).Select(t => MediaId(t.LocalUri)).ToHashSet();
+        foreach (var track in localTracks)
+        {
+            if (track.Folder is not { } folder || !IsBardDownloadFolder(folder) || !known.Add(MediaId(track.StreamUri.ToString())))
+            {
+                continue;
+            }
+
+            await store.SaveAsync(new DownloadedTrack
+            {
+                TrackId = FoundFileId(folder, FileNameOf(track)),
+                LocalUri = track.StreamUri.ToString(),
+                Title = track.Title,
+                Artist = track.AlbumArtist ?? track.Artist,
+                AlbumId = FolderAlbumPrefix + folder,
+                AlbumName = track.Album ?? folder.TrimEnd('/').Split('/')[^1],
+                TrackNumber = track.TrackNumber,
+                DiscNumber = track.DiscNumber,
+                DurationSeconds = track.Duration is { } duration ? (int)duration.TotalSeconds : null,
+                Genre = track.Genre,
+                Year = track.Year,
+                SizeBytes = track.SizeBytes ?? 0,
+                DownloadedAtUtc = DateTime.UtcNow,
+            });
+        }
+    }
+
+    /// <summary>
+    /// Ergänzt Titel/Album bei Downloads aus älteren Versionen, die das noch nicht gespeichert haben, und ordnet
+    /// gefundene Dateien (<see cref="AdoptLocalFilesAsync"/>) wieder ihrem Subsonic-Titel zu.
     /// </summary>
     public async Task FillMissingMetadataAsync(SubsonicAlbum album, IReadOnlyList<SubsonicSong> songs)
     {
         foreach (var song in songs)
         {
+            await TryRelinkFoundFileAsync(album, song);
             if (await store.GetAsync(SubsonicClient.TrackId(song.Id)) is { AlbumId: null } track)
             {
                 track.Title = song.Title;
@@ -190,8 +245,8 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     /// </summary>
     public async Task DeleteLocalFileAsync(Uri localUri)
     {
-        var mediaId = localUri.Segments.LastOrDefault();
-        var entry = (await store.GetAllAsync()).FirstOrDefault(t => new Uri(t.LocalUri).Segments.LastOrDefault() == mediaId);
+        var mediaId = MediaId(localUri.ToString());
+        var entry = (await store.GetAllAsync()).FirstOrDefault(t => MediaId(t.LocalUri) == mediaId);
 
         await writer.DeleteAsync(localUri);
         if (entry is not null)
@@ -213,6 +268,29 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
             await writer.DeleteAsync(new Uri(track.LocalUri));
             await store.DeleteAsync(trackId);
         }
+    }
+
+    /// <summary>
+    /// Wie viele Titel des Albums heruntergeladen sind – auch gefundene Dateien im Albumordner, die noch keinem Titel zugeordnet sind.
+    /// </summary>
+    public static int DownloadedCount(IEnumerable<DownloadedAlbum> downloaded, SubsonicAlbum album)
+    {
+        var folderId = FolderAlbumId(album);
+        return downloaded.Where(a => a.AlbumId == album.Id || a.AlbumId == folderId).Sum(a => a.Tracks.Count);
+    }
+
+    /// <summary>
+    /// Album-Kennung, unter der gefundene Dateien aus dem Ordner dieses Albums stehen.
+    /// </summary>
+    public static string FolderAlbumId(SubsonicAlbum album) => FolderAlbumPrefix + AlbumFolder(album);
+
+    /// <summary>
+    /// Löscht alle heruntergeladenen Titel des Albums, auch gefundene Dateien aus seinem Ordner.
+    /// </summary>
+    public async Task DeleteAlbumAsync(SubsonicAlbum album)
+    {
+        await DeleteAlbumAsync(album.Id);
+        await DeleteAlbumAsync(FolderAlbumId(album));
     }
 
     /// <summary>
@@ -261,6 +339,8 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
                 var missing = new List<SubsonicSong>();
                 foreach (var song in songs)
                 {
+                    // Liegt die Datei schon im Ordner (z. B. aus einer früheren Installation), nicht doppelt laden.
+                    await TryRelinkFoundFileAsync(album, song);
                     if (await IsDownloadedAsync(SubsonicClient.TrackId(song.Id)))
                     {
                         status = status with { Done = status.Done + 1, BytesDone = status.BytesDone + (song.Size ?? 0) };
@@ -272,7 +352,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
                 }
 
                 status = Report(status with { Phase = DownloadPhase.Running });
-                var folder = $"{RootFolder}{SanitizeFileName(album.Artist ?? "Unbekannt")}/{SanitizeFileName(album.Name)}/";
+                var folder = AlbumFolder(album);
 
                 foreach (var song in missing)
                 {
@@ -344,6 +424,61 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         // Erst nach dem Aufräumen melden, damit HasActiveDownloads beim Empfänger schon stimmt.
         StatusChanged?.Invoke(this, status);
         return status.Phase;
+    }
+
+    /// <summary>
+    /// Ordner, in dem die Titel des Albums landen, z. B. "Music/Bard/Spiritbox/Tsunami Sea/".
+    /// </summary>
+    public static string AlbumFolder(SubsonicAlbum album) =>
+        $"{RootFolder}{SanitizeFileName(album.Artist ?? "Unbekannt")}/{SanitizeFileName(album.Name)}/";
+
+    private static string FoundFileId(string folder, string fileName) => $"{FoundFilePrefix}{folder}{fileName}";
+
+    // Die lokale Bibliothek baut die ID als "local:<Ordner><Datei>".
+    private static string FileNameOf(Track track) =>
+        track.Folder is { } folder && track.Id.StartsWith($"local:{folder}", StringComparison.Ordinal)
+            ? track.Id[$"local:{folder}".Length..]
+            : track.Id;
+
+    /// <summary>
+    /// Die Adressen können sich im Speicher-Namen unterscheiden ("external" vs. "external_primary"),
+    /// deshalb wird über die Datei-ID am Ende verglichen.
+    /// </summary>
+    private static string? MediaId(string uri) => new Uri(uri).Segments.LastOrDefault();
+
+    /// <summary>
+    /// Macht aus einer gefundenen Datei, die genau so heißt, wie der Download des Titels heißen würde, wieder einen Download dieses Titels.
+    /// </summary>
+    private async Task TryRelinkFoundFileAsync(SubsonicAlbum album, SubsonicSong song)
+    {
+        if (await store.GetAsync(FoundFileId(AlbumFolder(album), FileName(song))) is not { } found)
+        {
+            return;
+        }
+
+        await store.DeleteAsync(found.TrackId);
+        var trackId = SubsonicClient.TrackId(song.Id);
+        if (!writer.Exists(new Uri(found.LocalUri)) || await IsDownloadedAsync(trackId))
+        {
+            return;
+        }
+
+        await store.SaveAsync(new DownloadedTrack
+        {
+            TrackId = trackId,
+            LocalUri = found.LocalUri,
+            Title = song.Title,
+            Artist = album.Artist ?? song.Artist,
+            AlbumId = album.Id,
+            AlbumName = album.Name,
+            TrackNumber = song.Track,
+            DiscNumber = song.DiscNumber,
+            DurationSeconds = song.Duration,
+            Genre = song.Genre,
+            Year = song.Year is > 0 ? song.Year : null,
+            SizeBytes = song.Size ?? found.SizeBytes,
+            DownloadedAtUtc = found.DownloadedAtUtc,
+        });
     }
 
     public static string FileName(SubsonicSong song)

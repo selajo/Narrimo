@@ -274,7 +274,7 @@ public partial class SubsonicAlbumViewModel(
 			AppResources.ConfirmDeleteDownloadTitle, string.Format(AppResources.ConfirmDeleteAlbumDownload, _album.Name), AppResources.Delete, isDestructive: true);
 		if (confirmed)
 		{
-			await DeleteAsync(() => downloads.DeleteAlbumAsync(_album.Id));
+			await DeleteAsync(() => downloads.DeleteAlbumAsync(_album));
 		}
 	}
 

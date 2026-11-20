@@ -72,6 +72,7 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
             MediaStore.Audio.Media.InterfaceConsts.Duration,
             MediaStore.Audio.Media.InterfaceConsts.Track,
             MediaStore.Audio.Media.InterfaceConsts.Year,
+            MediaStore.Audio.Media.InterfaceConsts.Size,
         ];
 
         // Albumkünstler und Genre liefert der MediaStore erst ab Android 11.
@@ -98,6 +99,7 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
         var durationColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Duration);
         var trackColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Track);
         var yearColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Year);
+        var sizeColumn = cursor.GetColumnIndexOrThrow(MediaStore.Audio.Media.InterfaceConsts.Size);
         var albumArtistColumn = OperatingSystem.IsAndroidVersionAtLeast(30)
             ? cursor.GetColumnIndex(MediaStore.Audio.Media.InterfaceConsts.AlbumArtist)
             : -1;
@@ -131,7 +133,8 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
                 TrackNumber: trackValue % 1000 > 0 ? trackValue % 1000 : null,
                 DiscNumber: trackValue >= 1000 ? trackValue / 1000 : null,
                 Genre: genreColumn >= 0 ? Tag(cursor.GetString(genreColumn)) : null,
-                Year: !cursor.IsNull(yearColumn) && cursor.GetInt(yearColumn) is > 0 and var year ? year : null);
+                Year: !cursor.IsNull(yearColumn) && cursor.GetInt(yearColumn) is > 0 and var year ? year : null,
+                SizeBytes: cursor.IsNull(sizeColumn) ? null : cursor.GetLong(sizeColumn));
             files.Add(new AudiobookFile(folder, fileName, track));
         }
 
