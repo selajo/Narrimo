@@ -58,6 +58,7 @@ public partial class PlaylistTrackItem(PlaylistEntry entry, Track? track, Func<P
 /// </summary>
 public partial class PlaylistViewModel(
 	PlaylistService playlists,
+	PlaylistCoverService covers,
 	ILocalLibrary library,
 	IPlayer player,
 	AudiobookProgressTracker tracker) : ObservableObject, IQueryAttributable
@@ -83,6 +84,12 @@ public partial class PlaylistViewModel(
 	public partial bool IsLoading { get; set; }
 
 	/// <summary>
+	/// Automatisches Cover, dasselbe wie auf der angetippten Kachel; Antippen würfelt neu.
+	/// </summary>
+	[ObservableProperty]
+	public partial IReadOnlyList<ImageSource>? Covers { get; set; }
+
+	/// <summary>
 	/// True, sobald die Titel geladen sind; vorher zeigt die leere Liste noch keinen Hinweis.
 	/// </summary>
 	[ObservableProperty]
@@ -92,9 +99,14 @@ public partial class PlaylistViewModel(
 	{
 		if (query.TryGetValue("PlaylistId", out var value) && value is int id)
 		{
+			Covers = covers.GetLast(id);
 			_playlist = await playlists.Store.GetAsync(id);
 			Title = _playlist?.Name ?? "";
 			await LoadAsync();
+			if (Covers is null)
+			{
+				await ShuffleCoverAsync();
+			}
 		}
 	}
 
@@ -143,6 +155,27 @@ public partial class PlaylistViewModel(
 		{
 			IsLoading = false;
 			IsLoaded = true;
+		}
+	}
+
+	/// <summary>
+	/// Neue zufällige Alben für das Cover (Antippen des großen Covers).
+	/// </summary>
+	[RelayCommand]
+	private async Task ShuffleCoverAsync()
+	{
+		if (_playlist is null)
+		{
+			return;
+		}
+
+		try
+		{
+			Covers = await covers.ShuffleAsync(_playlist.Id, Tracks.Select(t => t.Entry).ToList());
+		}
+		catch (Exception)
+		{
+			// Dann bleibt das bisherige Cover.
 		}
 	}
 
@@ -242,6 +275,9 @@ public partial class PlaylistViewModel(
 			await playlists.Store.RemoveAsync(item.Entry.Id);
 			Tracks.Remove(item);
 			UpdateSummary();
+
+			// Der Titel kann im Mosaik gewesen sein.
+			await ShuffleCoverAsync();
 		}
 	}
 

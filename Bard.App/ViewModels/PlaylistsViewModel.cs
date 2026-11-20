@@ -17,6 +17,12 @@ public partial class PlaylistItem(PlaylistSummary summary, Func<PlaylistItem, Ta
 	public Playlist Playlist { get; } = summary.Playlist;
 
 	/// <summary>
+	/// Automatisches Cover (siehe <see cref="PlaylistCoverService"/>); wird im Hintergrund nachgereicht.
+	/// </summary>
+	[ObservableProperty]
+	public partial IReadOnlyList<ImageSource>? Covers { get; set; }
+
+	/// <summary>
 	/// Z. B. "12 Titel · 43 min" bzw. "Leer".
 	/// </summary>
 	public string Summary { get; } = summary.TrackCount == 0
@@ -33,8 +39,11 @@ public partial class PlaylistItem(PlaylistSummary summary, Func<PlaylistItem, Ta
 /// <summary>
 /// Alle Playlisten; von hier aus werden neue angelegt, importiert und alle zusammen gesichert.
 /// </summary>
-public partial class PlaylistsViewModel(PlaylistService playlists, IPlayer player, AudiobookProgressTracker tracker) : ObservableObject
+public partial class PlaylistsViewModel(PlaylistService playlists, PlaylistCoverService covers, IPlayer player, AudiobookProgressTracker tracker)
+	: ObservableObject
 {
+	private CancellationTokenSource? _coverLoading;
+
 	[ObservableProperty]
 	public partial List<PlaylistItem> Playlists { get; set; } = [];
 
@@ -54,8 +63,15 @@ public partial class PlaylistsViewModel(PlaylistService playlists, IPlayer playe
 		{
 			IsLoading = true;
 			var all = await playlists.Store.GetAllAsync();
-			Playlists = all.Select(s => new PlaylistItem(s, OpenAsync, ShowActionsAsync)).ToList();
+			// Erst das zuletzt gewürfelte Cover, damit beim Zurückkehren nichts flackert; neu gewürfelt wird gleich danach.
+			Playlists = all
+				.Select(s => new PlaylistItem(s, OpenAsync, ShowActionsAsync) { Covers = covers.GetLast(s.Playlist.Id) })
+				.ToList();
 			Status = all.Count == 0 ? "" : Formats.PlaylistCount(all.Count);
+
+			_coverLoading?.Cancel();
+			_coverLoading = new CancellationTokenSource();
+			_ = ShuffleCoversAsync(Playlists, _coverLoading.Token);
 		}
 		catch (Exception ex)
 		{
@@ -64,6 +80,25 @@ public partial class PlaylistsViewModel(PlaylistService playlists, IPlayer playe
 		finally
 		{
 			IsLoading = false;
+		}
+	}
+
+	/// <summary>
+	/// Bei jedem Anzeigen der Übersicht zeigt jede Playlist ein neu gewürfeltes Cover.
+	/// </summary>
+	private async Task ShuffleCoversAsync(IReadOnlyList<PlaylistItem> items, CancellationToken cancellationToken)
+	{
+		try
+		{
+			foreach (var item in items)
+			{
+				var entries = await playlists.Store.GetEntriesAsync(item.Playlist.Id);
+				item.Covers = await covers.ShuffleAsync(item.Playlist.Id, entries, cancellationToken);
+			}
+		}
+		catch (Exception)
+		{
+			// Neu geladen oder Cover nicht lesbar: dann bleibt, was da ist.
 		}
 	}
 

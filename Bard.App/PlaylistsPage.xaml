@@ -55,9 +55,7 @@
 
                                 <Border WidthRequest="52" HeightRequest="52" StrokeThickness="0" StrokeShape="RoundRectangle 8"
                                         BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
-                                    <Label Text="{x:Static app:Icons.QueueMusic}" FontFamily="MaterialIcons" FontSize="26"
-                                           HorizontalOptions="Center" VerticalOptions="Center"
-                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                                    <controls:PlaylistCoverView Covers="{Binding Covers}" IconSize="26" />
                                 </Border>
 
                                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">

@@ -39,6 +39,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IPlaylistStore>(_ =>
 			new SqlitePlaylistStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
 		builder.Services.AddSingleton<PlaylistService>();
+		builder.Services.AddSingleton<PlaylistCoverService>();
 		// Hörbuch-Kapitel zählen nicht für den Jahresrückblick.
 		builder.Services.AddSingleton(services =>
 		{

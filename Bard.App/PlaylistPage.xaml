@@ -34,9 +34,11 @@
                             <Border.Shadow>
                                 <Shadow Brush="Black" Opacity="0.35" Radius="24" Offset="0,8" />
                             </Border.Shadow>
-                            <Label Text="{x:Static app:Icons.QueueMusic}" FontFamily="MaterialIcons" FontSize="72"
-                                   HorizontalOptions="Center" VerticalOptions="Center"
-                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                            <Border.GestureRecognizers>
+                                <!-- Antippen würfelt neue Alben für das Cover -->
+                                <TapGestureRecognizer Command="{Binding ShuffleCoverCommand}" />
+                            </Border.GestureRecognizers>
+                            <controls:PlaylistCoverView Covers="{Binding Covers}" IconSize="72" />
                         </Border>
 
                         <VerticalStackLayout Spacing="2" Margin="0,8,0,0">
