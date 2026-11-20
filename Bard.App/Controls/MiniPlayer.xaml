@@ -15,9 +15,16 @@
         <ProgressBar Progress="{Binding Progress}" HeightRequest="2" />
 
         <Grid Grid.Row="1" ColumnDefinitions="48,*,Auto,Auto" Padding="12,8" ColumnSpacing="8">
-            <Label Text="{x:Static app:Icons.MusicNote}" Style="{StaticResource CoverPlaceholder}" FontSize="28"
-                   WidthRequest="48" HeightRequest="48" IsVisible="{Binding HasNoCover}" />
-            <Image Source="{Binding Cover}" WidthRequest="48" HeightRequest="48" Aspect="AspectFill" IsVisible="{Binding HasCover}" />
+            <!-- Abgerundet wie die Cover in den Listen; der Platzhalter-Hintergrund hebt sich von der Leiste ab -->
+            <Border WidthRequest="48" HeightRequest="48" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray600}}">
+                <Grid>
+                    <Label Text="{x:Static app:Icons.MusicNote}" FontFamily="MaterialIcons" FontSize="24"
+                           HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding HasNoCover}"
+                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                    <Image Source="{Binding Cover}" Aspect="AspectFill" IsVisible="{Binding HasCover}" />
+                </Grid>
+            </Border>
             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Margin="4,0,0,0">
                 <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
                 <Label Text="{Binding Artist}" FontSize="13" TextColor="{StaticResource Gray500}" LineBreakMode="TailTruncation" />

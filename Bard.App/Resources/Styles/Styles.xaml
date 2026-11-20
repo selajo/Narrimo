@@ -446,15 +446,6 @@
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
     </Style>
 
-    <!-- Platzhalter-Symbol, wenn ein Titel kein Cover hat -->
-    <Style TargetType="Label" x:Key="CoverPlaceholder">
-        <Setter Property="FontFamily" Value="MaterialIcons" />
-        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray600}}" />
-        <Setter Property="HorizontalTextAlignment" Value="Center" />
-        <Setter Property="VerticalTextAlignment" Value="Center" />
-    </Style>
-
     <!-- Abgerundeter Hintergrund um eine SearchBar oder ein Entry -->
     <Style TargetType="Border" x:Key="InputField">
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}" />
