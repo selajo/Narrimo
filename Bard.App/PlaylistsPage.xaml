@@ -13,7 +13,8 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="{x:Static strings:AppResources.BackUpAllPlaylists}" Command="{Binding BackupCommand}">
             <ToolbarItem.IconImageSource>
-                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Backup}" Color="White" />
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Backup}"
+                                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
             </ToolbarItem.IconImageSource>
         </ToolbarItem>
         <controls:SettingsToolbarItem />

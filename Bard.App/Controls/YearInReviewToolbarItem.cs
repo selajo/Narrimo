@@ -9,7 +9,9 @@ public class YearInReviewToolbarItem : ToolbarItem
 	public YearInReviewToolbarItem()
 	{
 		Text = AppResources.YearInReview;
-		IconImageSource = new FontImageSource { FontFamily = Icons.FontFamily, Glyph = Icons.Insights, Color = Colors.White };
+		var icon = new FontImageSource { FontFamily = Icons.FontFamily, Glyph = Icons.Insights };
+		icon.SetAppThemeColor(FontImageSource.ColorProperty, ToolbarIconColor.Light, ToolbarIconColor.Dark);
+		IconImageSource = icon;
 		Command = new Command(async () => await Shell.Current.GoToAsync(nameof(YearInReviewPage)));
 	}
 }

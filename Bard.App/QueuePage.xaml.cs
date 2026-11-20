@@ -1,3 +1,4 @@
+using Bard.App.Services;
 using Bard.App.ViewModels;
 
 namespace Bard.App;
@@ -26,6 +27,7 @@ public partial class QueuePage : ContentPage
 	{
 		InitializeComponent();
 		BindingContext = _viewModel = viewModel;
+		Loaded += (_, _) => ThemeService.UpdateModalStatusBar(this);
 		_viewModel.Refreshing += (_, _) => SaveScroll();
 		_viewModel.Refreshed += OnRefreshed;
 		QueueList.SizeChanged += (_, _) => UpdateBottomSpace();

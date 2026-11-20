@@ -17,7 +17,8 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="{x:Static strings:AppResources.MoreActions}" Command="{Binding ShowMenuCommand}">
             <ToolbarItem.IconImageSource>
-                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.MoreVert}" Color="White" />
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.MoreVert}"
+                                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
             </ToolbarItem.IconImageSource>
         </ToolbarItem>
     </ContentPage.ToolbarItems>

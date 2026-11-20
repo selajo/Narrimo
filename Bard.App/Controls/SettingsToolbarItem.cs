@@ -9,7 +9,9 @@ public class SettingsToolbarItem : ToolbarItem
 	public SettingsToolbarItem()
 	{
 		Text = AppResources.Settings;
-		IconImageSource = new FontImageSource { FontFamily = Icons.FontFamily, Glyph = Icons.Settings, Color = Colors.White };
+		var icon = new FontImageSource { FontFamily = Icons.FontFamily, Glyph = Icons.Settings };
+		icon.SetAppThemeColor(FontImageSource.ColorProperty, ToolbarIconColor.Light, ToolbarIconColor.Dark);
+		IconImageSource = icon;
 		Command = new Command(async () => await Shell.Current.GoToAsync(nameof(SettingsPage)));
 	}
 }

@@ -17,7 +17,8 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="{x:Static strings:AppResources.AddToPlaylist}" Command="{Binding AddAlbumToPlaylistCommand}">
             <ToolbarItem.IconImageSource>
-                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.PlaylistAdd}" Color="White" />
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.PlaylistAdd}"
+                                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
             </ToolbarItem.IconImageSource>
         </ToolbarItem>
     </ContentPage.ToolbarItems>

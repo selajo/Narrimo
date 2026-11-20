@@ -20,12 +20,15 @@ public partial class App : Application
 		LanguageService.Apply();
 		InitializeComponent();
 		ThemeService.Apply();
+		RequestedThemeChanged += (_, e) => ThemeService.UpdateStatusBar(e.RequestedTheme);
 		_ = Task.Run(() => CompleteDownloadsAsync(downloads, lyrics, account, lyricsNotifications));
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
-		return new Window(new AppShell());
+		var window = new Window(new AppShell());
+		window.Created += (_, _) => ThemeService.UpdateStatusBar(RequestedTheme);
+		return window;
 	}
 
 	/// <summary>

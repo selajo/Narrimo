@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Bard.App.Services;
 using Bard.App.ViewModels;
 
 namespace Bard.App;
@@ -11,6 +12,7 @@ public partial class PlayerPage : ContentPage
 	{
 		InitializeComponent();
 		BindingContext = _viewModel = viewModel;
+		Loaded += (_, _) => ThemeService.UpdateModalStatusBar(this);
 	}
 
 	// Das ViewModel lebt länger als die Seite; deshalb nur abonnieren, solange sie sichtbar ist.

@@ -14,7 +14,6 @@
     <Color x:Key="Tertiary">#29465B</Color>
 
     <!-- Kopfleiste / Statusleiste -->
-    <Color x:Key="Bar">#29465B</Color>
     <Color x:Key="BarDark">#1E2228</Color>
 
     <!-- Akzent für Player: Schieberegler, Fortschritt, Player-Knöpfe -->
