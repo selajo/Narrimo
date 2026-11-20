@@ -19,6 +19,24 @@ public partial class PlayerPage : ContentPage
 		base.OnAppearing();
 		_viewModel.PropertyChanged += OnViewModelPropertyChanged;
 		UpdateCoverSize();
+		_ = ShowLyricsListWhenPlayingAsync();
+	}
+
+	/// <summary>
+	/// Die Songtext-Liste erst aufbauen, wenn der Titel läuft: Viele Zeilen zu messen und zu zeichnen belegt den
+	/// UI-Thread, über den Media3 den Start meldet – mit sichtbarem Songtext begann ein Titel sonst gut 0,2 s später.
+	/// </summary>
+	private async Task ShowLyricsListWhenPlayingAsync()
+	{
+		LyricsView.IsVisible = false;
+		var waited = TimeSpan.Zero;
+		while (_viewModel.IsStarting && waited < PlayerViewModel.MaxLyricsWait)
+		{
+			await Task.Delay(PlayerViewModel.LyricsPollInterval);
+			waited += PlayerViewModel.LyricsPollInterval;
+		}
+
+		LyricsView.IsVisible = true;
 		ScrollToCurrentLine(animate: false);
 	}
 

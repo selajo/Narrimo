@@ -59,6 +59,12 @@ public partial class PlayerViewModel : ObservableObject
 	/// </summary>
 	public bool IsLyricsVisible => ShowLyrics && !IsAudiobook;
 
+	/// <summary>
+	/// True, solange der Player einen Titel noch öffnet. Dann soll der UI-Thread frei bleiben,
+	/// weil Media3 darüber den Start meldet.
+	/// </summary>
+	public bool IsStarting => _player.State is PlaybackState.Idle or PlaybackState.Buffering;
+
 	[ObservableProperty]
 	public partial IReadOnlyList<LyricsLineItem> LyricsLines { get; set; } = [];
 
@@ -319,7 +325,16 @@ public partial class PlayerViewModel : ObservableObject
 		SongLyrics? lyrics;
 		try
 		{
-			lyrics = await _lyrics.GetAsync(track, cancellationToken);
+			// Erst den Player loslegen lassen: Seine Befehle laufen über den UI-Thread, und das Lesen der Datei
+			// stört ihn beim Öffnen. Sonst startet der Titel spürbar später (gemessen gut 0,2 s).
+			var waited = TimeSpan.Zero;
+			while (IsStarting && waited < MaxLyricsWait)
+			{
+				await Task.Delay(LyricsPollInterval, cancellationToken);
+				waited += LyricsPollInterval;
+			}
+
+			lyrics = await Task.Run(() => _lyrics.GetAsync(track, cancellationToken), cancellationToken);
 		}
 		catch (OperationCanceledException)
 		{
@@ -377,6 +392,8 @@ public partial class PlayerViewModel : ObservableObject
 	}
 
 	private static readonly TimeSpan LyricsLead = TimeSpan.FromMilliseconds(150);
+	internal static readonly TimeSpan LyricsPollInterval = TimeSpan.FromMilliseconds(100);
+	internal static readonly TimeSpan MaxLyricsWait = TimeSpan.FromSeconds(3);
 
 	/// <summary>
 	/// Mitlaufender Songtext braucht die Position öfter als der Schieberegler.
