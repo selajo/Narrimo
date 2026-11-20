@@ -102,6 +102,12 @@ public partial class PlaylistViewModel(
 	public partial int CoverVariant { get; set; }
 
 	/// <summary>
+	/// Farben aus den Album-Covern für das Titelbild.
+	/// </summary>
+	[ObservableProperty]
+	public partial IReadOnlyList<Hsl>? Palette { get; set; }
+
+	/// <summary>
 	/// True, sobald die Titel geladen sind; vorher zeigt die leere Liste noch keinen Hinweis.
 	/// </summary>
 	[ObservableProperty]
@@ -112,6 +118,7 @@ public partial class PlaylistViewModel(
 		if (query.TryGetValue("PlaylistId", out var value) && value is int id)
 		{
 			Covers = covers.GetLast(id);
+			Palette = covers.GetLastPalette(id);
 			_playlist = await playlists.Store.GetAsync(id);
 			Title = _playlist?.Name ?? "";
 			CoverStyle = _playlist?.CoverStyle ?? PlaylistCoverStyle.Mosaic;
@@ -121,6 +128,8 @@ public partial class PlaylistViewModel(
 			{
 				await ShuffleMosaicAsync();
 			}
+
+			await UpdatePaletteAsync();
 		}
 	}
 
@@ -181,11 +190,34 @@ public partial class PlaylistViewModel(
 		if (_playlist?.CoverStyle == PlaylistCoverStyle.Generated)
 		{
 			await playlists.NextCoverVariantAsync(_playlist);
+
+			// Neue Variante wählt auch andere Alben für die Farben; erst die Farben holen, dann umschalten, damit es nicht zweimal wechselt.
+			await UpdatePaletteAsync();
 			CoverVariant = _playlist.CoverVariant;
 		}
 		else
 		{
 			await ShuffleMosaicAsync();
+		}
+	}
+
+	/// <summary>
+	/// Beim Titelbild die Farben aus den Album-Covern der Playlist holen.
+	/// </summary>
+	private async Task UpdatePaletteAsync()
+	{
+		if (_playlist is not { CoverStyle: PlaylistCoverStyle.Generated })
+		{
+			return;
+		}
+
+		try
+		{
+			Palette = await covers.GetPaletteAsync(_playlist, Tracks.Select(t => t.Entry).ToList());
+		}
+		catch (Exception)
+		{
+			// Dann bleiben die bisherigen Farben.
 		}
 	}
 
@@ -276,6 +308,7 @@ public partial class PlaylistViewModel(
 		{
 			if (await playlists.ChooseCoverAsync(_playlist))
 			{
+				await UpdatePaletteAsync();
 				CoverStyle = _playlist.CoverStyle;
 			}
 		}
@@ -314,8 +347,9 @@ public partial class PlaylistViewModel(
 			Tracks.Remove(item);
 			UpdateSummary();
 
-			// Der Titel kann im Mosaik gewesen sein.
+			// Der Titel kann im Mosaik gewesen sein oder Farben für das Titelbild geliefert haben.
 			await ShuffleMosaicAsync();
+			await UpdatePaletteAsync();
 		}
 	}
 

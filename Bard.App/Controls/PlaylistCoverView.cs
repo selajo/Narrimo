@@ -17,6 +17,8 @@ public class PlaylistCoverView : ContentView
 
 	public static readonly BindableProperty VariantProperty = Property(nameof(Variant), typeof(int), 0);
 
+	public static readonly BindableProperty PaletteProperty = Property(nameof(Palette), typeof(IReadOnlyList<Hsl>), null);
+
 	public static readonly BindableProperty IconSizeProperty = Property(nameof(IconSize), typeof(double), 26d);
 
 	public PlaylistCoverView() => Rebuild();
@@ -52,6 +54,15 @@ public class PlaylistCoverView : ContentView
 	}
 
 	/// <summary>
+	/// Farben aus den Album-Covern für das Titelbild; ohne (oder leer) kommen die Farben aus dem Namen.
+	/// </summary>
+	public IReadOnlyList<Hsl>? Palette
+	{
+		get => (IReadOnlyList<Hsl>?)GetValue(PaletteProperty);
+		set => SetValue(PaletteProperty, value);
+	}
+
+	/// <summary>
 	/// Größe des Platzhalter-Symbols.
 	/// </summary>
 	public double IconSize
@@ -72,7 +83,7 @@ public class PlaylistCoverView : ContentView
 		if (CoverStyle == PlaylistCoverStyle.Generated || covers.Count == 0)
 		{
 			Content = title.Trim().Length > 0
-				? new GraphicsView { Drawable = new GeneratedCoverDrawable(GeneratedCover.Create(title, Variant), title), InputTransparent = true }
+				? new GraphicsView { Drawable = new GeneratedCoverDrawable(GeneratedCover.Create(title, Variant, Palette), title), InputTransparent = true }
 				: Placeholder();
 			return;
 		}

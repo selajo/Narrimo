@@ -39,7 +39,8 @@
                                 <TapGestureRecognizer Command="{Binding ShuffleCoverCommand}" />
                             </Border.GestureRecognizers>
                             <controls:PlaylistCoverView Covers="{Binding Covers}" Title="{Binding Title}" IconSize="72"
-                                                        CoverStyle="{Binding CoverStyle}" Variant="{Binding CoverVariant}" />
+                                                        CoverStyle="{Binding CoverStyle}" Variant="{Binding CoverVariant}"
+                                                        Palette="{Binding Palette}" />
                         </Border>
 
                         <VerticalStackLayout Spacing="2" Margin="0,8,0,0">

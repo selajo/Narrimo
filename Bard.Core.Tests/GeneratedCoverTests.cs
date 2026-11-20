@@ -39,5 +39,54 @@ public sealed class GeneratedCoverTests
         });
     }
 
+    [Fact]
+    public void Create_WithPalette_TakesColorsFromAlbums_AndKeepsTextReadable()
+    {
+        var violet = new Hsl(280, 0.6, 0.35); // schon kräftig genug, bleibt unverändert
+        var white = new Hsl(0, 0, 0.97);
+
+        var spec = GeneratedCover.Create("Metal Queens", 0, [violet, white]);
+
+        Assert.Equal(violet, spec.From);
+        Assert.Equal(new Hsl(0, 0, 0.32), spec.To); // Weiß wird abgedunkelt, sonst wäre die Schrift unlesbar
+        Assert.All(spec.Blobs, blob =>
+        {
+            Assert.Contains(blob.Color.Hue, new[] { 280d, 0d });
+            Assert.InRange(blob.Color.Lightness, 0.38, 0.66);
+        });
+    }
+
+    [Fact]
+    public void Dominant_PrefersVividColorOverLargerGreyArea()
+    {
+        // 60 % Grau, 40 % kräftiges Violett: Violett prägt das Cover.
+        var pixels = Enumerable.Repeat(new Rgb(128, 128, 128), 60).Concat(Enumerable.Repeat(new Rgb(140, 40, 200), 40));
+
+        var colors = CoverColors.Dominant(pixels);
+
+        Assert.Equal(2, colors.Count);
+        Assert.InRange(colors[0].Hue, 270, 290);
+        Assert.Equal(0, colors[1].Saturation);
+    }
+
+    [Fact]
+    public void Dominant_BlackAndWhiteCover_GivesNeutralColors()
+    {
+        var pixels = Enumerable.Repeat(new Rgb(10, 10, 10), 50).Concat(Enumerable.Repeat(new Rgb(245, 245, 245), 50));
+
+        var colors = CoverColors.Dominant(pixels);
+
+        Assert.All(colors, c => Assert.Equal(0, c.Saturation));
+        Assert.Equal(2, colors.Count);
+    }
+
+    [Fact]
+    public void ToHsl_ConvertsPrimaryColors()
+    {
+        Assert.Equal(new Hsl(0, 1, 0.5), CoverColors.ToHsl(new Rgb(255, 0, 0)));
+        Assert.Equal(new Hsl(120, 1, 0.5), CoverColors.ToHsl(new Rgb(0, 255, 0)));
+        Assert.Equal(new Hsl(240, 1, 0.5), CoverColors.ToHsl(new Rgb(0, 0, 255)));
+    }
+
     private static string Describe(GeneratedCoverSpec spec) => $"{spec.From}|{spec.To}|{string.Join(";", spec.Blobs)}";
 }

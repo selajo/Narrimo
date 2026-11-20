@@ -38,9 +38,17 @@ public sealed record GeneratedCoverSpec(Hsl From, Hsl To, IReadOnlyList<CoverBlo
 /// </summary>
 public static class GeneratedCover
 {
-    public static GeneratedCoverSpec Create(string name, int variant = 0)
+    /// <param name="palette">
+    /// Prägende Farben der Album-Cover aus der Playlist (siehe <see cref="CoverColors"/>). Sind welche da, stammen
+    /// Verlauf und Farbflecken daraus; die Anordnung bestimmt weiter der Name. Ohne Palette auch die Farben.
+    /// </param>
+    public static GeneratedCoverSpec Create(string name, int variant = 0, IReadOnlyList<Hsl>? palette = null)
     {
         var random = new Random(StableHash($"{name.Trim().ToUpperInvariant()}#{variant}"));
+        if (palette is { Count: > 0 })
+        {
+            return FromPalette(random, palette);
+        }
 
         // Zwei benachbarte Farbtöne für den Verlauf, mittlere Helligkeit, damit weiße Schrift gut lesbar bleibt.
         var hue = random.NextDouble() * 360;
@@ -63,6 +71,38 @@ public static class GeneratedCover
 
         return new GeneratedCoverSpec(from, to, blobs);
     }
+
+    /// <summary>
+    /// Verlauf aus den ersten beiden Farben, Flecken aus allen. Die Helligkeit wird begrenzt, damit die weiße Schrift
+    /// lesbar bleibt – ein fast weißes Cover wird zu Hellgrau, ein schwarzes zu Dunkelgrau statt Schwarz.
+    /// </summary>
+    private static GeneratedCoverSpec FromPalette(Random random, IReadOnlyList<Hsl> palette)
+    {
+        // Gemittelte Cover-Farben wirken matt; bunte Töne kräftiger machen, Grautöne bleiben grau.
+        palette = palette.Select(c => c.Saturation >= 0.12 ? c with { Saturation = Math.Max(c.Saturation, 0.6) } : c).ToList();
+
+        var first = palette[0];
+        var second = palette.Count > 1 ? palette[1] : first with { Hue = Wrap(first.Hue + 25) };
+        var from = WithLightness(first, 0.30, 0.48);
+        var to = WithLightness(second, 0.16, 0.32);
+
+        var blobs = new List<CoverBlob>();
+        var count = 3 + random.Next(2);
+        for (var i = 0; i < count; i++)
+        {
+            var color = palette[random.Next(palette.Count)];
+            blobs.Add(new CoverBlob(
+                X: random.NextDouble(),
+                Y: random.NextDouble() * 0.8,
+                Radius: 0.3 + random.NextDouble() * 0.35,
+                Color: WithLightness(color with { Saturation = Math.Min(1, color.Saturation * 1.15) }, 0.38, 0.66)));
+        }
+
+        return new GeneratedCoverSpec(from, to, blobs);
+    }
+
+    private static Hsl WithLightness(Hsl color, double min, double max) =>
+        color with { Lightness = Math.Clamp(color.Lightness, min, max) };
 
     /// <summary>
     /// FNV-1a: einfach und über Prozesse und Geräte hinweg gleich.
