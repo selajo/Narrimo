@@ -387,6 +387,48 @@ public class DownloadManagerTests
     }
 
     [Fact]
+    public async Task RelinkFoundFilesAsync_FindsAlbumOnServerByFolder()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.AdoptLocalFilesAsync(
+        [
+            FoundFile(100, "Music/Bard/Spiritbox/Tsunami Sea/", "01 - Black Rainbow.mp3", "Black Rainbow", 1),
+            FoundFile(101, "Music/Bard/Spiritbox/Tsunami Sea/", "02 - Perfect Soul.flac", "Perfect Soul", 2),
+            FoundFile(102, "Music/Bard/Unbekannt/Irgendwas/", "01 - Nicht auf dem Server.mp3", "Nicht auf dem Server", 1),
+        ]);
+        var http = new StubHttpHandler(request => StubHttpHandler.Json(request.RequestUri!.AbsolutePath switch
+        {
+            "/rest/getArtists" => """
+                {"subsonic-response":{"status":"ok","artists":{"index":[
+                  {"name":"S","artist":[{"id":"ar-1","name":"Spiritbox","albumCount":2},{"id":"ar-2","name":"Sleep Token","albumCount":1}]}]}}}
+                """,
+            "/rest/getArtist" => """
+                {"subsonic-response":{"status":"ok","artist":{"album":[
+                  {"id":"al-0","name":"Eternal Blue","artist":"Spiritbox","songCount":12,"duration":2700},
+                  {"id":"al-1","name":"Tsunami Sea","artist":"Spiritbox","songCount":2,"duration":400}]}}}
+                """,
+            "/rest/getAlbum" => """
+                {"subsonic-response":{"status":"ok","album":{"song":[
+                  {"id":"s-1","title":"Black Rainbow","track":1,"discNumber":1,"suffix":"mp3"},
+                  {"id":"s-2","title":"Perfect Soul","track":2,"discNumber":1,"suffix":"flac"}]}}}
+                """,
+            _ => throw new InvalidOperationException(request.RequestUri.ToString()),
+        }));
+        var client = new SubsonicClient(new HttpClient(http), new SubsonicCredentials(new Uri("https://music.example.com/"), "u", "p"));
+
+        Assert.Equal(2, await manager.RelinkFoundFilesAsync(client));
+
+        Assert.True(await manager.IsDownloadedAsync("subsonic:s-1"));
+        Assert.True(await manager.IsDownloadedAsync("subsonic:s-2"));
+        Assert.Single(await _store.GetAllAsync(), t => t.TrackId.StartsWith(DownloadManager.FoundFilePrefix));
+        // Nur der Künstler, dessen Ordner gesucht wird, und nur das passende Album.
+        Assert.Contains(http.Requests, r => r.AbsolutePath == "/rest/getArtist" && r.Query.Contains("id=ar-1"));
+        Assert.DoesNotContain(http.Requests, r => r.Query.Contains("id=ar-2"));
+        Assert.Single(http.Requests, r => r.AbsolutePath == "/rest/getAlbum");
+        Assert.Equal(0, await manager.RelinkFoundFilesAsync(client));
+    }
+
+    [Fact]
     public async Task DownloadedCount_IncludesFoundFilesInAlbumFolder()
     {
         var manager = new DownloadManager(_store, _writer);
@@ -471,7 +513,7 @@ public class DownloadManagerTests
         }
     }
 
-    private sealed class InMemoryDownloadStore : IDownloadStore
+    internal sealed class InMemoryDownloadStore : IDownloadStore
     {
         private readonly Dictionary<string, DownloadedTrack> _items = [];
 

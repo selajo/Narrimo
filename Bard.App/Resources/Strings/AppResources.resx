@@ -690,4 +690,31 @@
   <data name="YourYear" xml:space="preserve">
     <value>Your year {0}</value>
   </data>
+  <data name="Lyrics" xml:space="preserve">
+    <value>Lyrics</value>
+  </data>
+  <data name="LyricsLoading" xml:space="preserve">
+    <value>Loading lyrics …</value>
+  </data>
+  <data name="LyricsNotFound" xml:space="preserve">
+    <value>No lyrics found for this track.</value>
+  </data>
+  <data name="LyricsChannelDescription" xml:space="preserve">
+    <value>Shows progress while lyrics for downloads are fetched from the server.</value>
+  </data>
+  <data name="NotificationLyricsTitle" xml:space="preserve">
+    <value>Looking up lyrics</value>
+  </data>
+  <data name="NotificationLyricsProgress" xml:space="preserve">
+    <value>{0} of {1} downloaded tracks checked</value>
+  </data>
+  <data name="NotificationLyricsDoneTitle" xml:space="preserve">
+    <value>Lyrics for downloads</value>
+  </data>
+  <data name="NotificationLyricsDone" xml:space="preserve">
+    <value>{0} of {1} tracks have lyrics, now available offline.</value>
+  </data>
+  <data name="NotificationLyricsStopped" xml:space="preserve">
+    <value>Stopped, server not reachable. {0} lyrics found, {1} of {2} tracks checked.</value>
+  </data>
 </root>

@@ -83,6 +83,62 @@ public class SubsonicClientTests
         Assert.Equal(client.GetCoverArtUri("al-1"), client.GetCoverArtUri("al-1"));
     }
 
+    [Fact]
+    public async Task GetLyricsAsync_PrefersSyncedLyricsBySongId()
+    {
+        var handler = new StubHttpHandler(request => StubHttpHandler.Json(request.RequestUri!.AbsolutePath switch
+        {
+            "/rest/getOpenSubsonicExtensions" => """
+                {"subsonic-response":{"status":"ok","openSubsonic":true,"openSubsonicExtensions":[
+                  {"name":"transcodeOffset","versions":[1]},{"name":"songLyrics","versions":[1]}]}}
+                """,
+            "/rest/getLyricsBySongId" => """
+                {"subsonic-response":{"status":"ok","lyricsList":{"structuredLyrics":[
+                  {"lang":"eng","synced":false,"line":[{"value":"Plain"}]},
+                  {"lang":"eng","synced":true,"offset":100,"line":[{"start":1100,"value":"Eins"},{"start":3000,"value":"Zwei"}]}
+                ]}}}
+                """,
+            _ => throw new InvalidOperationException(request.RequestUri.ToString()),
+        }));
+        var client = new SubsonicClient(new HttpClient(handler), Credentials);
+
+        var lyrics = await client.GetLyricsAsync("s-1", "Spiritbox", "Holy Roller");
+        await client.GetLyricsAsync("s-2", "Spiritbox", "Circle With Me");
+
+        Assert.True(lyrics!.IsSynced);
+        Assert.Equal(["Eins", "Zwei"], lyrics.Lines.Select(l => l.Text));
+        Assert.Equal(TimeSpan.FromSeconds(1), lyrics.Lines[0].Start);
+        // Die Erweiterungen werden nur einmal abgefragt.
+        Assert.Single(handler.Requests, r => r.AbsolutePath == "/rest/getOpenSubsonicExtensions");
+        Assert.Contains("id=s-1", handler.Requests[1].Query);
+    }
+
+    [Fact]
+    public async Task GetLyricsAsync_FallsBackToClassicEndpoint()
+    {
+        var handler = new StubHttpHandler(request => StubHttpHandler.Json(request.RequestUri!.AbsolutePath switch
+        {
+            "/rest/getOpenSubsonicExtensions" => """{"subsonic-response":{"status":"failed","error":{"code":0,"message":"Unknown method"}}}""",
+            "/rest/getLyrics" => """{"subsonic-response":{"status":"ok","lyrics":{"artist":"Spiritbox","title":"Holy Roller","value":"Zeile 1\nZeile 2"}}}""",
+            _ => throw new InvalidOperationException(request.RequestUri.ToString()),
+        }));
+        var client = new SubsonicClient(new HttpClient(handler), Credentials);
+
+        var lyrics = await client.GetLyricsAsync("s-1", "Spiritbox", "Holy Roller");
+
+        Assert.False(lyrics!.IsSynced);
+        Assert.Equal(["Zeile 1", "Zeile 2"], lyrics.Lines.Select(l => l.Text));
+        Assert.Contains("artist=Spiritbox&title=Holy%20Roller", handler.Requests[^1].Query);
+    }
+
+    [Fact]
+    public async Task GetLyricsAsync_ReturnsNull_WhenServerHasNone()
+    {
+        var client = CreateClient("""{"subsonic-response":{"status":"ok","lyricsList":{},"openSubsonicExtensions":[{"name":"songLyrics"}],"lyrics":{}}}""");
+
+        Assert.Null(await client.GetLyricsAsync("s-1", "Spiritbox", "Holy Roller"));
+    }
+
     private static SubsonicClient CreateClient(string json) =>
         new(new HttpClient(new StubHttpHandler(_ => StubHttpHandler.Json(json))), Credentials);
 }

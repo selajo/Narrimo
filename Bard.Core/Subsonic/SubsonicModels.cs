@@ -61,3 +61,15 @@ internal sealed record ArtistIndex(string? Name, List<SubsonicArtist>? Artist);
 internal sealed record ArtistResponse(List<SubsonicAlbum>? Album);
 
 internal sealed record AlbumResponse(List<SubsonicSong>? Song);
+
+internal sealed record OpenSubsonicExtension(string? Name);
+
+// getLyrics (klassisch): nur Text.
+internal sealed record LyricsResponse(string? Value);
+
+// getLyricsBySongId (OpenSubsonic "songLyrics"): je Sprache/Variante ein Eintrag, Zeilen mit Start in ms.
+internal sealed record LyricsListResponse(List<StructuredLyrics>? StructuredLyrics);
+
+internal sealed record StructuredLyrics(bool Synced, long? Offset, List<StructuredLyricsLine>? Line);
+
+internal sealed record StructuredLyricsLine(long? Start, string? Value);

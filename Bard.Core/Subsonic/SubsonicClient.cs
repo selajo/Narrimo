@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Bard.Core.Lyrics;
 using Bard.Core.Models;
 
 namespace Bard.Core.Subsonic;
@@ -61,6 +62,91 @@ public sealed class SubsonicClient
     }
 
     public static string TrackId(string songId) => $"subsonic:{songId}";
+
+    /// <summary>
+    /// Gegenstück zu <see cref="TrackId"/>; null bei Titeln, die nicht vom Server kommen.
+    /// </summary>
+    public static string? SongIdFrom(string trackId) =>
+        trackId.StartsWith("subsonic:", StringComparison.Ordinal) ? trackId["subsonic:".Length..] : null;
+
+    /// <summary>
+    /// Songtext vom Server; null, wenn er keinen hat. Synchronisierte Texte gibt es nur bei Servern mit der
+    /// OpenSubsonic-Erweiterung "songLyrics" (z. B. Navidrome); sonst fragt das klassische getLyrics nach Künstler und Titel.
+    /// </summary>
+    public async Task<SongLyrics?> GetLyricsAsync(string songId, string? artist, string title, CancellationToken cancellationToken = default)
+    {
+        if (await SupportsSongLyricsAsync(cancellationToken))
+        {
+            var list = await GetAsync<LyricsListResponse>("getLyricsBySongId", "lyricsList", [new("id", songId)], cancellationToken);
+            var variants = list?.StructuredLyrics ?? [];
+            // Synchronisiert vor reinem Text; bei mehreren Sprachen die erste.
+            if (variants.OrderByDescending(v => v.Synced).Select(ToLyrics).FirstOrDefault(l => l is not null) is { } lyrics)
+            {
+                return lyrics;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(artist))
+        {
+            return null;
+        }
+
+        var response = await GetAsync<LyricsResponse>("getLyrics", "lyrics", [new("artist", artist), new("title", title)], cancellationToken);
+        return SongLyrics.Parse(response?.Value);
+    }
+
+    private static SongLyrics? ToLyrics(StructuredLyrics variant)
+    {
+        var lines = variant.Line ?? [];
+        if (lines.Count == 0 || lines.All(l => string.IsNullOrWhiteSpace(l.Value)))
+        {
+            return null;
+        }
+
+        // Positiver Offset heißt: Text kommt früher (wie im LRC-Format).
+        var offset = variant.Offset ?? 0;
+        return variant.Synced && lines.All(l => l.Start is not null)
+            ? new SongLyrics(lines
+                .Select(l => new LyricsLine(TimeSpan.FromMilliseconds(Math.Max(0, l.Start!.Value - offset)), l.Value?.Trim() ?? ""))
+                .OrderBy(l => l.Start)
+                .ToList())
+            : new SongLyrics(lines.Select(l => new LyricsLine(null, l.Value?.TrimEnd() ?? "")).ToList());
+    }
+
+    private Task<bool>? _supportsSongLyrics;
+
+    /// <summary>
+    /// Fragt einmal je Client, ob der Server getLyricsBySongId kennt. Klassische Subsonic-Server kennen
+    /// schon getOpenSubsonicExtensions nicht und melden einen Fehler – dann eben nicht.
+    /// </summary>
+    private Task<bool> SupportsSongLyricsAsync(CancellationToken cancellationToken)
+    {
+        var task = _supportsSongLyrics ??= Check();
+        // Ein Netzwerkfehler soll nicht für immer "nein" heißen.
+        if (task.IsFaulted || task.IsCanceled)
+        {
+            _supportsSongLyrics = null;
+        }
+
+        return task;
+
+        async Task<bool> Check()
+        {
+            try
+            {
+                var extensions = await GetAsync<List<OpenSubsonicExtension>>("getOpenSubsonicExtensions", "openSubsonicExtensions", cancellationToken: cancellationToken);
+                return extensions?.Any(e => e.Name == "songLyrics") == true;
+            }
+            catch (SubsonicException)
+            {
+                return false;
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.NotFound)
+            {
+                return false;
+            }
+        }
+    }
 
     /// <summary>
     /// Öffnet die Originaldatei zum Herunterladen.

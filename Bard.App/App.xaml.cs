@@ -1,5 +1,7 @@
 using Bard.App.Services;
+using Bard.Core.Downloads;
 using Bard.Core.History;
+using Bard.Core.Lyrics;
 
 namespace Bard.App;
 
@@ -7,15 +9,72 @@ public partial class App : Application
 {
 	// downloadNotifications und playHistory werden nur angefordert, damit sie ab dem Start
 	// auf Download- bzw. Player-Ereignisse hören.
-	public App(IDownloadNotifications downloadNotifications, PlayHistoryTracker playHistory)
+	public App(
+		IDownloadNotifications downloadNotifications,
+		PlayHistoryTracker playHistory,
+		DownloadManager downloads,
+		LyricsProvider lyrics,
+		SubsonicAccount account,
+		ILyricsCacheNotifications lyricsNotifications)
 	{
 		LanguageService.Apply();
 		InitializeComponent();
 		ThemeService.Apply();
+		_ = Task.Run(() => CompleteDownloadsAsync(downloads, lyrics, account, lyricsNotifications));
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
 		return new Window(new AppShell());
+	}
+
+	/// <summary>
+	/// Im Hintergrund nach dem Start: gefundene Dateien aus Music/Bard ihren Subsonic-Titeln zuordnen und dann
+	/// die Songtexte für Downloads nachtragen, die noch keinen haben, damit sie offline da sind.
+	/// Kurz warten, damit der Start nicht gebremst wird. Den Fortschritt zeigt eine Benachrichtigung – aber nur,
+	/// wenn es überhaupt etwas nachzutragen gibt.
+	/// </summary>
+	private static async Task CompleteDownloadsAsync(
+		DownloadManager downloads, LyricsProvider lyrics, SubsonicAccount account, ILyricsCacheNotifications notifications)
+	{
+		try
+		{
+			await Task.Delay(TimeSpan.FromSeconds(5));
+			if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet || await account.GetClientAsync() is not { } client)
+			{
+				return;
+			}
+
+			try
+			{
+				var relinked = await downloads.RelinkFoundFilesAsync(client);
+				System.Diagnostics.Debug.WriteLine($"Gefundene Dateien zugeordnet: {relinked}");
+			}
+			catch (Exception ex) when (ex is HttpRequestException or Core.Subsonic.SubsonicException or System.Text.Json.JsonException)
+			{
+				// Dann eben nur die schon zugeordneten Downloads.
+				System.Diagnostics.Debug.WriteLine($"Zuordnen fehlgeschlagen: {ex.Message}");
+			}
+
+			var result = await lyrics.CacheDownloadsAsync(client, new ImmediateProgress<LyricsCacheResult>(notifications.ShowProgress));
+			if (result.Total > 0)
+			{
+				notifications.ShowResult(result);
+			}
+		}
+		catch (Exception ex)
+		{
+			// Nur ein Komfort im Hintergrund – darf die App nie stören.
+			System.Diagnostics.Debug.WriteLine($"Downloads vervollständigen fehlgeschlagen: {ex}");
+		}
+	}
+
+	/// <summary>
+	/// Meldet sofort und in der richtigen Reihenfolge (Progress&lt;T&gt; würde ohne SynchronizationContext
+	/// über den Thread-Pool melden, dann kann "3 von 10" nach "4 von 10" ankommen).
+	/// </summary>
+	private sealed class ImmediateProgress<T>(Action<T> report) : IProgress<T>
+	{
+		public void Report(T value) => report(value);
 	}
 }

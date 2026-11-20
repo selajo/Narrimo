@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Bard.Core.Lyrics;
 using Bard.Core.Models;
 using Bard.Core.Subsonic;
 
@@ -53,8 +54,9 @@ public sealed record DownloadedAlbum(string AlbumId, string Name, string? Artist
 /// <summary>
 /// Lädt Subsonic-Alben und -Titel nach Music/Bard/&lt;Interpret&gt;/&lt;Album&gt;/ und merkt sich, wo sie liegen,
 /// damit sie danach offline abgespielt werden. Downloads laufen nacheinander und können abgebrochen werden.
+/// Mit <paramref name="lyrics"/> wird der Songtext vom Server gleich mitgespeichert.
 /// </summary>
-public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter writer)
+public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter writer, LyricsProvider? lyrics = null)
 {
     public const string RootFolder = "Music/Bard/";
 
@@ -225,6 +227,63 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     }
 
     /// <summary>
+    /// Ordnet gefundene Dateien (<see cref="AdoptLocalFilesAsync"/>) ihren Subsonic-Titeln zu, ohne dass man jedes Album
+    /// einzeln öffnen muss: Aus dem Ordner "Music/Bard/&lt;Interpret&gt;/&lt;Album&gt;/" wird das Album auf dem Server gesucht
+    /// und dann wie in <see cref="FillMissingMetadataAsync"/> über den Dateinamen zugeordnet.
+    /// Gibt die Zahl der neu zugeordneten Titel zurück. Netzwerkfehler gehen an den Aufrufer.
+    /// </summary>
+    public async Task<int> RelinkFoundFilesAsync(SubsonicClient client, CancellationToken cancellationToken = default)
+    {
+        var folders = (await store.GetAllAsync())
+            .Where(t => t.TrackId.StartsWith(FoundFilePrefix, StringComparison.Ordinal) && t.AlbumId?.StartsWith(FolderAlbumPrefix, StringComparison.Ordinal) == true)
+            .Select(t => t.AlbumId![FolderAlbumPrefix.Length..])
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (folders.Count == 0)
+        {
+            return 0;
+        }
+
+        var artists = (await client.GetArtistIndexAsync(cancellationToken)).SelectMany(i => i.Artists).ToList();
+        var albumsByArtist = new Dictionary<string, IReadOnlyList<SubsonicAlbum>>();
+        var relinked = 0;
+
+        foreach (var folder in folders)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            // "Music/Bard/Spiritbox/Tsunami Sea/" → "Spiritbox"
+            var parts = folder[RootFolder.Length..].TrimEnd('/').Split('/');
+            if (parts.Length != 2)
+            {
+                continue;
+            }
+
+            foreach (var artist in artists.Where(a => string.Equals(SanitizeFileName(a.Name), parts[0], StringComparison.OrdinalIgnoreCase)))
+            {
+                if (!albumsByArtist.TryGetValue(artist.Id, out var albums))
+                {
+                    albums = albumsByArtist[artist.Id] = await client.GetArtistAlbumsAsync(artist.Id, cancellationToken);
+                }
+
+                if (albums.FirstOrDefault(a => string.Equals(AlbumFolder(a), folder, StringComparison.OrdinalIgnoreCase)) is not { } album)
+                {
+                    continue;
+                }
+
+                var before = await CountFoundFilesAsync(folder);
+                await FillMissingMetadataAsync(album, await client.GetAlbumSongsAsync(album.Id, cancellationToken));
+                relinked += before - await CountFoundFilesAsync(folder);
+                break;
+            }
+        }
+
+        return relinked;
+    }
+
+    private async Task<int> CountFoundFilesAsync(string folder) =>
+        (await store.GetAllAsync()).Count(t => t.TrackId.StartsWith(FoundFilePrefix, StringComparison.Ordinal)
+            && string.Equals(t.AlbumId, FolderAlbumPrefix + folder, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
     /// Macht aus einem Download einen abspielbaren Titel – ohne Server, direkt aus der lokalen Datei.
     /// </summary>
     public static Track ToTrack(DownloadedTrack track) => new(
@@ -391,6 +450,11 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
                             SizeBytes = songBytes,
                             DownloadedAtUtc = DateTime.UtcNow,
                         });
+                        if (lyrics is not null)
+                        {
+                            await lyrics.CacheFromServerAsync(client, song, cts.Token);
+                        }
+
                         status = status with { BytesDone = bytesBefore };
                     }
 
@@ -444,7 +508,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     /// Die Adressen können sich im Speicher-Namen unterscheiden ("external" vs. "external_primary"),
     /// deshalb wird über die Datei-ID am Ende verglichen.
     /// </summary>
-    private static string? MediaId(string uri) => new Uri(uri).Segments.LastOrDefault();
+    internal static string? MediaId(string uri) => new Uri(uri).Segments.LastOrDefault();
 
     /// <summary>
     /// Macht aus einer gefundenen Datei, die genau so heißt, wie der Download des Titels heißen würde, wieder einen Download dieses Titels.

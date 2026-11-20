@@ -60,4 +60,5 @@ public static class Icons
 	public const string Palette = "\ue40a";
 	public const string Check = "\ue5ca";
 	public const string Image = "\ue3f4";
+	public const string Lyrics = "\uec0b";
 }

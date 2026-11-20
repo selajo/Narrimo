@@ -4,6 +4,7 @@ Musik- und Hörbuch-Player für Android (später auch iOS), gebaut mit .NET MAUI
 
 - lokale Musik abspielen
 - Subsonic-Server (Navidrome, Airsonic, Gonic …): streamen und herunterladen
+- Songtexte im Player, synchronisiert mitlaufend oder als Text: aus der Datei (MP3, FLAC, Ogg, M4A) oder vom Subsonic-Server, für Downloads auch offline
 - Hörbücher mit gespeichertem Fortschritt
 - Playlisten aus lokalen und Subsonic-Titeln mit Cover (zufälliges Album-Mosaik oder aus dem Namen berechnetes Titelbild): anlegen, umsortieren, teilen, als M3U8 exportieren/importieren und alle zusammen als ZIP sichern
 - Jahresrückblick: meistgehörte Titel, Künstler, Alben und Genres, Hörverlauf, Rekorde und Neuentdeckungen

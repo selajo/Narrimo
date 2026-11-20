@@ -4,6 +4,7 @@ using Bard.Core.Audiobooks;
 using Bard.Core.Downloads;
 using Bard.Core.History;
 using Bard.Core.Library;
+using Bard.Core.Lyrics;
 using Bard.Core.Playback;
 using Bard.Core.Playlists;
 using CommunityToolkit.Maui;
@@ -33,6 +34,17 @@ public static class MauiProgram
 		builder.Services.AddSingleton<SubsonicAccount>();
 		builder.Services.AddSingleton<IDownloadStore>(_ =>
 			new SqliteDownloadStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
+		builder.Services.AddSingleton<ILyricsStore>(_ =>
+			new SqliteLyricsStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
+		builder.Services.AddSingleton(services =>
+		{
+			var account = services.GetRequiredService<SubsonicAccount>();
+			return new LyricsProvider(
+				services.GetRequiredService<ILyricsStore>(),
+				services.GetRequiredService<IDownloadStore>(),
+				services.GetRequiredService<IAudioFileOpener>(),
+				account.GetClientAsync);
+		});
 		builder.Services.AddSingleton<DownloadManager>();
 		builder.Services.AddSingleton<IPlayHistoryStore>(_ =>
 			new SqlitePlayHistoryStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
@@ -54,8 +66,10 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IPlayer, Playback.AndroidPlayer>();
 		builder.Services.AddSingleton<ILocalLibrary, Library.AndroidLocalLibrary>();
 		builder.Services.AddSingleton<IFolderCovers, Library.AndroidFolderCovers>();
+		builder.Services.AddSingleton<IAudioFileOpener, Library.AndroidAudioFileOpener>();
 		builder.Services.AddSingleton<IMediaFileWriter, Downloads.AndroidMediaFileWriter>();
 		builder.Services.AddSingleton<IDownloadNotifications, Downloads.AndroidDownloadNotifications>();
+		builder.Services.AddSingleton<ILyricsCacheNotifications, Downloads.AndroidLyricsCacheNotifications>();
 
 		// Android unterstreicht Such- und Eingabefelder; das passt nicht zum abgerundeten Hintergrund (Style "InputField").
 		Microsoft.Maui.Handlers.SearchBarHandler.Mapper.AppendToMapping("NoUnderline", (handler, _) =>
@@ -63,7 +77,7 @@ public static class MauiProgram
 		Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoUnderline", (handler, _) =>
 			handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent));
 #endif
-		// iOS: hier später Implementierungen von IPlayer, ILocalLibrary, IFolderCovers, IMediaFileWriter und IDownloadNotifications registrieren.
+		// iOS: hier später Implementierungen von IPlayer, ILocalLibrary, IFolderCovers, IAudioFileOpener, IMediaFileWriter, IDownloadNotifications und ILyricsCacheNotifications registrieren.
 
 		builder.Services.AddSingleton<PlayerViewModel>();
 		builder.Services.AddTransient<PlayerPage>();
