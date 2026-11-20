@@ -65,6 +65,10 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _cancellation = new();
     private readonly ConcurrentDictionary<string, DownloadStatus> _status = new();
 
+    // Reihenfolge, in der die Downloads angestoßen wurden; in dieser Reihenfolge arbeitet sie auch die Warteschlange ab.
+    private readonly ConcurrentDictionary<string, long> _order = new();
+    private long _nextOrder;
+
     /// <summary>
     /// Jede Änderung an einem Download (Warteschlange, Fortschritt, Ende).
     /// </summary>
@@ -73,10 +77,13 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     public bool HasActiveDownloads => !_status.IsEmpty;
 
     /// <summary>
-    /// Alle laufenden und wartenden Downloads, der laufende zuerst.
+    /// Alle laufenden und wartenden Downloads, der laufende zuerst, danach in der Reihenfolge, in der sie drankommen.
     /// </summary>
     public IReadOnlyList<DownloadStatus> ActiveDownloads =>
-        _status.Values.OrderBy(s => s.Phase == DownloadPhase.Running ? 0 : 1).ThenBy(s => s.Name, StringComparer.CurrentCulture).ToList();
+        _status.Values
+            .OrderBy(s => s.Phase == DownloadPhase.Running ? 0 : 1)
+            .ThenBy(s => _order.GetValueOrDefault(s.Id, long.MaxValue))
+            .ToList();
 
     /// <summary>
     /// Kennung, unter der der Download eines einzelnen Titels läuft (für Status und Abbrechen).
@@ -241,6 +248,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
             return DownloadPhase.Queued; // läuft schon
         }
 
+        _order[id] = Interlocked.Increment(ref _nextOrder);
         var bytesTotal = songs.Sum(s => s.Size ?? 0);
         var status = Report(new DownloadStatus(id, name, 0, songs.Count, DownloadPhase.Queued, BytesTotal: bytesTotal, AlbumId: album.Id));
         try
@@ -330,6 +338,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         {
             _cancellation.TryRemove(id, out _);
             _status.TryRemove(id, out _);
+            _order.TryRemove(id, out _);
         }
 
         // Erst nach dem Aufräumen melden, damit HasActiveDownloads beim Empfänger schon stimmt.

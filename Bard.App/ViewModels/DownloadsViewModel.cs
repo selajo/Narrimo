@@ -167,6 +167,10 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 				item = new ActiveDownloadItem(current[i].Id, a => downloads.Cancel(a.Id));
 				Active.Insert(Math.Min(i, Active.Count), item);
 			}
+			else if (Active.IndexOf(item) is var index && index != i)
+			{
+				Active.Move(index, i);
+			}
 
 			item.Update(current[i]);
 		}

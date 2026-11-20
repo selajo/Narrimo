@@ -163,6 +163,29 @@ public class DownloadManagerTests
     }
 
     [Fact]
+    public async Task ActiveDownloads_AreListedInQueueOrder_NotAlphabetically()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        var release = new TaskCompletionSource();
+        _writer.OnSaveAsync = _ => release.Task;
+        SubsonicAlbum[] albums =
+        [
+            Album with { Id = "al-z", Name = "Zeta" },
+            Album with { Id = "al-c", Name = "Charlie" },
+            Album with { Id = "al-a", Name = "Alpha" },
+            Album with { Id = "al-b", Name = "Bravo" },
+        ];
+
+        var runs = albums.Select((a, i) => manager.DownloadAlbumAsync(CreateClient(), a, [Songs[0] with { Id = $"s-q{i}" }])).ToList();
+
+        Assert.Equal(["al-z", "al-c", "al-a", "al-b"], manager.ActiveDownloads.Select(d => d.Id));
+
+        release.SetResult();
+        Assert.All(await Task.WhenAll(runs), phase => Assert.Equal(DownloadPhase.Completed, phase));
+        Assert.Equal(["al-z", "al-c", "al-a", "al-b"], _writer.Saved.Select(f => f.Folder.Split('/')[^2]).Distinct().Select(n => albums.Single(a => a.Name == n).Id));
+    }
+
+    [Fact]
     public async Task Failure_IsReportedInsteadOfThrown()
     {
         var manager = new DownloadManager(_store, _writer);
