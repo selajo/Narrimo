@@ -24,6 +24,15 @@
   <data name="ActionPlayNext" xml:space="preserve">
     <value>Als Nächstes abspielen</value>
   </data>
+  <data name="AddToPlaylist" xml:space="preserve">
+    <value>Zur Playlist hinzufügen</value>
+  </data>
+  <data name="AddedOneToPlaylist" xml:space="preserve">
+    <value>Zu „{0}“ hinzugefügt</value>
+  </data>
+  <data name="AddedToPlaylist" xml:space="preserve">
+    <value>{0} Titel zu „{1}“ hinzugefügt</value>
+  </data>
   <data name="AlbumCountOne" xml:space="preserve">
     <value>1 Album</value>
   </data>
@@ -32,6 +41,9 @@
   </data>
   <data name="Albums" xml:space="preserve">
     <value>Alben</value>
+  </data>
+  <data name="AlreadyInPlaylist" xml:space="preserve">
+    <value>Schon in „{0}“</value>
   </data>
   <data name="ArtistCountOne" xml:space="preserve">
     <value>1 Künstler</value>
@@ -44,6 +56,9 @@
   </data>
   <data name="Audiobooks" xml:space="preserve">
     <value>Hörbücher</value>
+  </data>
+  <data name="BackUpAllPlaylists" xml:space="preserve">
+    <value>Alle Playlisten sichern</value>
   </data>
   <data name="BookProgress" xml:space="preserve">
     <value>{0} % · Kapitel {1}/{2} · noch {3}</value>
@@ -78,6 +93,9 @@
   <data name="ConfirmDeleteDownloadedAlbum" xml:space="preserve">
     <value>„{0}“ ({1} · {2}) wird vom Gerät gelöscht.</value>
   </data>
+  <data name="ConfirmDeletePlaylist" xml:space="preserve">
+    <value>„{0}“ wird gelöscht. Die Titel selbst bleiben erhalten.</value>
+  </data>
   <data name="Connect" xml:space="preserve">
     <value>Verbinden</value>
   </data>
@@ -92,6 +110,9 @@
   </data>
   <data name="CoverFolderHint" xml:space="preserve">
     <value>Cover-Bilder aus den Hörbuch-Ordnern anzeigen (z. B. cover.jpg), wenn in den Dateien selbst keins steckt. Dafür den Ordner „Audiobooks“ einmal freigeben.</value>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>Anlegen</value>
   </data>
   <data name="DateFormatDayMonth" xml:space="preserve">
     <value>d. MMMM</value>
@@ -125,6 +146,12 @@
   </data>
   <data name="DeleteNotAllowedByAndroid" xml:space="preserve">
     <value>Android erlaubt das Löschen dieser Datei nicht.</value>
+  </data>
+  <data name="DeletePlaylist" xml:space="preserve">
+    <value>Playlist löschen</value>
+  </data>
+  <data name="DeletePlaylistTitle" xml:space="preserve">
+    <value>Playlist löschen?</value>
   </data>
   <data name="DownloadAlbum" xml:space="preserve">
     <value>Album herunterladen</value>
@@ -188,6 +215,9 @@
   </data>
   <data name="EvergreenCaption" xml:space="preserve">
     <value>In {0} von 12 Monaten gehört</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Speichern fehlgeschlagen</value>
   </data>
   <data name="FileCreateFailed" xml:space="preserve">
     <value>Datei {0} konnte nicht angelegt werden.</value>
@@ -291,6 +321,33 @@
   <data name="HoursOfMusic" xml:space="preserve">
     <value>Das sind rund {0:N0} Stunden Musik.</value>
   </data>
+  <data name="Import" xml:space="preserve">
+    <value>Importieren</value>
+  </data>
+  <data name="ImportFailed" xml:space="preserve">
+    <value>Import fehlgeschlagen</value>
+  </data>
+  <data name="ImportIncompleteTitle" xml:space="preserve">
+    <value>Import unvollständig</value>
+  </data>
+  <data name="ImportMissingOne" xml:space="preserve">
+    <value>1 Titel wurde auf diesem Gerät nicht gefunden und übersprungen.</value>
+  </data>
+  <data name="ImportMissingOther" xml:space="preserve">
+    <value>{0} Titel wurden auf diesem Gerät nicht gefunden und übersprungen.</value>
+  </data>
+  <data name="ImportNoPlaylistFiles" xml:space="preserve">
+    <value>Bitte M3U- oder M3U8-Dateien wählen oder eine Sicherung (ZIP) aus Bard.</value>
+  </data>
+  <data name="ImportPlaylist" xml:space="preserve">
+    <value>Playlist importieren</value>
+  </data>
+  <data name="ImportedOnePlaylist" xml:space="preserve">
+    <value>„{0}“ importiert</value>
+  </data>
+  <data name="ImportedPlaylists" xml:space="preserve">
+    <value>{0} Playlisten importiert</value>
+  </data>
   <data name="InARow" xml:space="preserve">
     <value>{0} am Stück</value>
   </data>
@@ -318,6 +375,9 @@
   <data name="MinutesListened" xml:space="preserve">
     <value>Minuten gehört</value>
   </data>
+  <data name="MoreActions" xml:space="preserve">
+    <value>Weitere Aktionen</value>
+  </data>
   <data name="MostListenedMonth" xml:space="preserve">
     <value>Am meisten gehört im {0}: {1}</value>
   </data>
@@ -326,6 +386,12 @@
   </data>
   <data name="New" xml:space="preserve">
     <value>Neu</value>
+  </data>
+  <data name="NewPlaylist" xml:space="preserve">
+    <value>Neue Playlist</value>
+  </data>
+  <data name="NewPlaylistEllipsis" xml:space="preserve">
+    <value>Neue Playlist …</value>
   </data>
   <data name="Next" xml:space="preserve">
     <value>Weiter</value>
@@ -350,6 +416,12 @@
   </data>
   <data name="NoMatches" xml:space="preserve">
     <value>Keine Treffer für „{0}“</value>
+  </data>
+  <data name="NoPlaylists" xml:space="preserve">
+    <value>Noch keine Playlisten. Leg hier eine an oder drück lange auf einen Titel und wähle „Zur Playlist hinzufügen“.</value>
+  </data>
+  <data name="NoPlaylistsToBackUp" xml:space="preserve">
+    <value>Es gibt noch keine Playlisten zum Sichern</value>
   </data>
   <data name="NoServerYet" xml:space="preserve">
     <value>Noch kein Subsonic-Server eingerichtet.</value>
@@ -399,6 +471,27 @@
   <data name="PlayPause" xml:space="preserve">
     <value>Abspielen oder pausieren</value>
   </data>
+  <data name="PlaylistCountOne" xml:space="preserve">
+    <value>1 Playlist</value>
+  </data>
+  <data name="PlaylistCountOther" xml:space="preserve">
+    <value>{0:N0} Playlisten</value>
+  </data>
+  <data name="PlaylistEmpty" xml:space="preserve">
+    <value>Diese Playlist ist leer. Drück in der Bibliothek oder in einem Album lange auf einen Titel und wähle „Zur Playlist hinzufügen“.</value>
+  </data>
+  <data name="PlaylistEmptyShort" xml:space="preserve">
+    <value>Leer</value>
+  </data>
+  <data name="PlaylistNamePlaceholder" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="PlaylistNothingToPlay" xml:space="preserve">
+    <value>Keiner der Titel dieser Playlist ist gerade verfügbar</value>
+  </data>
+  <data name="Playlists" xml:space="preserve">
+    <value>Playlisten</value>
+  </data>
   <data name="Previous" xml:space="preserve">
     <value>Zurück</value>
   </data>
@@ -414,11 +507,29 @@
   <data name="RecordLongestStreak" xml:space="preserve">
     <value>Längste Serie</value>
   </data>
+  <data name="RemoveFromPlaylist" xml:space="preserve">
+    <value>Aus Playlist entfernen</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Umbenennen</value>
+  </data>
+  <data name="RenamePlaylist" xml:space="preserve">
+    <value>Playlist umbenennen</value>
+  </data>
   <data name="Repeat" xml:space="preserve">
     <value>Wiederholen</value>
   </data>
   <data name="RepeatAllHint" xml:space="preserve">
     <value>danach von vorn</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="SaveAsM3u" xml:space="preserve">
+    <value>Als M3U8-Datei speichern</value>
+  </data>
+  <data name="SavedAs" xml:space="preserve">
+    <value>Gespeichert als {0}</value>
   </data>
   <data name="SearchArtists" xml:space="preserve">
     <value>Künstler suchen</value>
@@ -458,6 +569,18 @@
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Einstellungen</value>
+  </data>
+  <data name="Share" xml:space="preserve">
+    <value>Teilen</value>
+  </data>
+  <data name="ShareAsM3u" xml:space="preserve">
+    <value>Als Playlist-Datei (M3U8)</value>
+  </data>
+  <data name="ShareAsText" xml:space="preserve">
+    <value>Als Titelliste (Text)</value>
+  </data>
+  <data name="SharePlaylistTitle" xml:space="preserve">
+    <value>„{0}“ teilen</value>
   </data>
   <data name="ShortDurationHoursMinutes" xml:space="preserve">
     <value>{0} h {1} min</value>
@@ -504,8 +627,17 @@
   <data name="TrackCountOther" xml:space="preserve">
     <value>{0:N0} Titel</value>
   </data>
+  <data name="TrackUnavailable" xml:space="preserve">
+    <value>Nicht verfügbar</value>
+  </data>
+  <data name="TrackUnavailableHint" xml:space="preserve">
+    <value>Dieser Titel ist nicht verfügbar: Die Datei fehlt oder es ist kein Subsonic-Server eingerichtet</value>
+  </data>
   <data name="Tracks" xml:space="preserve">
     <value>Titel</value>
+  </data>
+  <data name="UnavailableCount" xml:space="preserve">
+    <value>{0} nicht verfügbar</value>
   </data>
   <data name="UnknownAlbum" xml:space="preserve">
     <value>Unbekanntes Album</value>

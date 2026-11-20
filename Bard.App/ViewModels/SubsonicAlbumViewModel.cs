@@ -65,9 +65,11 @@ public partial class SubsonicAlbumViewModel(
 	IPlayer player,
 	AudiobookProgressTracker tracker,
 	DownloadManager downloads,
-	IDownloadNotifications notifications) : ObservableObject, IQueryAttributable
+	IDownloadNotifications notifications,
+	PlaylistService playlists) : ObservableObject, IQueryAttributable
 {
 	private static string PlayNextAction => AppResources.ActionPlayNext;
+	private static string AddToPlaylistAction => AppResources.AddToPlaylist;
 	private static string DownloadAction => AppResources.ActionDownload;
 	private static string DeleteAction => AppResources.ActionDeleteDownload;
 
@@ -187,6 +189,12 @@ public partial class SubsonicAlbumViewModel(
 		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 
+	/// <summary>
+	/// Knopf oben rechts: das ganze Album zu einer Playlist hinzufügen.
+	/// </summary>
+	[RelayCommand]
+	private Task AddAlbumToPlaylistAsync() => playlists.AddToPlaylistAsync(Songs.Select(s => s.Track).ToList());
+
 	private void OnTrackChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);
 
 	private void UpdateCurrentTrack()
@@ -205,12 +213,17 @@ public partial class SubsonicAlbumViewModel(
 	{
 		var action = await Dialogs.ChooseAsync(
 			item.Track.Title,
-			new SheetAction(PlayNextAction, Icons.PlaylistAdd),
+			new SheetAction(PlayNextAction, Icons.PlaylistPlay),
+			new SheetAction(AddToPlaylistAction, Icons.PlaylistAdd),
 			item.IsDownloaded ? new SheetAction(DeleteAction, Icons.Delete, isDestructive: true) : new SheetAction(DownloadAction, Icons.Download));
 
 		if (action == PlayNextAction)
 		{
 			await player.PlayNextAsync(await downloads.ResolveAsync(item.Track));
+		}
+		else if (action == AddToPlaylistAction)
+		{
+			await playlists.AddToPlaylistAsync([item.Track]);
 		}
 		else if (action == DownloadAction && _album is not null && await account.GetClientAsync() is { } client)
 		{

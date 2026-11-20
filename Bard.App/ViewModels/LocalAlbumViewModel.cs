@@ -42,9 +42,11 @@ public partial class LocalAlbumTrackItem(Track track, string number, string? art
 /// <summary>
 /// Ein Album aus der lokalen Bibliothek, Titel in Album-Reihenfolge.
 /// </summary>
-public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker) : ObservableObject, IQueryAttributable
+public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker, PlaylistService playlists)
+	: ObservableObject, IQueryAttributable
 {
 	private static string PlayNextAction => AppResources.ActionPlayNext;
+	private static string AddToPlaylistAction => AppResources.AddToPlaylist;
 
 	/// <summary>
 	/// Kantenlänge des großen Covers in Pixeln (200 dp auf einem Bildschirm mit hoher Dichte).
@@ -140,11 +142,25 @@ public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, 
 		await Shell.Current.GoToAsync(nameof(PlayerPage));
 	}
 
+	/// <summary>
+	/// Knopf oben rechts: das ganze Album zu einer Playlist hinzufügen.
+	/// </summary>
+	[RelayCommand]
+	private Task AddAlbumToPlaylistAsync() => playlists.AddToPlaylistAsync(Tracks.Select(t => t.Track).ToList());
+
 	private async Task ShowActionsAsync(LocalAlbumTrackItem item)
 	{
-		if (await Dialogs.ChooseAsync(item.Track.Title, new SheetAction(PlayNextAction, Icons.PlaylistAdd)) == PlayNextAction)
+		var action = await Dialogs.ChooseAsync(
+			item.Track.Title,
+			new SheetAction(PlayNextAction, Icons.PlaylistPlay),
+			new SheetAction(AddToPlaylistAction, Icons.PlaylistAdd));
+		if (action == PlayNextAction)
 		{
 			await player.PlayNextAsync(item.Track);
+		}
+		else if (action == AddToPlaylistAction)
+		{
+			await playlists.AddToPlaylistAsync([item.Track]);
 		}
 	}
 

@@ -14,6 +14,14 @@
         <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
     </ContentPage.Resources>
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{x:Static strings:AppResources.AddToPlaylist}" Command="{Binding AddAlbumToPlaylistCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.PlaylistAdd}" Color="White" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
+
     <Grid RowDefinitions="*,Auto">
         <CollectionView ItemsSource="{Binding Tracks}" SelectionMode="None">
             <CollectionView.Header>

@@ -24,6 +24,15 @@
   <data name="ActionPlayNext" xml:space="preserve">
     <value>Play next</value>
   </data>
+  <data name="AddToPlaylist" xml:space="preserve">
+    <value>Add to playlist</value>
+  </data>
+  <data name="AddedOneToPlaylist" xml:space="preserve">
+    <value>Added to “{0}”</value>
+  </data>
+  <data name="AddedToPlaylist" xml:space="preserve">
+    <value>{0} tracks added to “{1}”</value>
+  </data>
   <data name="AlbumCountOne" xml:space="preserve">
     <value>1 album</value>
   </data>
@@ -32,6 +41,9 @@
   </data>
   <data name="Albums" xml:space="preserve">
     <value>Albums</value>
+  </data>
+  <data name="AlreadyInPlaylist" xml:space="preserve">
+    <value>Already in “{0}”</value>
   </data>
   <data name="ArtistCountOne" xml:space="preserve">
     <value>1 artist</value>
@@ -44,6 +56,9 @@
   </data>
   <data name="Audiobooks" xml:space="preserve">
     <value>Audiobooks</value>
+  </data>
+  <data name="BackUpAllPlaylists" xml:space="preserve">
+    <value>Back up all playlists</value>
   </data>
   <data name="BookProgress" xml:space="preserve">
     <value>{0} % · chapter {1}/{2} · {3} left</value>
@@ -78,6 +93,9 @@
   <data name="ConfirmDeleteDownloadedAlbum" xml:space="preserve">
     <value>“{0}” ({1} · {2}) will be deleted from the device.</value>
   </data>
+  <data name="ConfirmDeletePlaylist" xml:space="preserve">
+    <value>“{0}” will be deleted. The tracks themselves stay where they are.</value>
+  </data>
   <data name="Connect" xml:space="preserve">
     <value>Connect</value>
   </data>
@@ -92,6 +110,9 @@
   </data>
   <data name="CoverFolderHint" xml:space="preserve">
     <value>Show cover images from the audiobook folders (e.g. cover.jpg) when the files themselves don't contain one. To do so, grant access to the “Audiobooks” folder once.</value>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>Create</value>
   </data>
   <data name="DateFormatDayMonth" xml:space="preserve">
     <value>MMMM d</value>
@@ -125,6 +146,12 @@
   </data>
   <data name="DeleteNotAllowedByAndroid" xml:space="preserve">
     <value>Android does not allow deleting this file.</value>
+  </data>
+  <data name="DeletePlaylist" xml:space="preserve">
+    <value>Delete playlist</value>
+  </data>
+  <data name="DeletePlaylistTitle" xml:space="preserve">
+    <value>Delete playlist?</value>
   </data>
   <data name="DownloadAlbum" xml:space="preserve">
     <value>Download album</value>
@@ -188,6 +215,9 @@
   </data>
   <data name="EvergreenCaption" xml:space="preserve">
     <value>Played in {0} of 12 months</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Could not save</value>
   </data>
   <data name="FileCreateFailed" xml:space="preserve">
     <value>Could not create file {0}.</value>
@@ -291,6 +321,33 @@
   <data name="HoursOfMusic" xml:space="preserve">
     <value>That's about {0:N0} hours of music.</value>
   </data>
+  <data name="Import" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="ImportFailed" xml:space="preserve">
+    <value>Import failed</value>
+  </data>
+  <data name="ImportIncompleteTitle" xml:space="preserve">
+    <value>Import incomplete</value>
+  </data>
+  <data name="ImportMissingOne" xml:space="preserve">
+    <value>1 track was not found on this device and was skipped.</value>
+  </data>
+  <data name="ImportMissingOther" xml:space="preserve">
+    <value>{0} tracks were not found on this device and were skipped.</value>
+  </data>
+  <data name="ImportNoPlaylistFiles" xml:space="preserve">
+    <value>Please choose M3U or M3U8 files, or a backup (ZIP) made by Bard.</value>
+  </data>
+  <data name="ImportPlaylist" xml:space="preserve">
+    <value>Import playlist</value>
+  </data>
+  <data name="ImportedOnePlaylist" xml:space="preserve">
+    <value>“{0}” imported</value>
+  </data>
+  <data name="ImportedPlaylists" xml:space="preserve">
+    <value>{0} playlists imported</value>
+  </data>
   <data name="InARow" xml:space="preserve">
     <value>{0} in a row</value>
   </data>
@@ -318,6 +375,9 @@
   <data name="MinutesListened" xml:space="preserve">
     <value>minutes listened</value>
   </data>
+  <data name="MoreActions" xml:space="preserve">
+    <value>More actions</value>
+  </data>
   <data name="MostListenedMonth" xml:space="preserve">
     <value>Most listened in {0}: {1}</value>
   </data>
@@ -326,6 +386,12 @@
   </data>
   <data name="New" xml:space="preserve">
     <value>New</value>
+  </data>
+  <data name="NewPlaylist" xml:space="preserve">
+    <value>New playlist</value>
+  </data>
+  <data name="NewPlaylistEllipsis" xml:space="preserve">
+    <value>New playlist…</value>
   </data>
   <data name="Next" xml:space="preserve">
     <value>Next</value>
@@ -350,6 +416,12 @@
   </data>
   <data name="NoMatches" xml:space="preserve">
     <value>No matches for “{0}”</value>
+  </data>
+  <data name="NoPlaylists" xml:space="preserve">
+    <value>No playlists yet. Create one here, or long-press a track and choose “Add to playlist”.</value>
+  </data>
+  <data name="NoPlaylistsToBackUp" xml:space="preserve">
+    <value>There are no playlists to back up yet</value>
   </data>
   <data name="NoServerYet" xml:space="preserve">
     <value>No Subsonic server set up yet.</value>
@@ -399,6 +471,27 @@
   <data name="PlayPause" xml:space="preserve">
     <value>Play or pause</value>
   </data>
+  <data name="PlaylistCountOne" xml:space="preserve">
+    <value>1 playlist</value>
+  </data>
+  <data name="PlaylistCountOther" xml:space="preserve">
+    <value>{0:N0} playlists</value>
+  </data>
+  <data name="PlaylistEmpty" xml:space="preserve">
+    <value>This playlist is empty. Long-press a track in the library or an album and choose “Add to playlist”.</value>
+  </data>
+  <data name="PlaylistEmptyShort" xml:space="preserve">
+    <value>Empty</value>
+  </data>
+  <data name="PlaylistNamePlaceholder" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="PlaylistNothingToPlay" xml:space="preserve">
+    <value>None of the tracks in this playlist are available right now</value>
+  </data>
+  <data name="Playlists" xml:space="preserve">
+    <value>Playlists</value>
+  </data>
   <data name="Previous" xml:space="preserve">
     <value>Previous</value>
   </data>
@@ -414,11 +507,29 @@
   <data name="RecordLongestStreak" xml:space="preserve">
     <value>Longest streak</value>
   </data>
+  <data name="RemoveFromPlaylist" xml:space="preserve">
+    <value>Remove from playlist</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="RenamePlaylist" xml:space="preserve">
+    <value>Rename playlist</value>
+  </data>
   <data name="Repeat" xml:space="preserve">
     <value>Repeat</value>
   </data>
   <data name="RepeatAllHint" xml:space="preserve">
     <value>then from the start</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SaveAsM3u" xml:space="preserve">
+    <value>Save as M3U8 file</value>
+  </data>
+  <data name="SavedAs" xml:space="preserve">
+    <value>Saved as {0}</value>
   </data>
   <data name="SearchArtists" xml:space="preserve">
     <value>Search artists</value>
@@ -458,6 +569,18 @@
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Settings</value>
+  </data>
+  <data name="Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ShareAsM3u" xml:space="preserve">
+    <value>As playlist file (M3U8)</value>
+  </data>
+  <data name="ShareAsText" xml:space="preserve">
+    <value>As track list (text)</value>
+  </data>
+  <data name="SharePlaylistTitle" xml:space="preserve">
+    <value>Share “{0}”</value>
   </data>
   <data name="ShortDurationHoursMinutes" xml:space="preserve">
     <value>{0} h {1} min</value>
@@ -504,8 +627,17 @@
   <data name="TrackCountOther" xml:space="preserve">
     <value>{0:N0} tracks</value>
   </data>
+  <data name="TrackUnavailable" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="TrackUnavailableHint" xml:space="preserve">
+    <value>This track is not available: the file is gone or no Subsonic server is set up</value>
+  </data>
   <data name="Tracks" xml:space="preserve">
     <value>Tracks</value>
+  </data>
+  <data name="UnavailableCount" xml:space="preserve">
+    <value>{0} not available</value>
   </data>
   <data name="UnknownAlbum" xml:space="preserve">
     <value>Unknown album</value>

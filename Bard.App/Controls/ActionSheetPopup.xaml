@@ -5,7 +5,7 @@
                xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
                xmlns:controls="clr-namespace:Bard.App.Controls"
                x:Class="Bard.App.Controls.ActionSheetPopup"
-               x:TypeArguments="x:String"
+               x:TypeArguments="controls:SheetAction"
                x:DataType="controls:ActionSheetPopup"
                Padding="16,12,16,16" Margin="8" HorizontalOptions="Fill" VerticalOptions="End"
                BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource SurfaceDark}}">
@@ -17,20 +17,24 @@
 
         <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" FontSize="16" LineBreakMode="TailTruncation" Margin="8,0,8,8" />
 
-        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Actions}">
-            <BindableLayout.ItemTemplate>
-                <DataTemplate x:DataType="controls:SheetAction">
-                    <Grid x:Name="Row" ColumnDefinitions="Auto,*" ColumnSpacing="16" Padding="8,14">
-                        <Grid.Behaviors>
-                            <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
-                                                   Command="{Binding SelectCommand}" PressedOpacity="0.6" />
-                        </Grid.Behaviors>
-                        <Label Text="{Binding Icon}" FontFamily="MaterialIcons" FontSize="24" VerticalOptions="Center" TextColor="{Binding Color}" />
-                        <Label Grid.Column="1" Text="{Binding Text}" FontSize="16" VerticalOptions="Center" TextColor="{Binding TextColor}" />
-                    </Grid>
-                </DataTemplate>
-            </BindableLayout.ItemTemplate>
-        </VerticalStackLayout>
+        <!-- Bei vielen Einträgen (z. B. Playlisten) scrollen statt über den Bildschirm hinaus -->
+        <ScrollView x:Name="ActionScroll">
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Actions}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="controls:SheetAction">
+                        <Grid x:Name="Row" ColumnDefinitions="Auto,*" ColumnSpacing="16" Padding="8,14">
+                            <Grid.Behaviors>
+                                <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
+                                                       Command="{Binding SelectCommand}" PressedOpacity="0.6" />
+                            </Grid.Behaviors>
+                            <Label Text="{Binding Icon}" FontFamily="MaterialIcons" FontSize="24" VerticalOptions="Center" TextColor="{Binding Color}" />
+                            <Label Grid.Column="1" Text="{Binding Text}" FontSize="16" VerticalOptions="Center" TextColor="{Binding TextColor}"
+                                   LineBreakMode="TailTruncation" />
+                        </Grid>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </ScrollView>
 
         <Button Text="{x:Static strings:AppResources.Cancel}" Clicked="OnCancelClicked" Style="{StaticResource TonalPillButton}" Margin="0,12,0,0"
                 BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource BackgroundDark}}" />

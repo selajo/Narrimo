@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
+             xmlns:vm="clr-namespace:Bard.App.ViewModels"
+             xmlns:controls="clr-namespace:Bard.App.Controls"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:app="clr-namespace:Bard.App"
+             x:Class="Bard.App.PlaylistsPage"
+             x:DataType="vm:PlaylistsViewModel"
+             Title="{x:Static strings:AppResources.Playlists}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{x:Static strings:AppResources.BackUpAllPlaylists}" Command="{Binding BackupCommand}">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Backup}" Color="White" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+        <controls:SettingsToolbarItem />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <VerticalStackLayout Padding="16,12,16,4" Spacing="12">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Button Text="{x:Static strings:AppResources.NewPlaylist}" Command="{Binding CreateCommand}" Style="{StaticResource PillButton}">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Add}" Size="22"
+                                         Color="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource BackgroundDark}}" />
+                    </Button.ImageSource>
+                </Button>
+                <Button Grid.Column="1" Text="{x:Static strings:AppResources.Import}" Command="{Binding ImportCommand}" Style="{StaticResource TonalPillButton}">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.UploadFile}" Size="22"
+                                         Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                    </Button.ImageSource>
+                </Button>
+            </Grid>
+
+            <Label Text="{Binding Status}" FontSize="13" Margin="4,0"
+                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+        </VerticalStackLayout>
+
+        <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsLoading}">
+            <CollectionView ItemsSource="{Binding Playlists}" SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PlaylistItem">
+                        <!-- Der ⋮-Knopf liegt außerhalb des Tippbereichs, sonst nimmt das TouchBehavior auch seinen Tipp mit -->
+                        <Grid Padding="0,0,8,0" ColumnDefinitions="*,Auto">
+                            <Grid x:Name="Row" Padding="16,6,0,6" ColumnDefinitions="52,*" ColumnSpacing="14">
+                                <Grid.Behaviors>
+                                    <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
+                                                           Command="{Binding OpenCommand}" LongPressCommand="{Binding ShowActionsCommand}"
+                                                           PressedOpacity="0.6" />
+                                </Grid.Behaviors>
+
+                                <Border WidthRequest="52" HeightRequest="52" StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                                    <Label Text="{x:Static app:Icons.QueueMusic}" FontFamily="MaterialIcons" FontSize="26"
+                                           HorizontalOptions="Center" VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                                </Border>
+
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                    <Label Text="{Binding Playlist.Name}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation" />
+                                    <Label Text="{Binding Summary}" FontSize="13"
+                                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                                </VerticalStackLayout>
+                            </Grid>
+
+                            <Button Grid.Column="1" Text="{x:Static app:Icons.MoreVert}" Command="{Binding ShowActionsCommand}"
+                                    Style="{StaticResource PlayerButton}" FontSize="22" VerticalOptions="Center"
+                                    TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"
+                                    SemanticProperties.Description="{x:Static strings:AppResources.MoreActions}" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="32,64" Spacing="12">
+                        <Label Text="{x:Static app:Icons.QueueMusic}" FontFamily="MaterialIcons" FontSize="64" HorizontalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+                        <Label Text="{x:Static strings:AppResources.NoPlaylists}" HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+            </CollectionView>
+        </RefreshView>
+
+        <controls:MiniPlayer Grid.Row="2" />
+    </Grid>
+
+</ContentPage>

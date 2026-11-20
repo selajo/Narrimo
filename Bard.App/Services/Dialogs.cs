@@ -34,12 +34,29 @@ public static class Dialogs
 	/// <summary>
 	/// Auswahl von unten. Liefert den Text der gewählten Aktion oder null, wenn abgebrochen wurde.
 	/// </summary>
-	public static async Task<string?> ChooseAsync(string title, params SheetAction[] actions)
+	public static async Task<string?> ChooseAsync(string title, params SheetAction[] actions) =>
+		(await ChooseActionAsync(title, actions))?.Text;
+
+	/// <summary>
+	/// Auswahl von unten. Liefert die gewählte Aktion selbst (samt <see cref="SheetAction.Tag"/>) oder null.
+	/// </summary>
+	public static async Task<SheetAction?> ChooseActionAsync(string title, IReadOnlyList<SheetAction> actions)
 	{
-		var result = await Shell.Current.CurrentPage.ShowPopupAsync<string>(
+		var result = await Shell.Current.CurrentPage.ShowPopupAsync<SheetAction>(
 			new ActionSheetPopup(title, actions),
 			Options(new RoundRectangle { CornerRadius = 28 }));
 		return result.Result;
+	}
+
+	/// <summary>
+	/// Eingabe eines kurzen Textes, z. B. eines Namens. Liefert den Text oder null, wenn abgebrochen wurde.
+	/// </summary>
+	public static async Task<string?> PromptAsync(string title, string accept, string icon, string? initialText = null, string? placeholder = null)
+	{
+		var result = await Shell.Current.CurrentPage.ShowPopupAsync<string>(
+			new PromptPopup(title, accept, icon, initialText, placeholder),
+			Options(new RoundRectangle { CornerRadius = 28 }));
+		return string.IsNullOrWhiteSpace(result.Result) ? null : result.Result;
 	}
 
 	private static PopupOptions Options(Shape shape)

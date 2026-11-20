@@ -46,9 +46,11 @@ public partial class DownloadedAlbumViewModel(
 	DownloadManager downloads,
 	ILocalLibrary library,
 	IPlayer player,
-	AudiobookProgressTracker tracker) : ObservableObject, IQueryAttributable
+	AudiobookProgressTracker tracker,
+	PlaylistService playlists) : ObservableObject, IQueryAttributable
 {
 	private static string PlayNextAction => AppResources.ActionPlayNext;
+	private static string AddToPlaylistAction => AppResources.AddToPlaylist;
 	private static string DeleteAction => AppResources.ActionDeleteDownload;
 
 	private string? _albumId;
@@ -144,11 +146,16 @@ public partial class DownloadedAlbumViewModel(
 	{
 		var action = await Dialogs.ChooseAsync(
 			item.Title,
-			new SheetAction(PlayNextAction, Icons.PlaylistAdd),
+			new SheetAction(PlayNextAction, Icons.PlaylistPlay),
+			new SheetAction(AddToPlaylistAction, Icons.PlaylistAdd),
 			new SheetAction(DeleteAction, Icons.Delete, isDestructive: true));
 		if (action == PlayNextAction)
 		{
 			await player.PlayNextAsync(DownloadManager.ToTrack(item.Track));
+		}
+		else if (action == AddToPlaylistAction)
+		{
+			await playlists.AddToPlaylistAsync([DownloadManager.ToTrack(item.Track)]);
 		}
 		else if (action == DeleteAction)
 		{

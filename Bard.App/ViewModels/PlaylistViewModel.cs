@@ -1,0 +1,332 @@
+using System.Collections.ObjectModel;
+using Bard.App.Controls;
+using Bard.App.Resources.Strings;
+using Bard.App.Services;
+using Bard.Core.Audiobooks;
+using Bard.Core.Library;
+using Bard.Core.Models;
+using Bard.Core.Playback;
+using Bard.Core.Playlists;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Bard.App.ViewModels;
+
+/// <summary>
+/// Ein Titel auf der Playlist-Seite. Antippen spielt die Playlist ab hier, der Knopf rechts öffnet die Aktionen
+/// (langes Drücken ist dem Umsortieren vorbehalten).
+/// </summary>
+public partial class PlaylistTrackItem(PlaylistEntry entry, Track? track, Func<PlaylistTrackItem, Task> play, Func<PlaylistTrackItem, Task> showActions)
+	: ObservableObject
+{
+	public PlaylistEntry Entry { get; } = entry;
+
+	/// <summary>
+	/// Der abspielbare Titel; null, wenn er gerade nicht verfügbar ist (Datei gelöscht, kein Server).
+	/// </summary>
+	public Track? Track { get; } = track;
+
+	public bool IsAvailable => Track is not null;
+
+	public string Subtitle { get; } = track is null
+		? AppResources.TrackUnavailable
+		: string.Join(" · ", new[] { entry.Artist, entry.Album }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+	public string DurationText { get; } = entry.Duration is { } duration ? PlayerViewModel.Format(duration) : "";
+
+	/// <summary>
+	/// Vom Server oder aus der Datei; wird im Hintergrund nachgereicht.
+	/// </summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(HasNoCover))]
+	public partial ImageSource? Cover { get; set; }
+
+	public bool HasNoCover => Cover is null;
+
+	[ObservableProperty]
+	public partial bool IsCurrent { get; set; }
+
+	[RelayCommand]
+	private Task PlayAsync() => play(this);
+
+	[RelayCommand]
+	private Task ShowActionsAsync() => showActions(this);
+}
+
+/// <summary>
+/// Eine Playlist: abspielen, umsortieren (lange drücken und ziehen), Titel entfernen, umbenennen, teilen, exportieren, löschen.
+/// </summary>
+public partial class PlaylistViewModel(
+	PlaylistService playlists,
+	ILocalLibrary library,
+	IPlayer player,
+	AudiobookProgressTracker tracker) : ObservableObject, IQueryAttributable
+{
+	private const int CoverSize = 160;
+
+	private Playlist? _playlist;
+	private CancellationTokenSource? _coverLoading;
+	private bool _orderChanged;
+
+	public ObservableCollection<PlaylistTrackItem> Tracks { get; } = [];
+
+	[ObservableProperty]
+	public partial string Title { get; set; } = "";
+
+	/// <summary>
+	/// Z. B. "12 Titel · 43 min" oder "12 Titel · 43 min · 2 nicht verfügbar".
+	/// </summary>
+	[ObservableProperty]
+	public partial string Summary { get; set; } = "";
+
+	[ObservableProperty]
+	public partial bool IsLoading { get; set; }
+
+	/// <summary>
+	/// True, sobald die Titel geladen sind; vorher zeigt die leere Liste noch keinen Hinweis.
+	/// </summary>
+	[ObservableProperty]
+	public partial bool IsLoaded { get; set; }
+
+	public async void ApplyQueryAttributes(IDictionary<string, object> query)
+	{
+		if (query.TryGetValue("PlaylistId", out var value) && value is int id)
+		{
+			_playlist = await playlists.Store.GetAsync(id);
+			Title = _playlist?.Name ?? "";
+			await LoadAsync();
+		}
+	}
+
+	/// <summary>
+	/// Beim Anzeigen der Seite: den gerade gespielten Titel mitverfolgen.
+	/// </summary>
+	public void Attach()
+	{
+		player.TrackChanged += OnTrackChanged;
+		UpdateCurrentTrack();
+	}
+
+	public void Detach() => player.TrackChanged -= OnTrackChanged;
+
+	[RelayCommand]
+	private async Task LoadAsync()
+	{
+		if (_playlist is null)
+		{
+			return;
+		}
+
+		try
+		{
+			IsLoading = true;
+			var entries = await playlists.Store.GetEntriesAsync(_playlist.Id);
+			var tracks = await playlists.ResolveAsync(entries);
+			Tracks.Clear();
+			for (var i = 0; i < entries.Count; i++)
+			{
+				Tracks.Add(new PlaylistTrackItem(entries[i], tracks[i], PlayAsync, ShowActionsAsync));
+			}
+
+			UpdateSummary();
+			UpdateCurrentTrack();
+
+			_coverLoading?.Cancel();
+			_coverLoading = new CancellationTokenSource();
+			_ = LoadCoversAsync(Tracks.ToList(), _coverLoading.Token);
+		}
+		catch (Exception ex)
+		{
+			Summary = Formats.Error(ex.Message);
+		}
+		finally
+		{
+			IsLoading = false;
+			IsLoaded = true;
+		}
+	}
+
+	[RelayCommand]
+	private Task PlayAllAsync() => PlayFromAsync(null, shuffle: false);
+
+	[RelayCommand]
+	private Task ShuffleAsync() => PlayFromAsync(null, shuffle: true);
+
+	private Task PlayAsync(PlaylistTrackItem item) => PlayFromAsync(item, shuffle: null);
+
+	/// <summary>
+	/// Spielt alle verfügbaren Titel; ab <paramref name="start"/>, sonst vom Anfang bzw. bei Zufall von irgendwo.
+	/// </summary>
+	/// <param name="shuffle">Zufallswiedergabe ein- oder ausschalten; null lässt sie, wie sie ist.</param>
+	private async Task PlayFromAsync(PlaylistTrackItem? start, bool? shuffle)
+	{
+		if (start is { IsAvailable: false })
+		{
+			await PlaylistService.ToastAsync(AppResources.TrackUnavailableHint);
+			return;
+		}
+
+		var available = Tracks.Where(t => t.IsAvailable).ToList();
+		if (available.Count == 0)
+		{
+			await PlaylistService.ToastAsync(AppResources.PlaylistNothingToPlay);
+			return;
+		}
+
+		var startIndex = start is not null ? available.IndexOf(start) : shuffle == true ? Random.Shared.Next(available.Count) : 0;
+		await tracker.StopTrackingAsync();
+		if (shuffle is { } enabled)
+		{
+			await player.SetShuffleAsync(enabled);
+		}
+
+		await player.PlayAsync(available.Select(t => t.Track!).ToList(), startIndex);
+		await Shell.Current.GoToAsync(nameof(PlayerPage));
+	}
+
+	/// <summary>
+	/// Knopf oben rechts: Umbenennen, Teilen, Exportieren, Löschen.
+	/// </summary>
+	[RelayCommand]
+	private async Task ShowMenuAsync()
+	{
+		if (_playlist is null)
+		{
+			return;
+		}
+
+		var rename = new SheetAction(AppResources.Rename, Icons.Edit);
+		var share = new SheetAction(AppResources.Share, Icons.Share);
+		var export = new SheetAction(AppResources.SaveAsM3u, Icons.SaveAlt);
+		var delete = new SheetAction(AppResources.DeletePlaylist, Icons.Delete, isDestructive: true);
+
+		var chosen = await Dialogs.ChooseActionAsync(_playlist.Name, [rename, share, export, delete]);
+		if (chosen == rename)
+		{
+			if (await playlists.RenameAsync(_playlist) is { } name)
+			{
+				Title = name;
+			}
+		}
+		else if (chosen == share)
+		{
+			await playlists.ShareAsync(_playlist);
+		}
+		else if (chosen == export)
+		{
+			await playlists.ExportAsync(_playlist);
+		}
+		else if (chosen == delete && await playlists.DeleteAsync(_playlist))
+		{
+			await Shell.Current.GoToAsync("..");
+		}
+	}
+
+	private async Task ShowActionsAsync(PlaylistTrackItem item)
+	{
+		var playNext = new SheetAction(AppResources.ActionPlayNext, Icons.PlaylistPlay);
+		var addToOther = new SheetAction(AppResources.AddToPlaylist, Icons.PlaylistAdd);
+		var remove = new SheetAction(AppResources.RemoveFromPlaylist, Icons.PlaylistRemove, isDestructive: true);
+
+		var chosen = await Dialogs.ChooseActionAsync(item.Entry.Title, item.IsAvailable ? [playNext, addToOther, remove] : [remove]);
+		if (chosen == playNext)
+		{
+			await player.PlayNextAsync(item.Track!);
+		}
+		else if (chosen == addToOther)
+		{
+			await playlists.AddToPlaylistAsync([item.Track!]);
+		}
+		else if (chosen == remove)
+		{
+			await playlists.Store.RemoveAsync(item.Entry.Id);
+			Tracks.Remove(item);
+			UpdateSummary();
+		}
+	}
+
+	/// <summary>
+	/// Die Liste meldet jeden einzelnen Platzwechsel beim Ziehen; gespeichert wird erst beim Loslassen (<see cref="SaveOrderAsync"/>).
+	/// </summary>
+	public void NoteReorder() => _orderChanged = true;
+
+	public async Task SaveOrderAsync()
+	{
+		if (!_orderChanged || _playlist is null)
+		{
+			return;
+		}
+
+		_orderChanged = false;
+		await playlists.Store.ReorderAsync(_playlist.Id, Tracks.Select(t => t.Entry.Id).ToList());
+	}
+
+	private void UpdateSummary()
+	{
+		var count = Tracks.Count;
+		var duration = TimeSpan.FromTicks(Tracks.Sum(t => t.Entry.Duration?.Ticks ?? 0));
+		var unavailable = Tracks.Count(t => !t.IsAvailable);
+		Summary = count == 0
+			? ""
+			: string.Join(" · ", new[]
+			{
+				Formats.TrackCount(count),
+				Formats.ShortDuration(duration),
+				unavailable > 0 ? string.Format(AppResources.UnavailableCount, unavailable) : null,
+			}.Where(s => s is not null));
+	}
+
+	private void OnTrackChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);
+
+	private void UpdateCurrentTrack()
+	{
+		var currentId = player.CurrentTrack?.Id;
+		foreach (var item in Tracks)
+		{
+			item.IsCurrent = item.Entry.TrackId == currentId;
+		}
+	}
+
+	/// <summary>
+	/// Subsonic-Cover kommen vom Server; lokale Cover werden je Album nur einmal gelesen.
+	/// </summary>
+	private async Task LoadCoversAsync(IReadOnlyList<PlaylistTrackItem> items, CancellationToken cancellationToken)
+	{
+		var fileCovers = new Dictionary<string, ImageSource?>();
+		try
+		{
+			foreach (var item in items)
+			{
+				if (item.Track is not { } track)
+				{
+					continue;
+				}
+
+				if (track.CoverUri is { } coverUri)
+				{
+					item.Cover = ImageSource.FromUri(coverUri);
+					continue;
+				}
+
+				if (track.Source == TrackSource.Subsonic)
+				{
+					continue;
+				}
+
+				var albumKey = $"{track.Folder}|{track.Album}";
+				if (!fileCovers.TryGetValue(albumKey, out var cover))
+				{
+					var bytes = await library.GetCoverThumbnailAsync(track, CoverSize, cancellationToken);
+					cover = bytes is null ? null : ImageSource.FromStream(() => new MemoryStream(bytes));
+					fileCovers[albumKey] = cover;
+				}
+
+				item.Cover = cover;
+			}
+		}
+		catch (Exception)
+		{
+			// Neu geladen oder Cover nicht lesbar: dann bleibt der Platzhalter.
+		}
+	}
+}

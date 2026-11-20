@@ -14,6 +14,11 @@
             ContentTemplate="{DataTemplate local:LibraryPage}"
             Route="LibraryPage" />
         <ShellContent
+            Title="{x:Static strings:AppResources.Playlists}"
+            Icon="{FontImageSource FontFamily=MaterialIcons, Glyph={x:Static local:Icons.QueueMusic}}"
+            ContentTemplate="{DataTemplate local:PlaylistsPage}"
+            Route="PlaylistsPage" />
+        <ShellContent
             Title="{x:Static strings:AppResources.Audiobooks}"
             Icon="{FontImageSource FontFamily=MaterialIcons, Glyph={x:Static local:Icons.MenuBook}}"
             ContentTemplate="{DataTemplate local:AudiobooksPage}"

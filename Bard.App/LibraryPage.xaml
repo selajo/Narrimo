@@ -92,48 +92,52 @@
 
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="vm:TrackItem">
-                        <Grid x:Name="Row" Padding="16,6" ColumnDefinitions="52,*,Auto" ColumnSpacing="14">
-                            <Grid.Behaviors>
-                                <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
-                                                       Command="{Binding PlayCommand}" LongPressCommand="{Binding ShowActionsCommand}"
-                                                       PressedOpacity="0.6" />
-                            </Grid.Behaviors>
+                        <!-- Der ⋮-Knopf liegt außerhalb des Tippbereichs, sonst nimmt das TouchBehavior auch seinen Tipp mit -->
+                        <Grid Padding="0,0,4,0" ColumnDefinitions="*,Auto">
+                            <Grid x:Name="Row" Padding="16,6,0,6" ColumnDefinitions="52,*,Auto" ColumnSpacing="14">
+                                <Grid.Behaviors>
+                                    <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
+                                                           Command="{Binding PlayCommand}" LongPressCommand="{Binding ShowActionsCommand}"
+                                                           PressedOpacity="0.6" />
+                                </Grid.Behaviors>
 
-                            <Border WidthRequest="52" HeightRequest="52" StrokeThickness="0"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="8" />
-                                </Border.StrokeShape>
-                                <Grid>
-                                    <Label Text="{x:Static app:Icons.MusicNote}" FontFamily="MaterialIcons" FontSize="24"
-                                           HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding HasNoCover}"
-                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
-                                    <Image Source="{Binding Cover}" Aspect="AspectFill" />
-                                    <Grid BackgroundColor="#99000000" IsVisible="{Binding IsCurrent}">
-                                        <Label Text="{x:Static app:Icons.GraphicEq}" FontFamily="MaterialIcons" FontSize="26"
-                                               TextColor="{StaticResource AccentDark}" HorizontalOptions="Center" VerticalOptions="Center" />
+                                <Border WidthRequest="52" HeightRequest="52" StrokeThickness="0"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="8" />
+                                    </Border.StrokeShape>
+                                    <Grid>
+                                        <Label Text="{x:Static app:Icons.MusicNote}" FontFamily="MaterialIcons" FontSize="24"
+                                               HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding HasNoCover}"
+                                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                                        <Image Source="{Binding Cover}" Aspect="AspectFill" />
+                                        <Grid BackgroundColor="#99000000" IsVisible="{Binding IsCurrent}">
+                                            <Label Text="{x:Static app:Icons.GraphicEq}" FontFamily="MaterialIcons" FontSize="26"
+                                                   TextColor="{StaticResource AccentDark}" HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Grid>
                                     </Grid>
-                                </Grid>
-                            </Border>
+                                </Border>
 
-                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                                <Label Text="{Binding Track.Title}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation">
-                                    <Label.Triggers>
-                                        <DataTrigger TargetType="Label" Binding="{Binding IsCurrent}" Value="True">
-                                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
-                                        </DataTrigger>
-                                    </Label.Triggers>
-                                </Label>
-                                <Label Text="{Binding Subtitle}" FontSize="13" LineBreakMode="TailTruncation"
-                                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
-                            </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                    <Label Text="{Binding Track.Title}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsCurrent}" Value="True">
+                                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Text="{Binding Subtitle}" FontSize="13" LineBreakMode="TailTruncation"
+                                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                                </VerticalStackLayout>
 
-                            <HorizontalStackLayout Grid.Column="2" Spacing="6" VerticalOptions="Center">
-                                <Label Text="{x:Static app:Icons.DownloadDone}" FontFamily="MaterialIcons" FontSize="16"
+                                <Label Grid.Column="2" Text="{x:Static app:Icons.DownloadDone}" FontFamily="MaterialIcons" FontSize="16"
                                        Style="{StaticResource AccentLabel}" VerticalOptions="Center" IsVisible="{Binding IsBardDownload}" />
-                                <Label Text="{Binding DurationText}" FontSize="12" VerticalOptions="Center"
-                                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
-                            </HorizontalStackLayout>
+                            </Grid>
+
+                            <Button Grid.Column="1" Text="{x:Static app:Icons.MoreVert}" Command="{Binding ShowActionsCommand}"
+                                    Style="{StaticResource PlayerButton}" FontSize="22" VerticalOptions="Center"
+                                    TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"
+                                    SemanticProperties.Description="{x:Static strings:AppResources.MoreActions}" />
                         </Grid>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>

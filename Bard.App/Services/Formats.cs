@@ -19,6 +19,8 @@ public static class Formats
 
 	public static string PlayCount(int count) => Plural(count, AppResources.PlayCountOne, AppResources.PlayCountOther);
 
+	public static string PlaylistCount(int count) => Plural(count, AppResources.PlaylistCountOne, AppResources.PlaylistCountOther);
+
 	public static string Error(string message) => string.Format(AppResources.ErrorWithMessage, message);
 
 	/// <summary>

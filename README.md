@@ -5,6 +5,7 @@ Musik- und Hörbuch-Player für Android (später auch iOS), gebaut mit .NET MAUI
 - lokale Musik abspielen
 - Subsonic-Server (Navidrome, Airsonic, Gonic …): streamen und herunterladen
 - Hörbücher mit gespeichertem Fortschritt
+- Playlisten aus lokalen und Subsonic-Titeln: anlegen, umsortieren, teilen, als M3U8 exportieren/importieren und alle zusammen als ZIP sichern
 - Jahresrückblick: meistgehörte Titel, Künstler, Alben und Genres, Hörverlauf, Rekorde und Neuentdeckungen
 - Deutsch und Englisch (in den Einstellungen wählbar, sonst wie das System)
 
@@ -12,7 +13,7 @@ Musik- und Hörbuch-Player für Android (später auch iOS), gebaut mit .NET MAUI
 
 | Projekt | Inhalt |
 |---|---|
-| `Bard.Core` | Plattformunabhängig: Modelle, `IPlayer`, Subsonic-Client, Hörbuch-Fortschritt (SQLite) |
+| `Bard.Core` | Plattformunabhängig: Modelle, `IPlayer`, Subsonic-Client, Hörbuch-Fortschritt, Playlisten (SQLite) und M3U8 |
 | `Bard.App` | MAUI-App: UI, ViewModels; `Platforms/Android/Playback` enthält den Media3-Player; Texte in `Resources/Strings/AppResources.resx` (Englisch) und `AppResources.de.resx` |
 | `Bard.Core.Tests` | xUnit-Tests für `Bard.Core` |
 

@@ -23,8 +23,6 @@ public partial class TrackItem(Track track, Func<TrackItem, Task> play, Func<Tra
 
 	public string Subtitle { get; } = string.Join(" · ", new[] { track.Artist, track.Album }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
-	public string DurationText { get; } = track.Duration is { } duration ? PlayerViewModel.Format(duration) : "";
-
 	/// <summary>
 	/// Wird nach dem Laden der Liste im Hintergrund nachgereicht.
 	/// </summary>
@@ -114,6 +112,7 @@ public enum LibraryView
 public partial class LibraryViewModel : ObservableObject
 {
 	private static string PlayNextAction => AppResources.ActionPlayNext;
+	private static string AddToPlaylistAction => AppResources.AddToPlaylist;
 	private static string DeleteDownloadAction => AppResources.ActionDeleteDownload;
 	private static string DeleteFileAction => AppResources.ActionDeleteFromDevice;
 
@@ -126,18 +125,20 @@ public partial class LibraryViewModel : ObservableObject
 	private readonly IPlayer _player;
 	private readonly AudiobookProgressTracker _tracker;
 	private readonly DownloadManager _downloads;
+	private readonly PlaylistService _playlists;
 	private List<TrackItem> _allTracks = [];
 	private List<LocalAlbumItem> _allAlbums = [];
 	private List<LocalArtistItem> _allArtists = [];
 	private CancellationTokenSource? _coverLoading;
 	private bool _loaded;
 
-	public LibraryViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker, DownloadManager downloads)
+	public LibraryViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker, DownloadManager downloads, PlaylistService playlists)
 	{
 		_library = library;
 		_player = player;
 		_tracker = tracker;
 		_downloads = downloads;
+		_playlists = playlists;
 		_player.TrackChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);
 	}
 
@@ -300,11 +301,18 @@ public partial class LibraryViewModel : ObservableObject
 		var deleteAction = item.IsBardDownload ? DeleteDownloadAction : DeleteFileAction;
 		var action = await Dialogs.ChooseAsync(
 			item.Track.Title,
-			new SheetAction(PlayNextAction, Icons.PlaylistAdd),
+			new SheetAction(PlayNextAction, Icons.PlaylistPlay),
+			new SheetAction(AddToPlaylistAction, Icons.PlaylistAdd),
 			new SheetAction(deleteAction, Icons.Delete, isDestructive: true));
 		if (action == PlayNextAction)
 		{
 			await _player.PlayNextAsync(item.Track);
+			return;
+		}
+
+		if (action == AddToPlaylistAction)
+		{
+			await _playlists.AddToPlaylistAsync([item.Track]);
 			return;
 		}
 

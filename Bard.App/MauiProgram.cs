@@ -5,6 +5,7 @@ using Bard.Core.Downloads;
 using Bard.Core.History;
 using Bard.Core.Library;
 using Bard.Core.Playback;
+using Bard.Core.Playlists;
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
 
@@ -35,6 +36,9 @@ public static class MauiProgram
 		builder.Services.AddSingleton<DownloadManager>();
 		builder.Services.AddSingleton<IPlayHistoryStore>(_ =>
 			new SqlitePlayHistoryStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
+		builder.Services.AddSingleton<IPlaylistStore>(_ =>
+			new SqlitePlaylistStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
+		builder.Services.AddSingleton<PlaylistService>();
 		// Hörbuch-Kapitel zählen nicht für den Jahresrückblick.
 		builder.Services.AddSingleton(services =>
 		{
@@ -86,6 +90,10 @@ public static class MauiProgram
 		builder.Services.AddTransient<SettingsPage>();
 		builder.Services.AddTransient<YearInReviewViewModel>();
 		builder.Services.AddTransient<YearInReviewPage>();
+		builder.Services.AddTransient<PlaylistsViewModel>();
+		builder.Services.AddTransient<PlaylistsPage>();
+		builder.Services.AddTransient<PlaylistViewModel>();
+		builder.Services.AddTransient<PlaylistPage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();

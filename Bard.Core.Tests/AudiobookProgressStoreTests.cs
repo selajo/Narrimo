@@ -2,6 +2,7 @@ using Bard.Core.Audiobooks;
 
 namespace Bard.Core.Tests;
 
+[Collection(SqliteCollection.Name)]
 public sealed class AudiobookProgressStoreTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"bard-test-{Guid.NewGuid()}.db");

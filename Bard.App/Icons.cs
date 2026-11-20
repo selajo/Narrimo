@@ -42,10 +42,18 @@ public static class Icons
 	public const string Repeat = "\ue040";
 	public const string RepeatOne = "\ue041";
 	public const string QueueMusic = "\ue03d";
-	public const string PlaylistAdd = "\ue03b";
-	public const string DragIndicator = "\ue945";
+	public const string PlaylistAdd = "\ue03b";	public const string DragIndicator = "\ue945";
 	public const string Insights = "\uf092";
 	public const string Event = "\ue878";
 	public const string Whatshot = "\ue80e";
 	public const string Headset = "\ue310";
+	public const string MoreVert = "\ue5d4";
+	public const string Edit = "\ue3c9";
+	public const string Share = "\ue80d";
+	public const string SaveAlt = "\ue171";
+	public const string UploadFile = "\ue9fc";
+	public const string Add = "\ue145";
+	public const string PlaylistPlay = "\ue05f";
+	public const string PlaylistRemove = "\ueb80";
+	public const string Backup = "\ue864";
 }

@@ -13,15 +13,17 @@ public partial class PlayerViewModel : ObservableObject
 {
 	private readonly IPlayer _player;
 	private readonly AudiobookProgressTracker _tracker;
+	private readonly PlaylistService _playlists;
 	private readonly IDispatcherTimer _timer;
 	private string? _coverKey;
 	private bool _isSeeking;
 	private bool _isSeekingBook;
 
-	public PlayerViewModel(IPlayer player, AudiobookProgressTracker tracker)
+	public PlayerViewModel(IPlayer player, AudiobookProgressTracker tracker, PlaylistService playlists)
 	{
 		_player = player;
 		_tracker = tracker;
+		_playlists = playlists;
 		_player.StateChanged += (_, _) => MainThread.BeginInvokeOnMainThread(Refresh);
 		_player.TrackChanged += (_, _) => MainThread.BeginInvokeOnMainThread(Refresh);
 		_player.QueueChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateQueueInfo);
@@ -128,6 +130,13 @@ public partial class PlayerViewModel : ObservableObject
 
 	[RelayCommand]
 	private Task OpenQueueAsync() => Shell.Current.GoToAsync(nameof(QueuePage));
+
+	/// <summary>
+	/// Den laufenden Titel zu einer Playlist hinzufügen (nicht bei Hörbüchern).
+	/// </summary>
+	[RelayCommand]
+	private Task AddToPlaylistAsync() =>
+		_player.CurrentTrack is { } track && !IsAudiobook ? _playlists.AddToPlaylistAsync([track]) : Task.CompletedTask;
 
 	[RelayCommand]
 	private Task PreviousAsync() => _player.PreviousAsync();
