@@ -14,7 +14,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
 
       - uses: actions/setup-java@v6
         with:
@@ -28,7 +28,7 @@ jobs:
         run: >
           dotnet build Bard.App/Bard.App.csproj
           -t:InstallAndroidDependencies
-          -f net10.0-android
+          -f net11.0-android
           -p:AndroidSdkDirectory="$ANDROID_HOME"
           -p:AcceptAndroidSDKLicenses=True
 
