@@ -33,7 +33,8 @@ jobs:
           -p:AcceptAndroidSDKLicenses=True
 
       - name: Restore
-        run: dotnet restore Bard.slnx
+        # Release-Konfiguration schon beim Restore: Nur dann lädt er Crossgen2 für ReadyToRun (Android läuft ab .NET 11 auf CoreCLR).
+        run: dotnet restore Bard.slnx -p:Configuration=Release
 
       - name: Build
         run: dotnet build Bard.slnx --no-restore -c Release -p:AndroidSdkDirectory="$ANDROID_HOME"
