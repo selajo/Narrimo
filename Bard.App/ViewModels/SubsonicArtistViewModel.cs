@@ -212,12 +212,9 @@ public partial class SubsonicArtistViewModel(
 		}
 	}
 
-	private static string ActiveInfo(DownloadStatus status) => (status.Phase, status.IsSongJob) switch
-	{
-		(DownloadPhase.Queued, _) => AppResources.WaitingForDownload,
-		(_, true) => string.Format(AppResources.DownloadingTrackPercent, status.Fraction),
-		_ => string.Format(AppResources.DownloadingPercent, status.Fraction),
-	};
+	private static string ActiveInfo(DownloadStatus status) => status.Phase is DownloadQueued
+		? AppResources.WaitingForDownload
+		: string.Format(status.IsSongJob ? AppResources.DownloadingTrackPercent : AppResources.DownloadingPercent, status.Fraction);
 
 	private async Task UpdateDownloadInfoAsync()
 	{

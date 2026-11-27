@@ -59,7 +59,7 @@ public partial class ActiveDownloadItem(string id, Action<ActiveDownloadItem> ca
 		Name = status.Name;
 		Fraction = status.Fraction;
 		var kind = status.IsSongJob ? AppResources.DownloadKindTrack : AppResources.DownloadKindAlbum;
-		ProgressText = $"{kind} · {(status.Phase == DownloadPhase.Queued ? AppResources.Waiting : Formats.DownloadProgress(status))}";
+		ProgressText = $"{kind} · {(status.Phase is DownloadQueued ? AppResources.Waiting : Formats.DownloadProgress(status))}";
 	}
 
 	[RelayCommand]

@@ -66,16 +66,25 @@ public sealed class AppBackupTests : IDisposable
     }
 
     [Theory]
-    [InlineData("not json at all", false)]
-    [InlineData("""{"name":"something else"}""", false)]
-    [InlineData("""{"format":"bard-backup","version":99}""", true)]
-    public async Task Restore_RejectsForeignOrNewerFiles(string json, bool isNewerVersion)
+    [InlineData("not json at all")]
+    [InlineData("""{"name":"something else"}""")]
+    public async Task Restore_RejectsForeignFiles(string json)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
 
-        var ex = await Assert.ThrowsAsync<InvalidBackupException>(() => new AppBackup(_targetPath).RestoreAsync(stream));
+        var outcome = await new AppBackup(_targetPath).RestoreAsync(stream);
 
-        Assert.Equal(isNewerVersion, ex.IsNewerVersion);
+        Assert.IsType<NotABackup>(outcome.Value);
+    }
+
+    [Fact]
+    public async Task Restore_RejectsNewerVersion()
+    {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("""{"format":"bard-backup","version":99}"""));
+
+        var outcome = await new AppBackup(_targetPath).RestoreAsync(stream);
+
+        Assert.Equal(99, Assert.IsType<BackupFromNewerVersion>(outcome.Value).Version);
     }
 
     private async Task FillSourceAsync()
@@ -107,7 +116,7 @@ public sealed class AppBackupTests : IDisposable
         using var stream = new MemoryStream();
         await new AppBackup(_sourcePath).WriteAsync(stream);
         stream.Position = 0;
-        return await new AppBackup(_targetPath).RestoreAsync(stream);
+        return Assert.IsType<BackupRestoreResult>((await new AppBackup(_targetPath).RestoreAsync(stream)).Value);
     }
 
     public void Dispose()

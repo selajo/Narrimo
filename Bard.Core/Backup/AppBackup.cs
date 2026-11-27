@@ -48,13 +48,20 @@ public sealed record BackupRestoreResult(int Plays, int Playlists, int Audiobook
 }
 
 /// <summary>
-/// Die Datei ist keine Bard-Sicherung oder stammt aus einer neueren App-Version.
+/// Die Datei ist kein (lesbares) JSON oder keine Bard-Sicherung.
 /// </summary>
-public sealed class InvalidBackupException(bool isNewerVersion, Exception? inner = null)
-    : Exception(isNewerVersion ? "Backup was made by a newer version of Bard." : "Not a Bard backup.", inner)
-{
-    public bool IsNewerVersion { get; } = isNewerVersion;
-}
+public sealed record NotABackup;
+
+/// <summary>
+/// Die Sicherung stammt aus einer neueren App-Version, deren Format diese Version noch nicht kennt.
+/// </summary>
+public sealed record BackupFromNewerVersion(int Version);
+
+/// <summary>
+/// Ausgang von <see cref="AppBackup.RestoreAsync(Stream)"/>: entweder eingespielt oder einer der Gründe, warum nicht.
+/// Kein Fehlerfall als Exception, damit der Aufrufer per <c>switch</c> jeden Ausgang behandeln muss.
+/// </summary>
+public union BackupRestoreOutcome(BackupRestoreResult, NotABackup, BackupFromNewerVersion);
 
 /// <summary>
 /// Sichert Hörverlauf (für den Jahresrückblick), Playlisten und Hörbuch-Fortschritt als JSON und liest sie wieder ein.
@@ -93,27 +100,26 @@ public sealed class AppBackup(string databasePath)
     public async Task WriteAsync(Stream stream) =>
         await JsonSerializer.SerializeAsync(stream, await CreateAsync(), JsonOptions);
 
-    /// <exception cref="InvalidBackupException">Keine (lesbare) Bard-Sicherung.</exception>
-    public async Task<BackupRestoreResult> RestoreAsync(Stream stream)
+    public async Task<BackupRestoreOutcome> RestoreAsync(Stream stream)
     {
         BackupData? data;
         try
         {
             data = await JsonSerializer.DeserializeAsync<BackupData>(stream, JsonOptions);
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
-            throw new InvalidBackupException(isNewerVersion: false, ex);
+            return new NotABackup();
         }
 
         if (data?.Format != BackupData.FormatName)
         {
-            throw new InvalidBackupException(isNewerVersion: false);
+            return new NotABackup();
         }
 
         if (data.Version > BackupData.CurrentVersion)
         {
-            throw new InvalidBackupException(isNewerVersion: true);
+            return new BackupFromNewerVersion(data.Version);
         }
 
         return await RestoreAsync(data);

@@ -5,14 +5,25 @@ using Bard.Core.Subsonic;
 
 namespace Bard.Core.Downloads;
 
-public enum DownloadPhase
-{
-    Queued,
-    Running,
-    Completed,
-    Failed,
-    Cancelled,
-}
+/// <summary>
+/// Wartet darauf, dass ein anderer Download fertig wird (oder läuft schon unter derselben ID).
+/// </summary>
+public sealed record DownloadQueued;
+
+public sealed record DownloadRunning;
+
+public sealed record DownloadCompleted;
+
+public sealed record DownloadCancelled;
+
+/// <param name="Error">Fehlermeldung für die Anzeige.</param>
+public sealed record DownloadFailed(string Error);
+
+/// <summary>
+/// Stand eines Downloads. Als Union statt Enum, damit es die Fehlermeldung nur im Fehlerfall gibt
+/// und der Compiler bei <c>switch</c>-Ausdrücken prüft, dass jede Phase behandelt ist.
+/// </summary>
+public union DownloadPhase(DownloadQueued, DownloadRunning, DownloadCompleted, DownloadCancelled, DownloadFailed);
 
 /// <param name="Id">Album-ID bzw. <see cref="DownloadManager.SongJobId"/> bei einzelnen Titeln.</param>
 /// <param name="Name">Album- bzw. Titelname für die Anzeige.</param>
@@ -24,7 +35,6 @@ public sealed record DownloadStatus(
     int Done,
     int Total,
     DownloadPhase Phase,
-    string? Error = null,
     long BytesDone = 0,
     long BytesTotal = 0,
     string? AlbumId = null)
@@ -33,7 +43,7 @@ public sealed record DownloadStatus(
 
     internal const string SongJobPrefix = "song:";
 
-    public bool IsActive => Phase is DownloadPhase.Queued or DownloadPhase.Running;
+    public bool IsActive => Phase is DownloadQueued or DownloadRunning;
 
     /// <summary>
     /// 0 bis 1 für einen Fortschrittsbalken: nach Bytes, wenn der Server Größen liefert, sonst nach Titeln.
@@ -94,7 +104,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     /// </summary>
     public IReadOnlyList<DownloadStatus> ActiveDownloads =>
         _status.Values
-            .OrderBy(s => s.Phase == DownloadPhase.Running ? 0 : 1)
+            .OrderBy(s => s.Phase is DownloadRunning ? 0 : 1)
             .ThenBy(s => _order.GetValueOrDefault(s.Id, long.MaxValue))
             .ToList();
 
@@ -393,12 +403,12 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         using var cts = new CancellationTokenSource();
         if (!_cancellation.TryAdd(id, cts))
         {
-            return DownloadPhase.Queued; // läuft schon
+            return new DownloadQueued(); // läuft schon
         }
 
         _order[id] = Interlocked.Increment(ref _nextOrder);
         var bytesTotal = songs.Sum(s => s.Size ?? 0);
-        var status = Report(new DownloadStatus(id, name, 0, songs.Count, DownloadPhase.Queued, BytesTotal: bytesTotal, AlbumId: album.Id));
+        var status = Report(new DownloadStatus(id, name, 0, songs.Count, new DownloadQueued(), BytesTotal: bytesTotal, AlbumId: album.Id));
         try
         {
             await _queue.WaitAsync(cts.Token);
@@ -421,7 +431,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
                     }
                 }
 
-                status = Report(status with { Phase = DownloadPhase.Running });
+                status = Report(status with { Phase = new DownloadRunning() });
                 var folder = AlbumFolder(album);
                 var covers = new Dictionary<string, CoverImage?>();
 
@@ -490,17 +500,17 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
                 _queue.Release();
             }
 
-            status = status with { Phase = DownloadPhase.Completed };
+            status = status with { Phase = new DownloadCompleted() };
         }
         // Beim Abbrechen wirft Android oft keine OperationCanceledException, sondern z. B. eine
         // IOException ("Socket closed"), weil die Verbindung gekappt wird. Das ist trotzdem ein Abbruch.
         catch (Exception ex) when (ex is OperationCanceledException || cts.IsCancellationRequested)
         {
-            status = status with { Phase = DownloadPhase.Cancelled };
+            status = status with { Phase = new DownloadCancelled() };
         }
         catch (Exception ex)
         {
-            status = status with { Phase = DownloadPhase.Failed, Error = ex.Message };
+            status = status with { Phase = new DownloadFailed(ex.Message) };
         }
         finally
         {

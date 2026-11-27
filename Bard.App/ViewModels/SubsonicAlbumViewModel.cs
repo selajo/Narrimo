@@ -313,9 +313,9 @@ public partial class SubsonicAlbumViewModel(
 				}
 
 				// Einzelner Titel dieses Albums ist fertig (oder abgebrochen): Häkchen aktualisieren.
-				if (status.Phase == DownloadPhase.Failed)
+				if (status.Phase is DownloadFailed failed)
 				{
-					Status = string.Format(AppResources.DownloadFailed, status.Error);
+					Status = string.Format(AppResources.DownloadFailed, failed.Error);
 				}
 
 				_ = UpdateDownloadStateAsync();
@@ -328,25 +328,25 @@ public partial class SubsonicAlbumViewModel(
 		IsDownloading = status.IsActive;
 		switch (status.Phase)
 		{
-			case DownloadPhase.Queued:
+			case DownloadQueued:
 				CanDownload = false;
 				CanDeleteDownload = false;
 				DownloadText = AppResources.WaitingEllipsis;
 				DownloadProgress = 0;
 				DownloadProgressText = AppResources.WaitingForOtherDownload;
 				break;
-			case DownloadPhase.Running:
+			case DownloadRunning:
 				CanDownload = false;
 				CanDeleteDownload = false;
 				DownloadText = AppResources.Downloading;
 				DownloadProgress = status.Fraction;
 				DownloadProgressText = Formats.DownloadProgress(status);
 				break;
-			case DownloadPhase.Failed:
-				Status = string.Format(AppResources.DownloadFailed, status.Error);
+			case DownloadFailed failed:
+				Status = string.Format(AppResources.DownloadFailed, failed.Error);
 				_ = UpdateDownloadStateAsync();
 				break;
-			default:
+			case DownloadCompleted or DownloadCancelled:
 				_ = UpdateDownloadStateAsync();
 				break;
 		}
@@ -355,7 +355,7 @@ public partial class SubsonicAlbumViewModel(
 	private static void ApplySongStatus(SongItem song, DownloadStatus status)
 	{
 		song.IsDownloading = status.IsActive;
-		song.DownloadState = status.Phase == DownloadPhase.Queued ? AppResources.Waiting : $"{status.Fraction:P0}";
+		song.DownloadState = status.Phase is DownloadQueued ? AppResources.Waiting : $"{status.Fraction:P0}";
 	}
 
 	private async Task UpdateDownloadStateAsync()

@@ -47,7 +47,7 @@ public sealed class AndroidDownloadNotifications : IDownloadNotifications
     {
         switch (status.Phase)
         {
-            case DownloadPhase.Running:
+            case DownloadRunning:
                 CurrentProgress = BuildProgress(status);
                 if (!_serviceRunning)
                 {
@@ -60,7 +60,7 @@ public sealed class AndroidDownloadNotifications : IDownloadNotifications
 
                 break;
 
-            case DownloadPhase.Completed:
+            case DownloadCompleted:
                 Notify(ResultId(status), BuildResult(status, Android.Resource.Drawable.StatSysDownloadDone, status.BytesTotal > 0
                     ? status.Total == 1
                         ? string.Format(AppResources.NotificationDownloadedSize, Formats.Megabytes(status.BytesTotal))
@@ -68,8 +68,8 @@ public sealed class AndroidDownloadNotifications : IDownloadNotifications
                     : string.Format(AppResources.NotificationDownloaded, Formats.TrackCount(status.Total))));
                 break;
 
-            case DownloadPhase.Failed:
-                Notify(ResultId(status), BuildResult(status, Android.Resource.Drawable.StatNotifyError, string.Format(AppResources.DownloadFailed, status.Error)));
+            case DownloadFailed failed:
+                Notify(ResultId(status), BuildResult(status, Android.Resource.Drawable.StatNotifyError, string.Format(AppResources.DownloadFailed, failed.Error)));
                 break;
         }
 

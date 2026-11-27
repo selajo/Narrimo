@@ -31,10 +31,10 @@ public class DownloadManagerTests
             ["Music/Bard/Spiritbox/Tsunami Sea/01 - Black Rainbow.mp3", "Music/Bard/Spiritbox/Tsunami Sea/02 - Perfect Soul.flac"],
             _writer.Saved.Select(f => f.Folder + f.FileName));
         Assert.Equal("audio/flac", _writer.Saved[1].MimeType);
-        Assert.Equal(DownloadPhase.Completed, result);
+        Assert.IsType<DownloadCompleted>(result.Value);
         Assert.Equal(
-            [(DownloadPhase.Queued, 0), (DownloadPhase.Running, 0), (DownloadPhase.Running, 1), (DownloadPhase.Running, 2), (DownloadPhase.Completed, 2)],
-            events.Select(e => (e.Phase, e.Done)));
+            [(nameof(DownloadQueued), 0), (nameof(DownloadRunning), 0), (nameof(DownloadRunning), 1), (nameof(DownloadRunning), 2), (nameof(DownloadCompleted), 2)],
+            events.Select(e => (e.Phase.Value?.GetType().Name, e.Done)));
         Assert.Equal([0, 0, 3, 6, 6], events.Select(e => e.BytesDone));
         Assert.All(events, e => Assert.Equal(6, e.BytesTotal));
         Assert.False(manager.HasActiveDownloads);
@@ -95,7 +95,7 @@ public class DownloadManagerTests
 
         await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
 
-        var firstRunning = events.First(e => e.Phase == DownloadPhase.Running);
+        var firstRunning = events.First(e => e.Phase is DownloadRunning);
         Assert.Equal(1, firstRunning.Done);
         Assert.Equal(3, firstRunning.BytesDone);
         Assert.Equal(2, events[^1].Done);
@@ -116,7 +116,7 @@ public class DownloadManagerTests
 
         var result = await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
 
-        Assert.Equal(DownloadPhase.Cancelled, result);
+        Assert.IsType<DownloadCancelled>(result.Value);
         Assert.True(await manager.IsDownloadedAsync("subsonic:s-1"));
         Assert.False(await manager.IsDownloadedAsync("subsonic:s-2"));
         Assert.Null(manager.GetStatus(Album.Id));
@@ -136,8 +136,8 @@ public class DownloadManagerTests
 
         var result = await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
 
-        Assert.Equal(DownloadPhase.Cancelled, result);
-        Assert.Null(last?.Error);
+        Assert.IsType<DownloadCancelled>(result.Value);
+        Assert.IsType<DownloadCancelled>(last?.Phase.Value);
     }
 
     [Fact]
@@ -151,14 +151,14 @@ public class DownloadManagerTests
         var first = manager.DownloadAlbumAsync(CreateClient(), Album, Songs[..1]);
         var second = manager.DownloadAlbumAsync(CreateClient(), otherAlbum, [Songs[1] with { Id = "s-3" }]);
 
-        Assert.Equal(DownloadPhase.Running, manager.GetStatus(Album.Id)?.Phase);
-        Assert.Equal(DownloadPhase.Queued, manager.GetStatus(otherAlbum.Id)?.Phase);
+        Assert.IsType<DownloadRunning>(manager.GetStatus(Album.Id)?.Phase.Value);
+        Assert.IsType<DownloadQueued>(manager.GetStatus(otherAlbum.Id)?.Phase.Value);
         Assert.Equal([Album.Id, otherAlbum.Id], manager.ActiveDownloads.Select(d => d.Id));
         Assert.All(manager.ActiveDownloads, d => Assert.False(d.IsSongJob));
 
         release.SetResult();
-        Assert.Equal(DownloadPhase.Completed, await first);
-        Assert.Equal(DownloadPhase.Completed, await second);
+        Assert.IsType<DownloadCompleted>((await first).Value);
+        Assert.IsType<DownloadCompleted>((await second).Value);
         Assert.Empty(manager.ActiveDownloads);
     }
 
@@ -181,7 +181,7 @@ public class DownloadManagerTests
         Assert.Equal(["al-z", "al-c", "al-a", "al-b"], manager.ActiveDownloads.Select(d => d.Id));
 
         release.SetResult();
-        Assert.All(await Task.WhenAll(runs), phase => Assert.Equal(DownloadPhase.Completed, phase));
+        Assert.All(await Task.WhenAll(runs), phase => Assert.IsType<DownloadCompleted>(phase.Value));
         Assert.Equal(["al-z", "al-c", "al-a", "al-b"], _writer.Saved.Select(f => f.Folder.Split('/')[^2]).Distinct().Select(n => albums.Single(a => a.Name == n).Id));
     }
 
@@ -196,9 +196,8 @@ public class DownloadManagerTests
 
         var result = await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
 
-        Assert.Equal(DownloadPhase.Failed, result);
-        Assert.Equal(DownloadPhase.Failed, last?.Phase);
-        Assert.Equal("Speicher voll", last?.Error);
+        Assert.IsType<DownloadFailed>(result.Value);
+        Assert.Equal("Speicher voll", Assert.IsType<DownloadFailed>(last?.Phase.Value).Error);
     }
 
     [Fact]
@@ -487,7 +486,7 @@ public class DownloadManagerTests
 
         var result = await manager.DownloadAlbumAsync(CreateClient(http), Album with { CoverArt = "co-1" }, Songs[..1]);
 
-        Assert.Equal(DownloadPhase.Completed, result);
+        Assert.IsType<DownloadCompleted>(result.Value);
         Assert.Equal([1, 2, 3], Assert.Single(_writer.Contents.Values));
     }
 
@@ -782,7 +781,7 @@ public class DownloadStatusTests
     [Fact]
     public void Fraction_UsesBytes_WhenSizesAreKnown()
     {
-        var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running, BytesDone: 50, BytesTotal: 200);
+        var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, new DownloadRunning(), BytesDone: 50, BytesTotal: 200);
 
         Assert.Equal(0.25, status.Fraction);
     }
@@ -790,7 +789,7 @@ public class DownloadStatusTests
     [Fact]
     public void Fraction_FallsBackToTracks_WithoutSizes()
     {
-        var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, DownloadPhase.Running);
+        var status = new DownloadStatus("al-1", "Tsunami Sea", 3, 12, new DownloadRunning());
 
         Assert.Equal(0.25, status.Fraction);
     }
