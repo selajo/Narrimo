@@ -47,6 +47,17 @@
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 	</PropertyGroup>
 
+	<!-- Release-Signierung für Android. Greift nur, wenn NARRIMO_KEYSTORE gesetzt ist (Pfad zur Keystore-Datei);
+	     das Passwort kommt aus NARRIMO_KEYSTORE_PASS. Ohne die Variablen signiert der Build wie bisher mit dem Debug-Keystore.
+	     Der Keystore selbst gehört nie ins Repo (siehe .gitignore). -->
+	<PropertyGroup Condition="$(TargetFramework.Contains('-android')) and '$(Configuration)' == 'Release' and '$(NARRIMO_KEYSTORE)' != ''">
+		<AndroidKeyStore>true</AndroidKeyStore>
+		<AndroidSigningKeyStore>$(NARRIMO_KEYSTORE)</AndroidSigningKeyStore>
+		<AndroidSigningKeyAlias>narrimo</AndroidSigningKeyAlias>
+		<AndroidSigningStorePass>env:NARRIMO_KEYSTORE_PASS</AndroidSigningStorePass>
+		<AndroidSigningKeyPass>env:NARRIMO_KEYSTORE_PASS</AndroidSigningKeyPass>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#29465B" />

@@ -1,0 +1,88 @@
+name: Release
+
+# Baut bei einem Versions-Tag (z. B. v1.0) eine signierte APK und hängt sie an ein GitHub-Release.
+# Benötigte Repository-Secrets:
+#   NARRIMO_KEYSTORE_BASE64  – der Keystore, base64-kodiert
+#   NARRIMO_KEYSTORE_PASS    – Passwort des Keystores (gilt auch für den Schlüssel)
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: MAUI-Android-Workload installieren
+        run: dotnet workload install maui-android
+
+      - name: Android-SDK-Abhängigkeiten installieren
+        run: >
+          dotnet build Bard.App/Bard.App.csproj
+          -t:InstallAndroidDependencies
+          -f net11.0-android
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:AcceptAndroidSDKLicenses=True
+
+      - name: Tag mit Version in der csproj abgleichen
+        run: |
+          version=$(dotnet msbuild Bard.App/Bard.App.csproj -getProperty:ApplicationDisplayVersion -p:TargetFramework=net11.0-android)
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} passt nicht zu ApplicationDisplayVersion ${version} in Bard.App.csproj."
+            exit 1
+          fi
+
+      - name: Tests
+        run: dotnet test Bard.Core.Tests/Bard.Core.Tests.csproj -c Release
+
+      - name: Keystore bereitstellen
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NARRIMO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "${KEYSTORE_BASE64}" ]; then
+            echo "::error::Secret NARRIMO_KEYSTORE_BASE64 fehlt."
+            exit 1
+          fi
+          echo "${KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/narrimo-release.keystore"
+          echo "NARRIMO_KEYSTORE=${RUNNER_TEMP}/narrimo-release.keystore" >> "$GITHUB_ENV"
+
+      - name: Signierte APK bauen
+        env:
+          NARRIMO_KEYSTORE_PASS: ${{ secrets.NARRIMO_KEYSTORE_PASS }}
+        run: >
+          dotnet publish Bard.App/Bard.App.csproj
+          -c Release
+          -f net11.0-android
+          -p:AndroidPackageFormat=apk
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -o dist
+
+      - name: Keystore entfernen
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/narrimo-release.keystore"
+
+      - name: Signatur prüfen
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs dist/*-Signed.apk
+
+      - name: GitHub-Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist/*-Signed.apk "Narrimo-${GITHUB_REF_NAME}.apk"
+          gh release create "${GITHUB_REF_NAME}" "Narrimo-${GITHUB_REF_NAME}.apk" \
+            --title "Narrimo ${GITHUB_REF_NAME}" --generate-notes
