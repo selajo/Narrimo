@@ -36,6 +36,11 @@ public interface IPlaylistStore
     /// </summary>
     Task<int> AddAsync(int playlistId, IEnumerable<PlaylistEntry> entries, bool skipDuplicates = true);
 
+    /// <summary>
+    /// Ersetzt alle Titel der Playlist durch <paramref name="entries"/> (in dieser Reihenfolge).
+    /// </summary>
+    Task ReplaceAsync(int playlistId, IEnumerable<PlaylistEntry> entries);
+
     Task RemoveAsync(int entryId);
 
     /// <summary>
@@ -147,6 +152,25 @@ public sealed class SqlitePlaylistStore(string databasePath) : IPlaylistStore
         }
 
         return added.Count;
+    }
+
+    public async Task ReplaceAsync(int playlistId, IEnumerable<PlaylistEntry> entries)
+    {
+        await EnsureInitializedAsync();
+        var replacement = entries.Select((entry, i) =>
+        {
+            entry.Id = 0;
+            entry.PlaylistId = playlistId;
+            entry.Position = i;
+            return entry;
+        }).ToList();
+
+        await _db.RunInTransactionAsync(db =>
+        {
+            db.Execute($"DELETE FROM {nameof(PlaylistEntry)} WHERE {nameof(PlaylistEntry.PlaylistId)} = ?", playlistId);
+            db.InsertAll(replacement, runInTransaction: false);
+            Touch(db, playlistId);
+        });
     }
 
     public async Task RemoveAsync(int entryId)

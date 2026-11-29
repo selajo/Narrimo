@@ -318,7 +318,7 @@ public partial class LibraryViewModel : ObservableObject
 			new SheetAction(deleteAction, Icons.Delete, isDestructive: true));
 		if (action == PlayNextAction)
 		{
-			await _player.PlayNextAsync(item.Track);
+			await _player.PlayNextWithHintAsync(item.Track);
 			return;
 		}
 

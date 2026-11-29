@@ -155,7 +155,7 @@ public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, 
 			new SheetAction(AddToPlaylistAction, Icons.PlaylistAdd));
 		if (action == PlayNextAction)
 		{
-			await player.PlayNextAsync(item.Track);
+			await player.PlayNextWithHintAsync(item.Track);
 		}
 		else if (action == AddToPlaylistAction)
 		{

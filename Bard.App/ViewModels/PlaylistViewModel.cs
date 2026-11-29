@@ -334,7 +334,7 @@ public partial class PlaylistViewModel(
 		var chosen = await Dialogs.ChooseActionAsync(item.Entry.Title, item.IsAvailable ? [playNext, addToOther, remove] : [remove]);
 		if (chosen == playNext)
 		{
-			await player.PlayNextAsync(item.Track!);
+			await player.PlayNextWithHintAsync(item.Track!);
 		}
 		else if (chosen == addToOther)
 		{

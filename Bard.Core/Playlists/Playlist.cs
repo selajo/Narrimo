@@ -1,3 +1,4 @@
+using Bard.Core.History;
 using Bard.Core.Models;
 using Bard.Core.Subsonic;
 using SQLite;
@@ -112,6 +113,24 @@ public sealed class PlaylistEntry
             ? TrackSource.Subsonic
             : track.Source,
         CoverArtId = track.CoverUri is { } cover ? SubsonicClient.CoverArtIdFrom(cover) : null,
+    };
+
+    /// <summary>
+    /// Merkt sich einen Titel aus dem Wiedergabeverlauf, z. B. für die Top-Titel des Jahresrückblicks.
+    /// Die Dauer kennt der Verlauf nicht; sie lässt sich nach dem Auflösen nachtragen.
+    /// </summary>
+    public static PlaylistEntry FromPlay(PlayRecord play) => new()
+    {
+        TrackId = play.TrackId,
+        Title = play.Title,
+        Artist = play.Artist,
+        Album = play.Album,
+        Genre = play.Genre,
+        Year = play.Year,
+        Source = play.Source == TrackSource.Downloaded || play.TrackId.StartsWith(SubsonicPrefix, StringComparison.Ordinal)
+            ? TrackSource.Subsonic
+            : play.Source,
+        CoverArtId = play.CoverArtId,
     };
 }
 

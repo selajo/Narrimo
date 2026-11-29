@@ -218,7 +218,7 @@ public partial class SubsonicAlbumViewModel(
 
 		if (action == PlayNextAction)
 		{
-			await player.PlayNextAsync(await downloads.ResolveAsync(item.Track));
+			await player.PlayNextWithHintAsync(await downloads.ResolveAsync(item.Track));
 		}
 		else if (action == AddToPlaylistAction)
 		{

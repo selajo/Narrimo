@@ -247,6 +247,44 @@ public class YearInReviewTests
             review.BySource);
     }
 
+    [Fact]
+    public void TopTracksForPlaylist_RanksAndLimits_IgnoringSkips()
+    {
+        var skipped = Play("C", "Skipped");
+        skipped.Skipped = true;
+
+        var top = YearInReview.TopTracksForPlaylist(
+            [Play("A", "Once"), Play("B", "Twice"), Play("B", "Twice"), Play("C", "Thrice"), Play("C", "Thrice"), Play("C", "Thrice"), skipped, skipped],
+            count: 2);
+
+        Assert.Equal(["Thrice", "Twice"], top.Select(t => t.Name));
+    }
+
+    [Fact]
+    public void TopTracksForPlaylist_KeepsEachFileOnlyOnce()
+    {
+        // Tags nachträglich korrigiert: zwei Einträge in der Bestenliste, aber dieselbe Datei.
+        var top = YearInReview.TopTracksForPlaylist(
+            [Play("A", "Song", trackId: "local:a.mp3"), Play("A", "Song", trackId: "local:a.mp3"), Play("A", "Song (Remaster)", trackId: "local:a.mp3"), Play("B", "Other")],
+            count: 50);
+
+        Assert.Equal(["Song", "Other"], top.Select(t => t.Name));
+    }
+
+    [Fact]
+    public void PlaylistEntryFromPlay_TreatsDownloadsAsSubsonic()
+    {
+        var download = Play("A", "Song", trackId: "subsonic:42");
+        download.Source = TrackSource.Downloaded;
+        download.CoverArtId = "al-7";
+
+        var entry = Playlists.PlaylistEntry.FromPlay(download);
+
+        Assert.Equal("subsonic:42", entry.TrackId);
+        Assert.Equal(TrackSource.Subsonic, entry.Source);
+        Assert.Equal("al-7", entry.CoverArtId);
+    }
+
     private static int _nextId;
 
     private static PlayRecord Play(

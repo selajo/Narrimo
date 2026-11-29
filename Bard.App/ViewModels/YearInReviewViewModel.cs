@@ -4,6 +4,7 @@ using Bard.App.Services;
 using Bard.Core.History;
 using Bard.Core.Library;
 using Bard.Core.Models;
+using Bard.Core.Playlists;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Bard.App.Resources.Strings;
@@ -116,9 +117,17 @@ public sealed record RecordItem(string Icon, string Label, string Value, string 
 /// Jahresrückblick: was im gewählten Jahr am meisten gehört wurde und wann.
 /// Die Daten schreibt <see cref="PlayHistoryTracker"/> mit.
 /// </summary>
-public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrary library, SubsonicAccount account) : ObservableObject
+public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrary library, SubsonicAccount account, PlaylistService playlists) : ObservableObject
 {
 	private const int CoverSize = 200;
+
+	/// <summary>
+	/// So viele Titel kommen in die Playlist "Top 50 &lt;Jahr&gt;".
+	/// </summary>
+	private const int PlaylistTrackCount = 50;
+
+	// Wiedergaben des angezeigten Jahres, damit die Playlist nicht neu geladen werden muss.
+	private IReadOnlyList<PlayRecord> _yearRecords = [];
 
 	// Monats- und Tagesnamen passend zur Sprache der Texte. Wochentage beginnen mit Montag.
 	private readonly CultureInfo _culture = LanguageService.TextCulture;
@@ -261,9 +270,8 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 		}
 
 		var (fromUtc, toUtc) = YearInReview.Range(year);
-		var review = YearInReview.Create(year,
-			await store.GetBetweenAsync(fromUtc, toUtc),
-			await store.GetBetweenAsync(DateTime.MinValue, fromUtc));
+		_yearRecords = await store.GetBetweenAsync(fromUtc, toUtc);
+		var review = YearInReview.Create(year, _yearRecords, await store.GetBetweenAsync(DateTime.MinValue, fromUtc));
 
 		IsEmpty = review.IsEmpty;
 		MinutesText = $"{(int)review.Listened.TotalMinutes:N0}";
@@ -299,6 +307,44 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 		_coverLoading?.Cancel();
 		_coverLoading = new CancellationTokenSource();
 		_ = LoadCoversAsync([.. TopTracks, .. TopArtists, .. TopAlbums, .. SeasonHits, .. Evergreen, .. NewArtists], _coverLoading.Token);
+	}
+
+	/// <summary>
+	/// Legt die Playlist "Top 50 &lt;Jahr&gt;" mit den meistgehörten Titeln an. Gibt es sie schon (z. B. weil im laufenden
+	/// Jahr weiter gehört wurde), wird ihr Inhalt ersetzt. Danach öffnet sich die Playlist.
+	/// </summary>
+	[RelayCommand(AllowConcurrentExecutions = false)]
+	private async Task SaveTopTracksPlaylistAsync()
+	{
+		var top = YearInReview.TopTracksForPlaylist(_yearRecords, PlaylistTrackCount);
+		if (top.Count == 0)
+		{
+			return;
+		}
+
+		var entries = top.Select(e => PlaylistEntry.FromPlay(e.Sample)).ToList();
+
+		// Der Verlauf kennt keine Dauer; die kommt vom aufgelösten Titel, sofern er gerade verfügbar ist.
+		var tracks = await playlists.ResolveAsync(entries);
+		for (var i = 0; i < entries.Count; i++)
+		{
+			if (tracks[i]?.Duration is { } duration)
+			{
+				entries[i].DurationMs = (long)duration.TotalMilliseconds;
+			}
+		}
+
+		var name = string.Format(AppResources.TopTracksPlaylistName, Year);
+		var existing = (await playlists.Store.GetAllAsync())
+			.FirstOrDefault(s => string.Equals(s.Playlist.Name, name, StringComparison.OrdinalIgnoreCase))?.Playlist;
+		var playlist = existing ?? await playlists.Store.CreateAsync(name);
+		await playlists.Store.ReplaceAsync(playlist.Id, entries);
+		playlists.NotifyChanged();
+
+		await PlaylistService.ToastAsync(string.Format(
+			existing is null ? AppResources.TopTracksPlaylistCreated : AppResources.TopTracksPlaylistUpdated,
+			playlist.Name, entries.Count));
+		await Shell.Current.GoToAsync(nameof(PlaylistPage), new ShellNavigationQueryParameters { ["PlaylistId"] = playlist.Id });
 	}
 
 	private static List<ReviewEntryItem> Ranked(IReadOnlyList<RankedEntry> entries, string icon, bool isRound = false) =>

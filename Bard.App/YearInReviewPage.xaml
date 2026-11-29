@@ -135,6 +135,13 @@
                 <Border Style="{StaticResource Card}" Padding="12,8">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopTracks}" BindableLayout.ItemTemplate="{StaticResource EntryTemplate}" />
                 </Border>
+                <Button Text="{x:Static strings:AppResources.SaveTopTracksPlaylist}" Command="{Binding SaveTopTracksPlaylistCommand}"
+                        Style="{StaticResource TonalPillButton}" HeightRequest="40" FontSize="14" Margin="0,4,0,0">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.PlaylistAdd}" Size="20"
+                                         Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
+                    </Button.ImageSource>
+                </Button>
 
                 <Label Text="{x:Static strings:AppResources.HeaderArtists}" Style="{StaticResource SectionHeader}" />
                 <Border Style="{StaticResource Card}" Padding="12,8">

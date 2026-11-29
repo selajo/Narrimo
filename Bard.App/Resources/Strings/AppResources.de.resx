@@ -768,4 +768,19 @@
   <data name="RestoredSummary" xml:space="preserve">
     <value>Wiederhergestellt – Wiedergaben: {0}, Playlisten: {1}, Hörbücher: {2}</value>
   </data>
+  <data name="SaveTopTracksPlaylist" xml:space="preserve">
+    <value>Top 50 als Playlist speichern</value>
+  </data>
+  <data name="TopTracksPlaylistName" xml:space="preserve">
+    <value>Top 50 {0}</value>
+  </data>
+  <data name="TopTracksPlaylistCreated" xml:space="preserve">
+    <value>Playlist „{0}“ mit {1} Titeln erstellt</value>
+  </data>
+  <data name="TopTracksPlaylistUpdated" xml:space="preserve">
+    <value>Playlist „{0}“ aktualisiert ({1} Titel)</value>
+  </data>
+  <data name="QueuedPlayNext" xml:space="preserve">
+    <value>„{0}“ wird als Nächstes abgespielt</value>
+  </data>
 </root>

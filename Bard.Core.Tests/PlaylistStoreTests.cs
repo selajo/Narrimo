@@ -51,6 +51,23 @@ public sealed class PlaylistStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ReplaceAsync_ReplacesAllEntries_OnlyInThatPlaylist()
+    {
+        var store = new SqlitePlaylistStore(_dbPath);
+        var playlist = await store.CreateAsync("Top 50 2026");
+        var other = await store.CreateAsync("Mix");
+        await store.AddAsync(playlist.Id, [Entry("local:a.mp3"), Entry("local:b.mp3")]);
+        await store.AddAsync(other.Id, [Entry("local:a.mp3")]);
+
+        await store.ReplaceAsync(playlist.Id, [Entry("local:c.mp3"), Entry("local:a.mp3")]);
+
+        var entries = await store.GetEntriesAsync(playlist.Id);
+        Assert.Equal(["local:c.mp3", "local:a.mp3"], entries.Select(e => e.TrackId));
+        Assert.Equal([0, 1], entries.Select(e => e.Position));
+        Assert.Single(await store.GetEntriesAsync(other.Id));
+    }
+
+    [Fact]
     public async Task RenameAndDelete()
     {
         var store = new SqlitePlaylistStore(_dbPath);

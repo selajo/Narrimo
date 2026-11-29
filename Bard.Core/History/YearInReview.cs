@@ -189,6 +189,17 @@ public sealed class YearInReview
         };
     }
 
+    /// <summary>
+    /// Die meistgehörten Titel als Vorlage für eine Playlist, sortiert wie <see cref="TopTracks"/>.
+    /// Jeder Eintrag zeigt über <see cref="RankedEntry.Sample"/> auf die zuletzt gehörte Fassung; zeigen zwei Einträge
+    /// auf dieselbe Datei (z. B. nach geänderten Tags), bleibt nur der höher platzierte.
+    /// </summary>
+    public static IReadOnlyList<RankedEntry> TopTracksForPlaylist(IEnumerable<PlayRecord> records, int count) =>
+        RankTracks(records.Where(r => !r.Skipped && r.TrackId != ""))
+            .DistinctBy(e => e.Sample.TrackId, StringComparer.Ordinal)
+            .Take(count)
+            .ToList();
+
     public static DayTime DayTimeOf(DateTime local) => local.Hour switch
     {
         >= 5 and < 12 => DayTime.Morning,

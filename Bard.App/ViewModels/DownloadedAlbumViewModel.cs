@@ -150,7 +150,7 @@ public partial class DownloadedAlbumViewModel(
 			new SheetAction(DeleteAction, Icons.Delete, isDestructive: true));
 		if (action == PlayNextAction)
 		{
-			await player.PlayNextAsync(DownloadManager.ToTrack(item.Track));
+			await player.PlayNextWithHintAsync(DownloadManager.ToTrack(item.Track));
 		}
 		else if (action == AddToPlaylistAction)
 		{
