@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Narrimo: Leier (Instrument eines Barden) -->
+<!-- Narrimo: Buch als Plattenhülle, aus der eine Schallplatte gleitet (Hörbücher und Musik) -->
 <svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
-    <g fill="none" stroke="#E8B04B" stroke-linecap="round" stroke-linejoin="round">
-        <!-- Arme der Leier -->
-        <path d="M 192 322 C 124 300 108 214 140 168 C 154 148 174 138 166 112" stroke-width="20" />
-        <path d="M 264 322 C 332 300 348 214 316 168 C 302 148 282 138 290 112" stroke-width="20" />
-        <!-- Querholz -->
-        <path d="M 146 156 L 310 156" stroke-width="14" />
-        <!-- Saiten -->
-        <path d="M 198 156 L 198 318 M 219 156 L 219 318 M 237 156 L 237 318 M 258 156 L 258 318" stroke-width="5" />
-    </g>
-    <!-- Klangkörper -->
-    <rect x="172" y="314" width="112" height="30" rx="15" fill="#E8B04B" />
+    <!-- Schallplatte -->
+    <circle cx="266" cy="226" r="86" fill="#E8B04B" />
+    <circle cx="266" cy="226" r="60" fill="none" stroke="#29465B" stroke-width="7" />
+    <circle cx="266" cy="226" r="22" fill="#29465B" />
+    <!-- Lesebändchen -->
+    <path d="M 198 300 V 360 L 208 350 L 218 360 V 300 Z" fill="#E8B04B" stroke="#29465B" stroke-width="8" stroke-linejoin="round" paint-order="stroke" />
+    <!-- Seitenblock -->
+    <path d="M 124 290 H 230 V 330 H 124 Z" fill="#E8B04B" stroke="#29465B" stroke-width="12" stroke-linejoin="round" paint-order="stroke" />
+    <path d="M 132 312 H 226 M 132 322 H 226" stroke="#29465B" stroke-width="4" stroke-linecap="round" />
+    <!-- Buchdeckel mit Rücken -->
+    <path d="M 116 128 H 232 Q 240 128 240 136 V 304 Q 240 312 232 312 H 116 Z" fill="#E8B04B" stroke="#29465B" stroke-width="14" stroke-linejoin="round" paint-order="stroke" />
+    <path d="M 146 128 V 312" stroke="#29465B" stroke-width="8" stroke-linecap="round" />
 </svg>
