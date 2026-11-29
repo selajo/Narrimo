@@ -9,7 +9,7 @@ namespace Bard.Core.Tests;
 
 public class LyricsProviderTests
 {
-    private static readonly SubsonicCredentials Credentials = new(new Uri("https://music.example.com/"), "josef", "sesame");
+    private static readonly SubsonicCredentials Credentials = new(new Uri("https://music.example.com/"), "user", "sesame");
 
     private readonly MemoryLyricsStore _store = new();
     private readonly FakeFiles _files = new();

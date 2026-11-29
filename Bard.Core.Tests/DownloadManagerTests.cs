@@ -646,7 +646,7 @@ public class DownloadManagerTests
     private SubsonicClient CreateClient() => CreateClient(_http);
 
     private static SubsonicClient CreateClient(StubHttpHandler http) =>
-        new(new HttpClient(http), new SubsonicCredentials(new Uri("https://music.example.com"), "josef", "sesame"));
+        new(new HttpClient(http), new SubsonicCredentials(new Uri("https://music.example.com"), "user", "sesame"));
 
     private sealed class FakeWriter : IMediaFileWriter
     {
