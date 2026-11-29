@@ -1,0 +1,31 @@
+Narrimo spielt deine Musik und Hörbücher ab: Lieder und Hörbücher direkt vom Gerät oder per Stream von deinem eigenen Subsonic-Server. Ohne Werbung, ohne Tracking, ohne Konto.
+
+<b>Musik</b>
+• Lokale Bibliothek nach Titeln, Künstlern und Alben, mit Suche und Covern
+• Subsonic-Server wie Navidrome, Airsonic oder Gonic: durchsuchen, streamen und für offline herunterladen
+• Warteschlange mit Drag & Drop, „Als Nächstes abspielen", Zufall und Wiederholen
+• Die Warteschlange bleibt erhalten, wenn du die App schließt
+
+<b>Songtexte</b>
+• Synchron mitlaufend oder als normaler Text
+• Aus der Datei (MP3, FLAC, Ogg, M4A) oder vom Subsonic-Server, für Downloads auch offline
+
+<b>Hörbücher</b>
+• Gesamtfortschritt über alle Kapitel im Player, damit du leicht weiterhören kannst
+
+<b>Playlisten</b>
+• Aus lokalen Titeln und Subsonic-Titeln mischen, umsortieren und teilen
+• Automatische Titelbilder: Mosaik aus Album-Covern oder ein aus dem Namen berechnetes Bild
+• Export und Import als M3U8, alle Playlisten zusammen als ZIP sichern
+
+<b>Jahresrückblick</b>
+• Deine meistgehörten Titel, Künstler, Alben und Genres
+• Hörverlauf, Rekorde und Neuentdeckungen
+• Die Top 50 als Playlist speichern
+
+<b>Außerdem</b>
+• Helles und dunkles Design
+• Datensicherung für Hörverlauf, Playlisten und Hörbuch-Fortschritt
+• Deutsch und Englisch
+
+Narrimo ist freie Software unter der GPL-3.0.
