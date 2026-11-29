@@ -28,10 +28,22 @@ public partial class App : Application
 		_ = Task.Run(() => CompleteDownloadsAsync(downloads, lyrics, account, lyricsNotifications));
 	}
 
+	/// <summary>
+	/// Nach einem Sprachwechsel: Das neu erzeugte Fenster öffnet gleich wieder die Einstellungen.
+	/// </summary>
+	internal static bool OpenSettingsInNextWindow { get; set; }
+
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
-		var window = new Window(new AppShell());
+		var shell = new AppShell();
+		var window = new Window(shell);
 		window.Created += (_, _) => ThemeService.UpdateStatusBar(RequestedTheme);
+		if (OpenSettingsInNextWindow)
+		{
+			OpenSettingsInNextWindow = false;
+			shell.Dispatcher.Dispatch(() => _ = shell.GoToAsync(nameof(SettingsPage), animate: false));
+		}
+
 		return window;
 	}
 

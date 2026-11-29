@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nach einem Kaltstart färbt Android das Symbol des ausgewählten Tabs mit colorPrimary statt mit
+         Shell.TabBarForegroundColor, bis man den Tab wechselt. Im dunklen Design wäre das Dunkelblau auf der
+         dunklen Leiste kaum zu sehen, deshalb hier dieselbe Farbe wie AccentDark. MAUI stellt den Nachtmodus
+         passend zur Design-Wahl der App ein, das greift also auch bei "Dunkel" auf einem hellen System. -->
+    <color name="colorPrimary">#E8B04B</color>
+</resources>

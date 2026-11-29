@@ -22,7 +22,8 @@
                     <Label Text="{x:Static app:Icons.MusicNote}" FontFamily="MaterialIcons" FontSize="24"
                            HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding HasNoCover}"
                            TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
-                    <Image Source="{Binding Cover}" Aspect="AspectFill" IsVisible="{Binding HasCover}" />
+                    <!-- Source setzt der Code: jeder Mini-Player mit eigener ImageSource (siehe PlayerViewModel.CreateCover) -->
+                    <Image x:Name="CoverImage" Aspect="AspectFill" IsVisible="{Binding HasCover}" />
                 </Grid>
             </Border>
             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Margin="4,0,0,0">

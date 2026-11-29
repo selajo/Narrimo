@@ -84,6 +84,17 @@ public partial class SettingsViewModel : ObservableObject
 
 		LanguageService.Set((string)option.Value);
 		MarkSelected(LanguageOptions, LanguageService.Current);
+#if ANDROID
+		// Die Activity neu erzeugen statt nur die Shell auszutauschen: Eine zur Laufzeit ausgetauschte Shell legt den
+		// Seiteninhalt unter Android hinter die Tab-Leiste, der Mini-Player ist dann verdeckt. Das neue Fenster
+		// (App.CreateWindow) öffnet die Einstellungen gleich wieder.
+		if (Platform.CurrentActivity is { } activity)
+		{
+			App.OpenSettingsInNextWindow = true;
+			activity.Recreate();
+			return;
+		}
+#endif
 		if (Application.Current?.Windows.FirstOrDefault() is { } window)
 		{
 			var shell = new AppShell();

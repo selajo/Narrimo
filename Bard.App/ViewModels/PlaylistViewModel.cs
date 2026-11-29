@@ -396,10 +396,12 @@ public partial class PlaylistViewModel(
 
 	/// <summary>
 	/// Subsonic-Cover kommen vom Server; lokale Cover werden je Album nur einmal gelesen.
+	/// Zwischengespeichert werden die Bytes, nicht die ImageSource: Lädt dieselbe ImageSource in mehreren Zeilen
+	/// gleichzeitig, bricht MAUI den vorigen Ladevorgang ab und eine Zeile bleibt leer.
 	/// </summary>
 	private async Task LoadCoversAsync(IReadOnlyList<PlaylistTrackItem> items, CancellationToken cancellationToken)
 	{
-		var fileCovers = new Dictionary<string, ImageSource?>();
+		var fileCovers = new Dictionary<string, byte[]?>();
 		try
 		{
 			foreach (var item in items)
@@ -421,14 +423,13 @@ public partial class PlaylistViewModel(
 				}
 
 				var albumKey = $"{track.Folder}|{track.Album}";
-				if (!fileCovers.TryGetValue(albumKey, out var cover))
+				if (!fileCovers.TryGetValue(albumKey, out var bytes))
 				{
-					var bytes = await library.GetCoverThumbnailAsync(track, CoverSize, cancellationToken);
-					cover = bytes is null ? null : ImageSource.FromStream(() => new MemoryStream(bytes));
-					fileCovers[albumKey] = cover;
+					bytes = await library.GetCoverThumbnailAsync(track, CoverSize, cancellationToken);
+					fileCovers[albumKey] = bytes;
 				}
 
-				item.Cover = cover;
+				item.Cover = bytes is null ? null : ImageSource.FromStream(() => new MemoryStream(bytes));
 			}
 		}
 		catch (Exception)

@@ -91,7 +91,8 @@
                 <VerticalStackLayout Spacing="12">
                     <Label Text="{x:Static strings:AppResources.BackupHint}"
                            FontSize="13" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" Margin="4,0" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <!-- Untereinander: Nebeneinander passt „Wiederherstellen" samt Symbol auf schmalen Displays nicht. -->
+                    <VerticalStackLayout Spacing="10">
                         <Button Text="{x:Static strings:AppResources.BackUpData}" Command="{Binding BackupCommand}" Style="{StaticResource TonalPillButton}"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}">
                             <Button.ImageSource>
@@ -99,14 +100,14 @@
                                                  Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
                             </Button.ImageSource>
                         </Button>
-                        <Button Grid.Column="1" Text="{x:Static strings:AppResources.RestoreData}" Command="{Binding RestoreCommand}" Style="{StaticResource TonalPillButton}"
+                        <Button Text="{x:Static strings:AppResources.RestoreData}" Command="{Binding RestoreCommand}" Style="{StaticResource TonalPillButton}"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}">
                             <Button.ImageSource>
                                 <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Restore}" Size="22"
                                                  Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource AccentDark}}" />
                             </Button.ImageSource>
                         </Button>
-                    </Grid>
+                    </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
 

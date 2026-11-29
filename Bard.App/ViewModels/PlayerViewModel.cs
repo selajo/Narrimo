@@ -20,6 +20,8 @@ public partial class PlayerViewModel : ObservableObject
 	private readonly LyricsProvider _lyrics;
 	private readonly IDispatcherTimer _timer;
 	private string? _coverKey;
+	private byte[]? _coverArtwork;
+	private Uri? _coverUri;
 	private bool _isSeeking;
 	private bool _isSeekingBook;
 
@@ -416,10 +418,20 @@ public partial class PlayerViewModel : ObservableObject
 		}
 
 		_coverKey = key;
-		Cover = artwork is not null
-			? ImageSource.FromStream(() => new MemoryStream(artwork))
-			: track?.CoverUri is { } uri ? ImageSource.FromUri(uri) : null;
+		_coverArtwork = artwork;
+		_coverUri = track?.CoverUri;
+		Cover = CreateCover();
 	}
+
+	/// <summary>
+	/// Eine eigene ImageSource für das aktuelle Cover. Für Ansichten, die es zur selben Zeit wie andere zeigen
+	/// (der Mini-Player steckt in jeder Seite): Lädt dieselbe ImageSource mehrfach gleichzeitig, bricht MAUI den
+	/// vorigen Ladevorgang ab und eine Ansicht bleibt leer.
+	/// </summary>
+	public ImageSource? CreateCover() =>
+		_coverArtwork is { } artwork ? ImageSource.FromStream(() => new MemoryStream(artwork))
+		: _coverUri is { } uri ? ImageSource.FromUri(uri)
+		: null;
 
 	private void UpdateQueueInfo()
 	{

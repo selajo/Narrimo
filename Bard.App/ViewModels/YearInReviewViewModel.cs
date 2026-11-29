@@ -482,7 +482,9 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 	private async Task LoadCoversAsync(IReadOnlyList<ReviewEntryItem> items, CancellationToken cancellationToken)
 	{
 		var client = await account.GetClientAsync();
-		var cache = new Dictionary<string, ImageSource?>();
+		// Bytes statt ImageSource zwischenspeichern: Dieselbe ImageSource in mehreren Zeilen gleichzeitig geladen
+		// bricht in MAUI den vorigen Ladevorgang ab, eine Zeile bliebe leer.
+		var cache = new Dictionary<string, byte[]?>();
 
 		foreach (var item in items)
 		{
@@ -490,12 +492,15 @@ public partial class YearInReviewViewModel(IPlayHistoryStore store, ILocalLibrar
 			try
 			{
 				ImageSource? source = null;
-				if (record.StreamUri is { } stream && stream.StartsWith("content://", StringComparison.Ordinal)
-					&& !cache.TryGetValue(stream, out source))
+				if (record.StreamUri is { } stream && stream.StartsWith("content://", StringComparison.Ordinal))
 				{
-					var track = new Track(record.TrackId, record.Title, record.Artist, record.Album, null, new Uri(stream), record.Source);
-					var bytes = await library.GetCoverThumbnailAsync(track, CoverSize, cancellationToken);
-					source = cache[stream] = bytes is null ? null : ImageSource.FromStream(() => new MemoryStream(bytes));
+					if (!cache.TryGetValue(stream, out var bytes))
+					{
+						var track = new Track(record.TrackId, record.Title, record.Artist, record.Album, null, new Uri(stream), record.Source);
+						bytes = cache[stream] = await library.GetCoverThumbnailAsync(track, CoverSize, cancellationToken);
+					}
+
+					source = bytes is null ? null : ImageSource.FromStream(() => new MemoryStream(bytes));
 				}
 
 				// Auch für Downloads ohne eingebettetes Cover: dann das vom Server.
