@@ -15,7 +15,7 @@ public class SubsonicClientTests
 
         // Beispiel aus der Subsonic-API-Doku: md5("sesame" + "c19b2d")
         Assert.Equal(
-            "https://music.example.com/rest/stream?u=josef&t=26719a1196d2a940705a59634eb18eab&s=c19b2d&v=1.16.1&c=bard&f=json&id=song%201",
+            "https://music.example.com/rest/stream?u=josef&t=26719a1196d2a940705a59634eb18eab&s=c19b2d&v=1.16.1&c=narrimo&f=json&id=song%201",
             uri.AbsoluteUri);
     }
 

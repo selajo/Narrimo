@@ -257,7 +257,7 @@ public partial class DownloadsViewModel(DownloadManager downloads, ILocalLibrary
 	}
 
 	/// <summary>
-	/// Dateien in Music/Bard/, die die App nicht (mehr) kennt – etwa nach einer Neuinstallation – mit aufnehmen.
+	/// Dateien in Music/Narrimo/ (und dem alten Music/Bard/), die die App nicht (mehr) kennt – etwa nach einer Neuinstallation – mit aufnehmen.
 	/// Ohne Leseberechtigung bleibt es bei den bekannten Downloads.
 	/// </summary>
 	private async Task AdoptLocalFilesAsync()

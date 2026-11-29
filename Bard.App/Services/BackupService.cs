@@ -14,7 +14,7 @@ public sealed class BackupService(AppBackup backup, PlaylistService playlists)
 		using var stream = new MemoryStream();
 		await backup.WriteAsync(stream);
 		stream.Position = 0;
-		await PlaylistService.SaveFileAsync($"Bard-Backup-{DateTime.Now:yyyy-MM-dd}.json", stream);
+		await PlaylistService.SaveFileAsync($"Narrimo-Backup-{DateTime.Now:yyyy-MM-dd}.json", stream);
 	}
 
 	public async Task RestoreAsync()

@@ -14,7 +14,7 @@ namespace Bard.Core.Subsonic;
 public sealed class SubsonicClient
 {
     public const string ApiVersion = "1.16.1";
-    public const string ClientName = "bard";
+    public const string ClientName = "narrimo";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 

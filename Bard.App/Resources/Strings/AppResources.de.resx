@@ -346,7 +346,7 @@
     <value>{0} Titel wurden auf diesem Gerät nicht gefunden und übersprungen.</value>
   </data>
   <data name="ImportNoPlaylistFiles" xml:space="preserve">
-    <value>Bitte M3U- oder M3U8-Dateien wählen oder eine Sicherung (ZIP) aus Bard.</value>
+    <value>Bitte M3U- oder M3U8-Dateien wählen oder eine Sicherung (ZIP) aus Narrimo.</value>
   </data>
   <data name="ImportPlaylist" xml:space="preserve">
     <value>Playlist importieren</value>
@@ -448,7 +448,7 @@
     <value>In {0} wurde nichts aufgezeichnet.</value>
   </data>
   <data name="NothingRecordedYet" xml:space="preserve">
-    <value>Noch nichts gehört. Ab jetzt zählt Bard mit, welche Titel du hörst – hier siehst du dann, was du am meisten gehört hast.</value>
+    <value>Noch nichts gehört. Ab jetzt zählt Narrimo mit, welche Titel du hörst – hier siehst du dann, was du am meisten gehört hast.</value>
   </data>
   <data name="NotificationDownloaded" xml:space="preserve">
     <value>Heruntergeladen ({0})</value>
@@ -757,10 +757,10 @@
     <value>Wiederherstellen fehlgeschlagen</value>
   </data>
   <data name="NotABackupFile" xml:space="preserve">
-    <value>Die Datei ist keine Sicherung von Bard.</value>
+    <value>Die Datei ist keine Sicherung von Narrimo.</value>
   </data>
   <data name="BackupFromNewerVersion" xml:space="preserve">
-    <value>Die Sicherung stammt aus einer neueren Version von Bard. Aktualisiere die App und versuche es dann noch mal.</value>
+    <value>Die Sicherung stammt aus einer neueren Version von Narrimo. Aktualisiere die App und versuche es dann noch mal.</value>
   </data>
   <data name="RestoreNothingNew" xml:space="preserve">
     <value>Alles aus der Sicherung war schon da</value>

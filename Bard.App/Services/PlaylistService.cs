@@ -249,7 +249,7 @@ public sealed class PlaylistService(IPlaylistStore store, ILocalLibrary library,
 		}
 
 		stream.Position = 0;
-		await SaveFileAsync($"Bard-Playlists-{DateTime.Now:yyyy-MM-dd}.zip", stream);
+		await SaveFileAsync($"Narrimo-Playlists-{DateTime.Now:yyyy-MM-dd}.zip", stream);
 	}
 
 	/// <summary>

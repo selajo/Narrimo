@@ -6,7 +6,7 @@ using Bard.App.Resources.Strings;
 namespace Bard.App.Downloads;
 
 /// <summary>
-/// Lässt Android das Löschen einer fremden Datei bestätigen (Systemdialog "Bard erlauben, … zu löschen?").
+/// Lässt Android das Löschen einer fremden Datei bestätigen (Systemdialog "Narrimo erlauben, … zu löschen?").
 /// Nötig für Dateien, die nicht von dieser Installation der App angelegt wurden.
 /// </summary>
 internal static class SystemDeleteRequest

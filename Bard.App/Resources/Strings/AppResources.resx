@@ -346,7 +346,7 @@
     <value>{0} tracks were not found on this device and were skipped.</value>
   </data>
   <data name="ImportNoPlaylistFiles" xml:space="preserve">
-    <value>Please choose M3U or M3U8 files, or a backup (ZIP) made by Bard.</value>
+    <value>Please choose M3U or M3U8 files, or a backup (ZIP) made by Narrimo.</value>
   </data>
   <data name="ImportPlaylist" xml:space="preserve">
     <value>Import playlist</value>
@@ -448,7 +448,7 @@
     <value>Nothing was recorded in {0}.</value>
   </data>
   <data name="NothingRecordedYet" xml:space="preserve">
-    <value>Nothing played yet. From now on Bard keeps track of the tracks you listen to – this is where you'll see what you played most.</value>
+    <value>Nothing played yet. From now on Narrimo keeps track of the tracks you listen to – this is where you'll see what you played most.</value>
   </data>
   <data name="NotificationDownloaded" xml:space="preserve">
     <value>Downloaded ({0})</value>
@@ -757,10 +757,10 @@
     <value>Restore failed</value>
   </data>
   <data name="NotABackupFile" xml:space="preserve">
-    <value>This file is not a Bard backup.</value>
+    <value>This file is not a Narrimo backup.</value>
   </data>
   <data name="BackupFromNewerVersion" xml:space="preserve">
-    <value>This backup was made by a newer version of Bard. Update the app and try again.</value>
+    <value>This backup was made by a newer version of Narrimo. Update the app and try again.</value>
   </data>
   <data name="RestoreNothingNew" xml:space="preserve">
     <value>Everything in the backup was already there</value>

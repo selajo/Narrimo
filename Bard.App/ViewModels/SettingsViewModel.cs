@@ -62,7 +62,7 @@ public partial class SettingsViewModel : ObservableObject
 
 	public IReadOnlyList<SegmentOption> LanguageOptions { get; }
 
-	public string Version { get; } = $"Bard {AppInfo.VersionString} ({AppInfo.BuildString})";
+	public string Version { get; } = $"Narrimo {AppInfo.VersionString} ({AppInfo.BuildString})";
 
 	private void SelectTheme(SegmentOption option)
 	{

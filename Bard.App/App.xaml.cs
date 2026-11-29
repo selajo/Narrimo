@@ -36,7 +36,7 @@ public partial class App : Application
 	}
 
 	/// <summary>
-	/// Im Hintergrund nach dem Start: gefundene Dateien aus Music/Bard ihren Subsonic-Titeln zuordnen und dann
+	/// Im Hintergrund nach dem Start: gefundene Dateien aus Music/Narrimo (und dem alten Music/Bard) ihren Subsonic-Titeln zuordnen und dann
 	/// die Songtexte für Downloads nachtragen, die noch keinen haben, damit sie offline da sind.
 	/// Kurz warten, damit der Start nicht gebremst wird. Den Fortschritt zeigt eine Benachrichtigung – aber nur,
 	/// wenn es überhaupt etwas nachzutragen gibt.

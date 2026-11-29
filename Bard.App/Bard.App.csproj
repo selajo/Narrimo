@@ -28,10 +28,10 @@
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
 		<!-- Display name -->
-		<ApplicationTitle>Bard</ApplicationTitle>
+		<ApplicationTitle>Narrimo</ApplicationTitle>
 
 		<!-- App Identifier -->
-		<ApplicationId>de.brosef.bard</ApplicationId>
+		<ApplicationId>de.brosef.narrimo</ApplicationId>
 
 		<!-- Versions -->
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>

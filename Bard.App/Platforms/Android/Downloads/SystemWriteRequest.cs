@@ -4,7 +4,7 @@ using Android.Provider;
 namespace Bard.App.Downloads;
 
 /// <summary>
-/// Lässt Android bestätigen, dass die App fremde Dateien ändern darf (Systemdialog "Bard erlauben, … zu ändern?") –
+/// Lässt Android bestätigen, dass die App fremde Dateien ändern darf (Systemdialog "Narrimo erlauben, … zu ändern?") –
 /// einmal für alle Dateien zusammen. Nötig für Dateien, die nicht von dieser Installation der App angelegt wurden.
 /// </summary>
 internal static class SystemWriteRequest

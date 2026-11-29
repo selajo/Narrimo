@@ -6,5 +6,5 @@
 	<include domain="sharedpref" path="." />
 	<!-- SecureStorage (Subsonic-Passwort): Der Schlüssel liegt im Keystore und wird nicht mitgesichert,
 	     wiederhergestellt wäre die Datei unlesbar. Nach einer Neuinstallation also nur das Passwort neu eingeben. -->
-	<exclude domain="sharedpref" path="de.brosef.bard.microsoft.maui.essentials.preferences.xml" />
+	<exclude domain="sharedpref" path="de.brosef.narrimo.microsoft.maui.essentials.preferences.xml" />
 </full-backup-content>

@@ -66,7 +66,7 @@ public sealed record DownloadedAlbum(string AlbumId, string Name, string? Artist
 }
 
 /// <summary>
-/// Lädt Subsonic-Alben und -Titel nach Music/Bard/&lt;Interpret&gt;/&lt;Album&gt;/ und merkt sich, wo sie liegen,
+/// Lädt Subsonic-Alben und -Titel nach Music/Narrimo/&lt;Interpret&gt;/&lt;Album&gt;/ und merkt sich, wo sie liegen,
 /// damit sie danach offline abgespielt werden. Downloads laufen nacheinander und können abgebrochen werden.
 /// Mit <paramref name="lyrics"/> wird der Songtext vom Server gleich mitgespeichert.
 /// Fehlt in einer Datei das Cover, wird das vom Server eingebettet.
@@ -74,7 +74,13 @@ public sealed record DownloadedAlbum(string AlbumId, string Name, string? Artist
 /// <param name="images">Wandelt WebP-Cover in JPEG um; ohne werden solche Cover nicht eingebettet.</param>
 public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter writer, LyricsProvider? lyrics = null, IImageConverter? images = null)
 {
-    public const string RootFolder = "Music/Bard/";
+    public const string RootFolder = "Music/Narrimo/";
+
+    /// <summary>
+    /// Download-Ordner aus der Zeit, als die App noch Bard hieß. Dateien darin zählen weiter als eigene Downloads,
+    /// neue landen aber in <see cref="RootFolder"/>.
+    /// </summary>
+    public const string LegacyRootFolder = "Music/Bard/";
 
     /// <summary>
     /// Kantenlänge eingebetteter Cover in Pixeln: scharf genug für den Sperrbildschirm, ohne die Dateien aufzublähen.
@@ -271,8 +277,13 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         foreach (var folder in folders)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            // "Music/Bard/Spiritbox/Tsunami Sea/" → "Spiritbox"
-            var parts = folder[RootFolder.Length..].TrimEnd('/').Split('/');
+            // "Music/Narrimo/Spiritbox/Tsunami Sea/" → "Spiritbox"
+            if (OwnRootOf(folder) is not { } root)
+            {
+                continue;
+            }
+
+            var parts = folder[root.Length..].TrimEnd('/').Split('/');
             if (parts.Length != 2)
             {
                 continue;
@@ -285,7 +296,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
                     albums = albumsByArtist[artist.Id] = await client.GetArtistAlbumsAsync(artist.Id, cancellationToken);
                 }
 
-                if (albums.FirstOrDefault(a => string.Equals(AlbumFolder(a), folder, StringComparison.OrdinalIgnoreCase)) is not { } album)
+                if (albums.FirstOrDefault(a => string.Equals(AlbumFolder(a, root), folder, StringComparison.OrdinalIgnoreCase)) is not { } album)
                 {
                     continue;
                 }
@@ -336,10 +347,14 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     }
 
     /// <summary>
-    /// True für Dateien, die Bard selbst heruntergeladen hat (Ordner Music/Bard/).
+    /// True für Dateien, die die App selbst heruntergeladen hat (Ordner Music/Narrimo/ oder früher Music/Bard/).
     /// </summary>
-    public static bool IsBardDownloadFolder(string relativeFolder) =>
-        relativeFolder.StartsWith(RootFolder, StringComparison.OrdinalIgnoreCase);
+    public static bool IsBardDownloadFolder(string relativeFolder) => OwnRootOf(relativeFolder) is not null;
+
+    private static string? OwnRootOf(string relativeFolder) =>
+        relativeFolder.StartsWith(RootFolder, StringComparison.OrdinalIgnoreCase) ? RootFolder
+        : relativeFolder.StartsWith(LegacyRootFolder, StringComparison.OrdinalIgnoreCase) ? LegacyRootFolder
+        : null;
 
     public async Task DeleteTrackAsync(string trackId)
     {
@@ -355,14 +370,15 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     /// </summary>
     public static int DownloadedCount(IEnumerable<DownloadedAlbum> downloaded, SubsonicAlbum album)
     {
-        var folderId = FolderAlbumId(album);
-        return downloaded.Where(a => a.AlbumId == album.Id || a.AlbumId == folderId).Sum(a => a.Tracks.Count);
+        var folderIds = FolderAlbumIds(album).ToList();
+        return downloaded.Where(a => a.AlbumId == album.Id || folderIds.Contains(a.AlbumId)).Sum(a => a.Tracks.Count);
     }
 
     /// <summary>
-    /// Album-Kennung, unter der gefundene Dateien aus dem Ordner dieses Albums stehen.
+    /// Album-Kennungen, unter denen gefundene Dateien aus dem Ordner dieses Albums stehen: im aktuellen und im alten Download-Ordner.
     /// </summary>
-    public static string FolderAlbumId(SubsonicAlbum album) => FolderAlbumPrefix + AlbumFolder(album);
+    private static IEnumerable<string> FolderAlbumIds(SubsonicAlbum album) =>
+        AlbumFolders(album).Select(folder => FolderAlbumPrefix + folder);
 
     /// <summary>
     /// Löscht alle heruntergeladenen Titel des Albums, auch gefundene Dateien aus seinem Ordner.
@@ -370,7 +386,10 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     public async Task DeleteAlbumAsync(SubsonicAlbum album)
     {
         await DeleteAlbumAsync(album.Id);
-        await DeleteAlbumAsync(FolderAlbumId(album));
+        foreach (var folderId in FolderAlbumIds(album))
+        {
+            await DeleteAlbumAsync(folderId);
+        }
     }
 
     /// <summary>
@@ -525,10 +544,18 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     }
 
     /// <summary>
-    /// Ordner, in dem die Titel des Albums landen, z. B. "Music/Bard/Spiritbox/Tsunami Sea/".
+    /// Ordner, in dem die Titel des Albums landen, z. B. "Music/Narrimo/Spiritbox/Tsunami Sea/".
     /// </summary>
-    public static string AlbumFolder(SubsonicAlbum album) =>
-        $"{RootFolder}{SanitizeFileName(album.Artist ?? "Unbekannt")}/{SanitizeFileName(album.Name)}/";
+    public static string AlbumFolder(SubsonicAlbum album) => AlbumFolder(album, RootFolder);
+
+    /// <summary>
+    /// Wo gefundene Dateien des Albums liegen können: im aktuellen und im alten Download-Ordner.
+    /// </summary>
+    private static IEnumerable<string> AlbumFolders(SubsonicAlbum album) =>
+        [AlbumFolder(album, RootFolder), AlbumFolder(album, LegacyRootFolder)];
+
+    private static string AlbumFolder(SubsonicAlbum album, string root) =>
+        $"{root}{SanitizeFileName(album.Artist ?? "Unbekannt")}/{SanitizeFileName(album.Name)}/";
 
     private static string FoundFileId(string folder, string fileName) => $"{FoundFilePrefix}{folder}{fileName}";
 
@@ -549,7 +576,13 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     /// </summary>
     private async Task TryRelinkFoundFileAsync(SubsonicAlbum album, SubsonicSong song)
     {
-        if (await store.GetAsync(FoundFileId(AlbumFolder(album), FileName(song))) is not { } found)
+        DownloadedTrack? found = null;
+        foreach (var folder in AlbumFolders(album))
+        {
+            found ??= await store.GetAsync(FoundFileId(folder, FileName(song)));
+        }
+
+        if (found is null)
         {
             return;
         }

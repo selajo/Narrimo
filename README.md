@@ -1,4 +1,4 @@
-# Bard
+# Narrimo
 
 Musik- und Hörbuch-Player für Android (später auch iOS), gebaut mit .NET MAUI.
 

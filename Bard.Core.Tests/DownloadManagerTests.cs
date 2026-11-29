@@ -28,7 +28,7 @@ public class DownloadManagerTests
         var result = await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
 
         Assert.Equal(
-            ["Music/Bard/Spiritbox/Tsunami Sea/01 - Black Rainbow.mp3", "Music/Bard/Spiritbox/Tsunami Sea/02 - Perfect Soul.flac"],
+            ["Music/Narrimo/Spiritbox/Tsunami Sea/01 - Black Rainbow.mp3", "Music/Narrimo/Spiritbox/Tsunami Sea/02 - Perfect Soul.flac"],
             _writer.Saved.Select(f => f.Folder + f.FileName));
         Assert.Equal("audio/flac", _writer.Saved[1].MimeType);
         Assert.IsType<DownloadCompleted>(result.Value);
@@ -210,7 +210,7 @@ public class DownloadManagerTests
         await manager.DownloadSongAsync(CreateClient(), Album, Songs[1]);
 
         var saved = Assert.Single(_writer.Saved);
-        Assert.Equal("Music/Bard/Spiritbox/Tsunami Sea/02 - Perfect Soul.flac", saved.Folder + saved.FileName);
+        Assert.Equal("Music/Narrimo/Spiritbox/Tsunami Sea/02 - Perfect Soul.flac", saved.Folder + saved.FileName);
         Assert.Equal(DownloadManager.SongJobId("s-2"), last?.Id);
         Assert.Equal("Perfect Soul", last?.Name);
         Assert.Equal(Album.Id, last?.AlbumId);
@@ -292,6 +292,7 @@ public class DownloadManagerTests
     }
 
     [Theory]
+    [InlineData("Music/Narrimo/Spiritbox/Tsunami Sea/", true)]
     [InlineData("Music/Bard/Spiritbox/Tsunami Sea/", true)]
     [InlineData("Download/Symfonium/Spiritbox/", false)]
     public void IsBardDownloadFolder_RecognizesOwnFolder(string folder, bool expected) =>
@@ -385,15 +386,17 @@ public class DownloadManagerTests
         Assert.Equal("al-1", Assert.Single(await manager.GetDownloadedAlbumsAsync()).AlbumId);
     }
 
-    [Fact]
-    public async Task RelinkFoundFilesAsync_FindsAlbumOnServerByFolder()
+    [Theory]
+    [InlineData(DownloadManager.RootFolder)]
+    [InlineData(DownloadManager.LegacyRootFolder)]
+    public async Task RelinkFoundFilesAsync_FindsAlbumOnServerByFolder(string root)
     {
         var manager = new DownloadManager(_store, _writer);
         await manager.AdoptLocalFilesAsync(
         [
-            FoundFile(100, "Music/Bard/Spiritbox/Tsunami Sea/", "01 - Black Rainbow.mp3", "Black Rainbow", 1),
-            FoundFile(101, "Music/Bard/Spiritbox/Tsunami Sea/", "02 - Perfect Soul.flac", "Perfect Soul", 2),
-            FoundFile(102, "Music/Bard/Unbekannt/Irgendwas/", "01 - Nicht auf dem Server.mp3", "Nicht auf dem Server", 1),
+            FoundFile(100, $"{root}Spiritbox/Tsunami Sea/", "01 - Black Rainbow.mp3", "Black Rainbow", 1),
+            FoundFile(101, $"{root}Spiritbox/Tsunami Sea/", "02 - Perfect Soul.flac", "Perfect Soul", 2),
+            FoundFile(102, $"{root}Unbekannt/Irgendwas/", "01 - Nicht auf dem Server.mp3", "Nicht auf dem Server", 1),
         ]);
         var http = new StubHttpHandler(request => StubHttpHandler.Json(request.RequestUri!.AbsolutePath switch
         {
