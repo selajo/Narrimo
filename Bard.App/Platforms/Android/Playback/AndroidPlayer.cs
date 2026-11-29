@@ -205,6 +205,36 @@ public sealed class AndroidPlayer : IPlayer
         controller.Play();
     }
 
+    public async Task<bool> RestoreAsync(IReadOnlyList<Track> queue, int startIndex, TimeSpan startAt)
+    {
+        var controller = await GetControllerAsync();
+        if (controller.MediaItemCount > 0)
+        {
+            // Der Dienst hält noch eine Liste – meist genau die gespeicherte. Deren Titel bekannt machen, damit
+            // Queue und CurrentTrack sie zeigen können; fremde IDs bleiben einfach unbekannt.
+            foreach (var track in queue)
+            {
+                _tracks.TryAdd(track.Id, track);
+            }
+
+            UpdateState();
+            OnTrackOrMetadataChanged();
+            QueueChanged?.Invoke(this, EventArgs.Empty);
+            return false;
+        }
+
+        _tracks.Clear();
+        foreach (var track in queue)
+        {
+            _tracks[track.Id] = track;
+        }
+
+        // Vorbereiten, aber nicht abspielen: So sind Länge und eingebettetes Cover gleich da.
+        controller.SetMediaItems(queue.Select(t => ToMediaItem(t)).ToList(), startIndex, (long)startAt.TotalMilliseconds);
+        controller.Prepare();
+        return true;
+    }
+
     public async Task PlayNextAsync(Track track)
     {
         var controller = await GetControllerAsync();

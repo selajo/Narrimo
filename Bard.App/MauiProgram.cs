@@ -32,6 +32,9 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IAudiobookProgressStore>(_ =>
 			new SqliteAudiobookProgressStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
 		builder.Services.AddSingleton<AudiobookProgressTracker>();
+		builder.Services.AddSingleton<ISavedQueueStore>(_ =>
+			new JsonSavedQueueStore(Path.Combine(FileSystem.AppDataDirectory, "queue.json")));
+		builder.Services.AddSingleton<QueueKeeper>();
 		builder.Services.AddSingleton<SubsonicAccount>();
 		builder.Services.AddSingleton<IDownloadStore>(_ =>
 			new SqliteDownloadStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));

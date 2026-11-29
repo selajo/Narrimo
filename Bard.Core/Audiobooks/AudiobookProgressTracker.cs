@@ -58,6 +58,15 @@ public sealed class AudiobookProgressTracker : IDisposable
         StartLoop();
     }
 
+    /// <summary>
+    /// Das Hörbuch ist schon geladen (z. B. nach einem App-Neustart wiederhergestellt): nur wieder mitschreiben.
+    /// </summary>
+    public void ResumeTracking(Audiobook book)
+    {
+        _book = book;
+        StartLoop();
+    }
+
     public Task SaveNowAsync()
     {
         if (_book is not { } book || _player.CurrentTrack is not { } track || book.IndexOfTrack(track.Id) < 0)

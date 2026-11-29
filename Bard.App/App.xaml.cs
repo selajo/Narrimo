@@ -2,6 +2,7 @@ using Bard.App.Services;
 using Bard.Core.Downloads;
 using Bard.Core.History;
 using Bard.Core.Lyrics;
+using Bard.Core.Playback;
 
 namespace Bard.App;
 
@@ -15,12 +16,15 @@ public partial class App : Application
 		DownloadManager downloads,
 		LyricsProvider lyrics,
 		SubsonicAccount account,
-		ILyricsCacheNotifications lyricsNotifications)
+		ILyricsCacheNotifications lyricsNotifications,
+		QueueKeeper queue)
 	{
 		LanguageService.Apply();
 		InitializeComponent();
 		ThemeService.Apply();
 		RequestedThemeChanged += (_, e) => ThemeService.UpdateStatusBar(e.RequestedTheme);
+		// Die Warteschlange vom letzten Mal pausiert laden (auf dem UI-Thread, wie der Player es verlangt).
+		_ = queue.RestoreAsync();
 		_ = Task.Run(() => CompleteDownloadsAsync(downloads, lyrics, account, lyricsNotifications));
 	}
 

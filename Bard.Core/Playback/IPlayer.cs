@@ -96,6 +96,12 @@ public interface IPlayer
     Task PlayAsync(Track track, TimeSpan? startAt = null) => PlayAsync([track], 0, startAt);
 
     /// <summary>
+    /// Lädt eine gespeicherte Warteschlange pausiert – aber nur, wenn der Player noch nichts geladen hat.
+    /// Liefert false, wenn schon etwas da war (z. B. weil die Wiedergabe im Hintergrund weiterlief).
+    /// </summary>
+    Task<bool> RestoreAsync(IReadOnlyList<Track> queue, int startIndex, TimeSpan startAt);
+
+    /// <summary>
     /// Reiht den Titel direkt nach dem aktuellen ein, ohne diesen zu unterbrechen – auch bei Zufallswiedergabe.
     /// Mehrere eingereihte Titel kommen in der Reihenfolge, in der sie eingereiht wurden. Läuft nichts, spielt er gleich.
     /// </summary>

@@ -24,9 +24,16 @@ internal sealed class FakePlayer : IPlayer
 
     public int CurrentIndex => _queue.Count > 0 ? StartIndex : -1;
 
-    public IReadOnlyList<int> UpcomingIndices => [];
+    /// <summary>
+    /// Ohne gesetzte Reihenfolge die Listenreihenfolge; mit <see cref="PlayOrder"/> lässt sich eine gemischte vorgeben.
+    /// </summary>
+    public IReadOnlyList<int>? PlayOrder { get; set; }
 
-    public IReadOnlyList<int> PreviousIndices => [];
+    private IReadOnlyList<int> Order => PlayOrder ?? [.. Enumerable.Range(0, _queue.Count)];
+
+    public IReadOnlyList<int> UpcomingIndices => CurrentIndex < 0 ? [] : [.. Order.SkipWhile(i => i != CurrentIndex).Skip(1)];
+
+    public IReadOnlyList<int> PreviousIndices => CurrentIndex < 0 ? [] : [.. Order.TakeWhile(i => i != CurrentIndex)];
 
     public bool IsShuffleEnabled { get; private set; }
 
@@ -52,6 +59,21 @@ internal sealed class FakePlayer : IPlayer
         TrackChanged?.Invoke(this, EventArgs.Empty);
         SetState(PlaybackState.Playing);
         return Task.CompletedTask;
+    }
+
+    public Task<bool> RestoreAsync(IReadOnlyList<Track> queue, int startIndex, TimeSpan startAt)
+    {
+        if (_queue.Count > 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        _queue = queue;
+        StartIndex = startIndex;
+        StartAt = startAt;
+        TrackChanged?.Invoke(this, EventArgs.Empty);
+        SetState(PlaybackState.Paused);
+        return Task.FromResult(true);
     }
 
     public void SetState(PlaybackState state)
