@@ -27,3 +27,16 @@ dotnet build Bard.App -f net10.0-android -t:Run     # auf Gerät/Emulator instal
 ```
 
 iOS kann nur auf einem Mac gebaut werden; dafür fehlt noch eine `IPlayer`-Implementierung mit AVPlayer.
+
+## Secret-Scan
+
+Die CI prüft bei jedem Push und Pull Request die komplette Git-Historie mit [Betterleaks](https://github.com/betterleaks/betterleaks) auf eingecheckte Keys und Passwörter. Findet sie etwas, schlägt der Build fehl.
+
+Lokal (Betterleaks muss im `PATH` liegen):
+
+```bash
+git config core.hooksPath .githooks                        # Pre-commit-Hook aktivieren: prüft gestagte Änderungen
+betterleaks git . --log-opts="--all" --redact -v           # ganze Historie prüfen, wie in der CI
+```
+
+Fehlalarme lassen sich mit einem `betterleaks:allow`-Kommentar in der Zeile oder über den Fingerprint in `.betterleaksignore` unterdrücken. Ist wirklich ein Secret im Repo gelandet, muss es widerrufen werden. Es nur aus der Historie zu entfernen reicht nicht.

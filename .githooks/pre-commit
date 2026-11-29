@@ -1,0 +1,11 @@
+#!/bin/sh
+# Prüft die gestagten Änderungen mit Betterleaks auf Secrets, bevor sie committet werden.
+# Aktivieren: git config core.hooksPath .githooks
+
+if ! command -v betterleaks >/dev/null 2>&1; then
+    echo "pre-commit: betterleaks nicht gefunden, Secret-Scan übersprungen (CI prüft trotzdem)." >&2
+    echo "            Installation: https://github.com/betterleaks/betterleaks/releases" >&2
+    exit 0
+fi
+
+exec betterleaks git --pre-commit --staged --redact -v --no-banner
