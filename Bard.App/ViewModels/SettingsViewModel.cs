@@ -112,6 +112,19 @@ public partial class SettingsViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Vorab-Singles in das Album ihres Ordners einsortieren.
+	/// </summary>
+	public bool MergeSingles
+	{
+		get => LibraryOptions.MergeSingles;
+		set
+		{
+			LibraryOptions.MergeSingles = value;
+			OnPropertyChanged();
+		}
+	}
+
+	/// <summary>
 	/// Freigegebener Ordner für Cover-Bilder; null, solange keiner freigegeben ist.
 	/// </summary>
 	[ObservableProperty]

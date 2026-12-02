@@ -67,6 +67,18 @@
                 <FlexLayout BindableLayout.ItemsSource="{Binding LanguageOptions}" BindableLayout.ItemTemplate="{StaticResource SegmentTemplate}" Direction="Row" />
             </Border>
 
+            <Label Text="{x:Static strings:AppResources.HeaderLibrary}" Style="{StaticResource SectionHeader}" />
+            <Border Style="{StaticResource Card}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="4,0">
+                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                        <Label Text="{x:Static strings:AppResources.MergeSingles}" />
+                        <Label Text="{x:Static strings:AppResources.MergeSinglesHint}"
+                               FontSize="13" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+                    <Switch Grid.Column="1" IsToggled="{Binding MergeSingles}" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
             <Label Text="{x:Static strings:AppResources.HeaderAudiobooks}" Style="{StaticResource SectionHeader}" />
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">

@@ -100,10 +100,11 @@ public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, 
 		Title = album.Title;
 		Artist = album.Artist;
 		Summary = $"{item.TrackCountText} · {Formats.ShortDuration(album.Duration)}";
+		var useTags = TagNumbersFitOrder(album.Tracks);
 		Tracks = album.Tracks
 			.Select((t, i) => new LocalAlbumTrackItem(
 				t,
-				(t.TrackNumber ?? i + 1).ToString(),
+				(useTags ? t.TrackNumber ?? i + 1 : i + 1).ToString(),
 				t.Artist is { } artist && !artist.Equals(album.Artist, StringComparison.CurrentCultureIgnoreCase) ? artist : null,
 				PlayAsync,
 				ShowActionsAsync))
@@ -114,7 +115,7 @@ public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, 
 		Cover = item.Cover;
 		try
 		{
-			if (await library.GetAlbumCoverAsync(album.Tracks, CoverSize) is { } cover)
+			if (await library.GetAlbumCoverAsync(album.CoverTracks, CoverSize) is { } cover)
 			{
 				Cover = ImageSource.FromStream(() => new MemoryStream(cover));
 			}
@@ -218,6 +219,16 @@ public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, 
 			await playlists.AddToPlaylistAsync([item.Track]);
 		}
 	}
+
+	/// <summary>
+	/// Die Titelnummern aus den Tags passen, solange sie je CD aufsteigen. Bei eingeordneten Singles
+	/// (Einstellung "Singles ins Album einsortieren") stünde dort sonst mitten im Album eine 1.
+	/// </summary>
+	private static bool TagNumbersFitOrder(IReadOnlyList<Track> tracks) =>
+		tracks.Zip(tracks.Skip(1)).All(p =>
+			(p.First.DiscNumber ?? 1) != (p.Second.DiscNumber ?? 1)
+			|| (p.First.TrackNumber is { } a && p.Second.TrackNumber is { } b && a < b)
+			|| p.Second.TrackNumber is null);
 
 	private void OnTrackChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);
 

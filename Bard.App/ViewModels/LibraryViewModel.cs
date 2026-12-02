@@ -7,6 +7,7 @@ using Bard.Core.Models;
 using Bard.Core.Playback;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Bard.App.Resources.Strings;
 
 namespace Bard.App.ViewModels;
@@ -140,6 +141,24 @@ public partial class LibraryViewModel : ObservableObject
 		_downloads = downloads;
 		_playlists = playlists;
 		_player.TrackChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);
+		WeakReferenceMessenger.Default.Register<LibraryViewModel, LibraryOptionsChanged>(this, static (vm, _) => MainThread.BeginInvokeOnMainThread(vm.RegroupAlbums));
+	}
+
+	/// <summary>
+	/// Nach einer geänderten Einstellung: Alben neu bilden und Cover der dabei neu entstandenen Alben nachladen.
+	/// </summary>
+	private void RegroupAlbums()
+	{
+		if (!_loaded)
+		{
+			return;
+		}
+
+		BuildGroups();
+		ApplyFilter();
+		_coverLoading?.Cancel();
+		_coverLoading = new CancellationTokenSource();
+		_ = LoadCoversAsync(_coverLoading.Token);
 	}
 
 	[ObservableProperty]
@@ -357,7 +376,7 @@ public partial class LibraryViewModel : ObservableObject
 	private void BuildGroups()
 	{
 		var covers = _allAlbums.Where(a => a.Cover is not null).ToDictionary(a => a.Album.Id, a => a.Cover);
-		var albums = LibraryGrouper.GroupAlbums(_allTracks.Select(i => i.Track));
+		var albums = LibraryGrouper.GroupAlbums(_allTracks.Select(i => i.Track), LibraryOptions.MergeSingles);
 		_allAlbums = albums.Select(a => new LocalAlbumItem(a, OpenAlbumAsync) { Cover = covers.GetValueOrDefault(a.Id) }).ToList();
 
 		var albumItems = _allAlbums.ToDictionary(a => a.Album.Id);
@@ -425,7 +444,7 @@ public partial class LibraryViewModel : ObservableObject
 		{
 			foreach (var album in _allAlbums.ToList())
 			{
-				var cover = await _library.GetAlbumCoverAsync(album.Album.Tracks, CoverSize, cancellationToken);
+				var cover = await _library.GetAlbumCoverAsync(album.Album.CoverTracks, CoverSize, cancellationToken);
 				if (cover is null)
 				{
 					continue;

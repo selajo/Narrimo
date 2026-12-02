@@ -134,7 +134,8 @@ public sealed class AndroidLocalLibrary : ILocalLibrary
                 DiscNumber: trackValue >= 1000 ? trackValue / 1000 : null,
                 Genre: genreColumn >= 0 ? Tag(cursor.GetString(genreColumn)) : null,
                 Year: !cursor.IsNull(yearColumn) && cursor.GetInt(yearColumn) is > 0 and var year ? year : null,
-                SizeBytes: cursor.IsNull(sizeColumn) ? null : cursor.GetLong(sizeColumn));
+                SizeBytes: cursor.IsNull(sizeColumn) ? null : cursor.GetLong(sizeColumn),
+                FileName: fileName);
             files.Add(new AudiobookFile(folder, fileName, track));
         }
 

@@ -270,6 +270,15 @@
   <data name="HeaderAudiobooks" xml:space="preserve">
     <value>HÖRBÜCHER</value>
   </data>
+  <data name="HeaderLibrary" xml:space="preserve">
+    <value>BIBLIOTHEK</value>
+  </data>
+  <data name="MergeSingles" xml:space="preserve">
+    <value>Singles ins Album einsortieren</value>
+  </data>
+  <data name="MergeSinglesHint" xml:space="preserve">
+    <value>Titel, die als eigene Single getaggt sind, aber im Ordner ihres Albums liegen, erscheinen in diesem Album statt als eigenes Album.</value>
+  </data>
   <data name="HeaderContinueListening" xml:space="preserve">
     <value>WEITERHÖREN</value>
   </data>

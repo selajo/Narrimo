@@ -13,7 +13,8 @@ public enum TrackSource
 /// der Ordner relativ zum Speicher (z. B. "Music/Bard/Spiritbox/Tsunami Sea/").
 /// <see cref="AlbumArtist"/>, <see cref="TrackNumber"/> und <see cref="DiscNumber"/> braucht nur die lokale Bibliothek,
 /// um Titel zu Alben zusammenzufassen. <see cref="Genre"/> und <see cref="Year"/> (Erscheinungsjahr) zählt der Jahresrückblick.
-/// <see cref="SizeBytes"/> kennt nur die lokale Bibliothek (für die Download-Übersicht).
+/// <see cref="SizeBytes"/> kennt nur die lokale Bibliothek (für die Download-Übersicht), ebenso <see cref="FileName"/>
+/// (für die Reihenfolge zusammengeführter Alben).
 /// </summary>
 public sealed record Track(
     string Id,
@@ -30,4 +31,5 @@ public sealed record Track(
     int? DiscNumber = null,
     string? Genre = null,
     int? Year = null,
-    long? SizeBytes = null);
+    long? SizeBytes = null,
+    string? FileName = null);
