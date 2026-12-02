@@ -51,6 +51,10 @@ internal sealed class FakePlayer : IPlayer
 
     public event EventHandler? QueueChanged;
 
+#pragma warning disable CS0067 // Der Fake löst keine Wiedergabefehler aus.
+    public event EventHandler<Track?>? PlaybackFailed;
+#pragma warning restore CS0067
+
     public Task PlayAsync(IReadOnlyList<Track> queue, int startIndex = 0, TimeSpan? startAt = null)
     {
         _queue = queue;

@@ -89,6 +89,12 @@ public interface IPlayer
     event EventHandler? QueueChanged;
 
     /// <summary>
+    /// Ein Titel ließ sich nicht abspielen (Datei fehlt, Server nicht erreichbar …). Übergeben wird der Titel, der
+    /// fehlschlug; der Player springt danach selbst zum nächsten, sofern es einen gibt.
+    /// </summary>
+    event EventHandler<Track?>? PlaybackFailed;
+
+    /// <summary>
     /// Ersetzt die Warteschlange und spielt ab <paramref name="startIndex"/> bzw. <paramref name="startAt"/>.
     /// </summary>
     Task PlayAsync(IReadOnlyList<Track> queue, int startIndex = 0, TimeSpan? startAt = null);

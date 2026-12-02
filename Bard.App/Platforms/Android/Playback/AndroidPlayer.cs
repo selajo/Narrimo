@@ -208,6 +208,30 @@ public sealed class AndroidPlayer : IPlayer
 
     public event EventHandler? QueueChanged;
 
+    public event EventHandler<Track?>? PlaybackFailed;
+
+    private readonly FailedTrackSkipper _skipper = new();
+
+    /// <summary>
+    /// Media3 bleibt nach einem Fehler (z. B. gelöschte Datei: "Source error") stehen, ohne dass man etwas sieht.
+    /// Deshalb melden und zum nächsten Titel springen; <see cref="FailedTrackSkipper"/> verhindert eine Endlosschleife.
+    /// </summary>
+    private void OnPlayerError()
+    {
+        if (_controller is not { } c)
+        {
+            return;
+        }
+
+        PlaybackFailed?.Invoke(this, CurrentTrack);
+        if (_skipper.ShouldSkip(c.MediaItemCount, c.HasNextMediaItem))
+        {
+            c.SeekToNextMediaItem();
+            c.Prepare();
+            c.Play();
+        }
+    }
+
     public async Task PlayAsync(IReadOnlyList<Track> queue, int startIndex = 0, TimeSpan? startAt = null)
     {
         var controller = await GetControllerAsync();
@@ -399,7 +423,17 @@ public sealed class AndroidPlayer : IPlayer
 
     private sealed class Listener(AndroidPlayer owner) : Java.Lang.Object, IPlayerListener
     {
-        void IPlayerListener.OnIsPlayingChanged(bool isPlaying) => owner.UpdateState();
+        void IPlayerListener.OnIsPlayingChanged(bool isPlaying)
+        {
+            if (isPlaying)
+            {
+                owner._skipper.OnPlaying();
+            }
+
+            owner.UpdateState();
+        }
+
+        void IPlayerListener.OnPlayerError(PlaybackException? error) => owner.OnPlayerError();
 
         void IPlayerListener.OnPlaybackStateChanged(int playbackState) => owner.UpdateState();
 

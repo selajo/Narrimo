@@ -852,4 +852,7 @@
   <data name="CoverSaving" xml:space="preserve">
     <value>Cover wird gespeichert…</value>
   </data>
+  <data name="PlaybackFailed" xml:space="preserve">
+    <value>„{0}“ lässt sich nicht abspielen</value>
+  </data>
 </root>

@@ -1,3 +1,4 @@
+using Bard.App.Resources.Strings;
 using Bard.App.Services;
 using Bard.Core.Downloads;
 using Bard.Core.History;
@@ -17,8 +18,12 @@ public partial class App : Application
 		LyricsProvider lyrics,
 		SubsonicAccount account,
 		ILyricsCacheNotifications lyricsNotifications,
-		QueueKeeper queue)
+		QueueKeeper queue,
+		IPlayer player)
 	{
+		// Sonst bleibt der Player bei einer fehlenden Datei einfach stumm stehen; er springt selbst weiter.
+		player.PlaybackFailed += (_, track) => MainThread.BeginInvokeOnMainThread(() =>
+			_ = PlaylistService.ToastAsync(string.Format(AppResources.PlaybackFailed, track?.Title ?? AppResources.UnknownTitle)));
 		LanguageService.Apply();
 		InitializeComponent();
 		ThemeService.Apply();
