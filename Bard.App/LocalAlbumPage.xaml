@@ -17,7 +17,9 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="{x:Static strings:AppResources.SearchCover}" Command="{Binding SearchCoverCommand}">
             <ToolbarItem.IconImageSource>
-                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.ImageSearch}"
+                <!-- Kleiner als der Standard (30): Das Symbol füllt sein Raster ganz aus und wirkt neben den
+                     dünnen Linien von "Zur Playlist" sonst deutlich größer. -->
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.ImageSearch}" Size="25"
                                  Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
             </ToolbarItem.IconImageSource>
         </ToolbarItem>

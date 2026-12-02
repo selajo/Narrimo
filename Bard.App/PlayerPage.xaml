@@ -33,9 +33,10 @@
         <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="-16,0">
             <Button Text="{x:Static app:Icons.ExpandMore}" Command="{Binding ClosePlayerCommand}" Style="{StaticResource PlayerButton}"
                     SemanticProperties.Description="{x:Static strings:AppResources.ClosePlayer}" />
-            <!-- Songtext an/aus; bei Hörbüchern unsichtbar, aber mit Platz, damit die Überschrift mittig bleibt -->
+            <!-- Songtext an/aus; bei Hörbüchern unsichtbar, aber mit Platz, damit die Überschrift mittig bleibt.
+                 Kleiner als die Nachbarn: Die gefüllte Sprechblase wirkt sonst größer als deren dünne Linien. -->
             <Button Grid.Column="1" Text="{x:Static app:Icons.Lyrics}" Command="{Binding ToggleLyricsCommand}" Style="{StaticResource PlayerButton}"
-                    FontSize="26" WidthRequest="48" HeightRequest="44" CornerRadius="22" VerticalOptions="Center"
+                    FontSize="24" WidthRequest="48" HeightRequest="44" CornerRadius="22" VerticalOptions="Center"
                     SemanticProperties.Description="{x:Static strings:AppResources.Lyrics}">
                 <Button.Triggers>
                     <DataTrigger TargetType="Button" Binding="{Binding ShowLyrics}" Value="True">

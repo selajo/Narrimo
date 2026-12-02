@@ -13,7 +13,8 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="{x:Static strings:AppResources.BackUpAllPlaylists}" Command="{Binding BackupCommand}">
             <ToolbarItem.IconImageSource>
-                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Backup}"
+                <!-- Gefüllt wie das Zahnrad daneben, deshalb gleich groß (26 statt 30). -->
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Backup}" Size="26"
                                  Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
             </ToolbarItem.IconImageSource>
         </ToolbarItem>
