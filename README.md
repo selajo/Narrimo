@@ -43,7 +43,7 @@ Fehlalarme lassen sich mit einem `betterleaks:allow`-Kommentar in der Zeile oder
 
 ## Release
 
-Ein Tag `v<Version>` (passend zu `ApplicationDisplayVersion` in `Bard.App.csproj`, z. B. `v1.0`) startet den Release-Workflow: Er baut eine signierte APK und hängt sie an ein GitHub-Release. Dafür braucht das Repo die Secrets `NARRIMO_KEYSTORE_BASE64` und `NARRIMO_KEYSTORE_PASS`. Vor jedem Release `ApplicationVersion` erhöhen und den [Testplan](docs/testplan.md) auf einem Gerät mit der Release-APK durchgehen (mit Claude Code: `/release-test`). Die Berichte liegen in `docs/release-tests/`.
+Ein Tag `v<Version>` (passend zu `ApplicationDisplayVersion` in `Bard.App.csproj`, z. B. `v1.0`) startet den Release-Workflow: Er baut eine signierte APK und hängt sie an ein GitHub-Release. Dafür braucht das Repo die Secrets `NARRIMO_KEYSTORE_BASE64` und `NARRIMO_KEYSTORE_PASS`. Vor jedem Release `ApplicationVersion` erhöhen und den [Testplan](docs/testplan.md) auf einem Gerät mit der Release-APK durchgehen (mit Claude Code: `/release-test`). Die Testberichte bleiben lokal in `docs/release-tests/` und kommen nicht ins Repo.
 
 Lokal signiert ein Release-Build nur, wenn `NARRIMO_KEYSTORE` (Pfad zum Keystore) und `NARRIMO_KEYSTORE_PASS` gesetzt sind, sonst mit dem Debug-Keystore. Der Keystore gehört nie ins Repo.
 

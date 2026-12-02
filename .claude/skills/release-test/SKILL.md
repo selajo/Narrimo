@@ -91,7 +91,7 @@ Für jeden ❌:
 5. Fiel der Bug nur auf dem Gerät auf, kommt ein neuer Testfall in `docs/testplan.md`, falls keiner ihn abdeckt.
 
 ### 5. Abschluss
-1. Bericht nach `docs/release-tests/v<ApplicationDisplayVersion>.md` schreiben:
+1. Bericht nach `docs/release-tests/v<ApplicationDisplayVersion>.md` schreiben. **Nur lokal, nie committen** (der Ordner steht in `.gitignore`):
    - Datum, Commit, Gerät und Android-Version, Startzeit (S-02)
    - Tabelle aller Fälle mit Ergebnis
    - Gefundene Bugs: Symptom, Ursache, Fix (Datei), Test
@@ -99,8 +99,8 @@ Für jeden ❌:
 2. Die gebündelten 🙋-Fälle beim Nutzer abfragen und das Ergebnis in den Bericht eintragen.
 3. Urteil: **Release freigegeben** nur, wenn alle P1-Fälle ✅ sind und jeder P2-❌ behoben oder vom Nutzer
    akzeptiert ist.
-4. Dem Nutzer die Commits vorschlagen: Fixes einzeln mit deutscher Commit-Message wie im Repo üblich, dazu Bericht
-   und Testplan-Änderungen. Danach den Tag `v<Version>`. Erst nach Bestätigung ausführen.
+4. Dem Nutzer die Commits vorschlagen: Fixes einzeln mit deutscher Commit-Message wie im Repo üblich, dazu
+   Testplan-Änderungen (den Bericht nicht). Danach den Tag `v<Version>`. Erst nach Bestätigung ausführen.
 5. Hinweis: Auf dem Gerät läuft jetzt der Release-Build. Ohne `run-as`. Soll wieder der Debug-Build drauf, reicht
    ein normales Deploy, weil die Signatur gleich ist.
 

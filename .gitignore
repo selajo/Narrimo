@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 # Android-Signierschlüssel nie einchecken
 *.keystore
 *.jks
+
+# Release-Testberichte bleiben lokal (siehe .claude/skills/release-test)
+docs/release-tests/
