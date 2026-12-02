@@ -1,0 +1,1 @@
+Fixed a crash when starting playback. The app is about half the size.

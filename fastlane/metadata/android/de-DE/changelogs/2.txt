@@ -1,0 +1,1 @@
+Absturz beim Abspielen behoben. Die App ist etwa halb so groß.

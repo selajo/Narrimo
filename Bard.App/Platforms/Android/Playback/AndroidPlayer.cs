@@ -180,9 +180,27 @@ public sealed class AndroidPlayer : IPlayer
     {
         null => null,
         byte[] bytes => bytes,
-        Android.Runtime.IJavaObject javaArray => Android.Runtime.JNIEnv.GetArray<byte>(javaArray.Handle),
+        Android.Runtime.IJavaObject javaArray => CopyJavaArray(javaArray),
         _ => [.. data],
     };
+
+    /// <summary>
+    /// Nach dem Lesen von Handle wird der Wrapper sonst nicht mehr benutzt: Im Release-Build darf die GC ihn dann schon
+    /// während GetArray einsammeln und die Java-Referenz freigeben – GetByteArrayRegion stürzt mit einem Null-Zeiger ab
+    /// (SIGSEGV, im Debug-Build nicht zu sehen). Deshalb bis nach dem Kopieren festhalten und danach gleich freigeben.
+    /// </summary>
+    private static byte[]? CopyJavaArray(Android.Runtime.IJavaObject javaArray)
+    {
+        try
+        {
+            return javaArray.Handle == IntPtr.Zero ? null : Android.Runtime.JNIEnv.GetArray<byte>(javaArray.Handle);
+        }
+        finally
+        {
+            GC.KeepAlive(javaArray);
+            javaArray.Dispose();
+        }
+    }
 
     public event EventHandler? StateChanged;
 

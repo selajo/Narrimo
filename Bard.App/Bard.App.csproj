@@ -34,8 +34,8 @@
 		<ApplicationId>de.brosef.narrimo</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
+		<ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
+		<ApplicationVersion>2</ApplicationVersion>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
 		<WindowsPackageType>None</WindowsPackageType>
@@ -45,6 +45,15 @@
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">29.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+	</PropertyGroup>
+
+	<!-- Kleinere Release-APK (vorher 37 MB):
+	     - nur arm64: x86_64 brauchen praktisch nur Emulatoren, kostete 12 MB; Debug-Builds bleiben unberührt.
+	     - R8 entfernt ungenutzten Java-Code aus AndroidX/Media3 (classes*.dex). Was nur per Reflection
+	       erreicht wird, braucht dann eine Keep-Regel, sonst fehlt es zur Laufzeit. -->
+	<PropertyGroup Condition="$(TargetFramework.Contains('-android')) and '$(Configuration)' == 'Release'">
+		<RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+		<AndroidLinkTool>r8</AndroidLinkTool>
 	</PropertyGroup>
 
 	<!-- Release-Signierung für Android. Greift nur, wenn NARRIMO_KEYSTORE gesetzt ist (Pfad zur Keystore-Datei);
