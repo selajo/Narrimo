@@ -9,6 +9,8 @@ using Bard.Core.Lyrics;
 using Bard.Core.Playback;
 using Bard.Core.Playlists;
 using CommunityToolkit.Maui;
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Bard.App;
@@ -50,7 +52,12 @@ public static class MauiProgram
 				services.GetRequiredService<IAudioFileOpener>(),
 				account.GetClientAsync);
 		});
-		builder.Services.AddSingleton<DownloadManager>();
+		builder.Services.AddSingleton(services =>
+		{
+			var downloads = ActivatorUtilities.CreateInstance<DownloadManager>(services);
+			downloads.FilesChanged += (_, _) => WeakReferenceMessenger.Default.Send(new LocalFilesChanged());
+			return downloads;
+		});
 		builder.Services.AddSingleton<IPlayHistoryStore>(_ =>
 			new SqlitePlayHistoryStore(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
 		builder.Services.AddSingleton<IPlaylistStore>(_ =>

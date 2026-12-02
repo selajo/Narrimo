@@ -325,6 +325,60 @@ public class DownloadManagerTests
     }
 
     [Fact]
+    public async Task FilesChanged_IsRaisedOnce_AfterDownloadWroteFiles()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        var raised = 0;
+        manager.FilesChanged += (_, _) => raised++;
+
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public async Task FilesChanged_IsNotRaised_WhenEverythingWasAlreadyDownloaded()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+        var raised = 0;
+        manager.FilesChanged += (_, _) => raised++;
+
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+
+        Assert.Equal(0, raised);
+    }
+
+    [Fact]
+    public async Task FilesChanged_IsRaisedOnce_AfterDeletingTrackOrAlbum()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        await manager.DownloadAlbumAsync(CreateClient(), Album, Songs);
+        var raised = 0;
+        manager.FilesChanged += (_, _) => raised++;
+
+        await manager.DeleteTrackAsync("subsonic:s-1");
+        Assert.Equal(1, raised);
+
+        // Löscht die Album-ID und beide Ordner-Kennungen, meldet aber nur einmal.
+        await manager.DeleteAlbumAsync(Album);
+        Assert.Equal(2, raised);
+    }
+
+    [Fact]
+    public async Task FilesChanged_IsNotRaised_WhenNothingWasDeleted()
+    {
+        var manager = new DownloadManager(_store, _writer);
+        var raised = 0;
+        manager.FilesChanged += (_, _) => raised++;
+
+        await manager.DeleteTrackAsync("subsonic:unknown");
+        await manager.DeleteAlbumAsync(Album);
+
+        Assert.Equal(0, raised);
+    }
+
+    [Fact]
     public async Task AdoptLocalFilesAsync_ShowsUnknownFilesFromBardFolder_GroupedByFolder()
     {
         var manager = new DownloadManager(_store, _writer);

@@ -103,6 +103,12 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     /// </summary>
     public event EventHandler<DownloadStatus>? StatusChanged;
 
+    /// <summary>
+    /// Heruntergeladene Dateien sind dazugekommen oder gelöscht worden: Wer die lokale Bibliothek zeigt, muss neu laden.
+    /// Kommt einmal je Download bzw. Löschvorgang, nicht je Datei.
+    /// </summary>
+    public event EventHandler? FilesChanged;
+
     public bool HasActiveDownloads => !_status.IsEmpty;
 
     /// <summary>
@@ -344,6 +350,8 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         {
             await store.DeleteAsync(entry.TrackId);
         }
+
+        FilesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -362,6 +370,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         {
             await writer.DeleteAsync(new Uri(track.LocalUri));
             await store.DeleteAsync(trackId);
+            FilesChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -385,10 +394,15 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     /// </summary>
     public async Task DeleteAlbumAsync(SubsonicAlbum album)
     {
-        await DeleteAlbumAsync(album.Id);
+        var deleted = await DeleteAlbumFilesAsync(album.Id);
         foreach (var folderId in FolderAlbumIds(album))
         {
-            await DeleteAlbumAsync(folderId);
+            deleted |= await DeleteAlbumFilesAsync(folderId);
+        }
+
+        if (deleted)
+        {
+            FilesChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -397,11 +411,23 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
     /// </summary>
     public async Task DeleteAlbumAsync(string albumId)
     {
+        if (await DeleteAlbumFilesAsync(albumId))
+        {
+            FilesChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private async Task<bool> DeleteAlbumFilesAsync(string albumId)
+    {
+        var deleted = false;
         foreach (var track in (await store.GetAllAsync()).Where(t => t.AlbumId == albumId))
         {
             await writer.DeleteAsync(new Uri(track.LocalUri));
             await store.DeleteAsync(track.TrackId);
+            deleted = true;
         }
+
+        return deleted;
     }
 
     /// <summary>
@@ -428,6 +454,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
         _order[id] = Interlocked.Increment(ref _nextOrder);
         var bytesTotal = songs.Sum(s => s.Size ?? 0);
         var status = Report(new DownloadStatus(id, name, 0, songs.Count, new DownloadQueued(), BytesTotal: bytesTotal, AlbumId: album.Id));
+        var wroteFiles = false;
         try
         {
             await _queue.WaitAsync(cts.Token);
@@ -503,6 +530,7 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
                             SizeBytes = songBytes,
                             DownloadedAtUtc = DateTime.UtcNow,
                         });
+                        wroteFiles = true;
                         if (lyrics is not null)
                         {
                             await lyrics.CacheFromServerAsync(client, song, cts.Token);
@@ -540,6 +568,12 @@ public sealed class DownloadManager(IDownloadStore store, IMediaFileWriter write
 
         // Erst nach dem Aufräumen melden, damit HasActiveDownloads beim Empfänger schon stimmt.
         StatusChanged?.Invoke(this, status);
+        // Auch nach Abbruch oder Fehler: Bis dahin fertige Titel liegen schon im Speicher.
+        if (wroteFiles)
+        {
+            FilesChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         return status.Phase;
     }
 

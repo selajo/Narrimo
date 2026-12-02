@@ -15,7 +15,14 @@ public partial class LibraryPage : ContentPage
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
+		_viewModel.IsVisible = true;
 		await _viewModel.EnsureLoadedAsync();
+	}
+
+	protected override void OnDisappearing()
+	{
+		base.OnDisappearing();
+		_viewModel.IsVisible = false;
 	}
 
 	/// <summary>

@@ -158,6 +158,12 @@ public partial class LibraryViewModel : ObservableObject
 	private CancellationTokenSource? _coverLoading;
 	private bool _loaded;
 
+	// Downloads sind dazugekommen oder gelöscht worden, während die Seite nicht zu sehen war: beim nächsten Anzeigen neu laden.
+	private bool _stale;
+
+	// Löscht die Bibliothek selbst eine Datei, nimmt sie den Titel schon selbst aus der Liste; kein Neuladen nötig.
+	private bool _deletingOwnFile;
+
 	public LibraryViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker, DownloadManager downloads, PlaylistService playlists, CoverService covers)
 	{
 		_covers = covers;
@@ -168,6 +174,37 @@ public partial class LibraryViewModel : ObservableObject
 		_playlists = playlists;
 		_player.TrackChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateCurrentTrack);
 		WeakReferenceMessenger.Default.Register<LibraryViewModel, LibraryOptionsChanged>(this, static (vm, _) => MainThread.BeginInvokeOnMainThread(vm.RegroupAlbums));
+		// Die Nachricht kommt synchron aus DownloadManager.FilesChanged, deshalb ist _deletingOwnFile hier noch gesetzt.
+		WeakReferenceMessenger.Default.Register<LibraryViewModel, LocalFilesChanged>(this, static (vm, _) =>
+		{
+			if (!vm._deletingOwnFile)
+			{
+				MainThread.BeginInvokeOnMainThread(vm.OnLocalFilesChanged);
+			}
+		});
+	}
+
+	/// <summary>
+	/// Von der Seite gesetzt (OnAppearing bis OnDisappearing). Ist sie zu sehen, lädt sie bei neuen oder gelöschten
+	/// Downloads sofort neu, sonst erst beim nächsten Anzeigen.
+	/// </summary>
+	public bool IsVisible { get; set; }
+
+	private void OnLocalFilesChanged()
+	{
+		if (!_loaded)
+		{
+			return;
+		}
+
+		if (IsVisible)
+		{
+			_ = LoadAsync();
+		}
+		else
+		{
+			_stale = true;
+		}
 	}
 
 	/// <summary>
@@ -246,7 +283,7 @@ public partial class LibraryViewModel : ObservableObject
 	/// <summary>
 	/// Lädt die Bibliothek beim ersten Anzeigen der Seite.
 	/// </summary>
-	public Task EnsureLoadedAsync() => _loaded ? Task.CompletedTask : LoadAsync();
+	public Task EnsureLoadedAsync() => _loaded && !_stale ? Task.CompletedTask : LoadAsync();
 
 	partial void OnSearchTextChanged(string value) => ApplyFilter();
 
@@ -275,6 +312,7 @@ public partial class LibraryViewModel : ObservableObject
 			ApplyFilter();
 			UpdateCurrentTrack();
 			_loaded = true;
+			_stale = false;
 
 			_coverLoading?.Cancel();
 			_coverLoading = new CancellationTokenSource();
@@ -381,7 +419,16 @@ public partial class LibraryViewModel : ObservableObject
 		try
 		{
 			// Bei fremden Dateien zeigt Android selbst einen Bestätigungsdialog.
-			await _downloads.DeleteLocalFileAsync(item.Track.StreamUri);
+			_deletingOwnFile = true;
+			try
+			{
+				await _downloads.DeleteLocalFileAsync(item.Track.StreamUri);
+			}
+			finally
+			{
+				_deletingOwnFile = false;
+			}
+
 			_allTracks.Remove(item);
 			BuildGroups();
 			ApplyFilter();
