@@ -27,6 +27,17 @@ public interface IImageConverter
 {
     /// <returns>null, wenn sich das Bild nicht lesen lässt.</returns>
     byte[]? ToJpeg(byte[] image);
+
+    /// <summary>
+    /// Macht aus einem selbst gewählten Bild (z. B. einem Handyfoto) ein Cover zum Einbetten: höchstens
+    /// <paramref name="maxSize"/> Pixel Kantenlänge, aufrecht gedreht, als JPEG oder PNG.
+    /// Ohne eigene Umsetzung wird nur umgewandelt, nicht verkleinert.
+    /// </summary>
+    /// <returns>null, wenn sich das Bild nicht lesen lässt.</returns>
+    CoverImage? ToCover(byte[] image, int maxSize) =>
+        CoverImage.EmbeddableMimeType(image) is { } mimeType ? new CoverImage(image, mimeType)
+        : ToJpeg(image) is { } jpeg ? new CoverImage(jpeg, "image/jpeg")
+        : null;
 }
 
 /// <summary>

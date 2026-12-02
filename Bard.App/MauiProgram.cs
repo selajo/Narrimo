@@ -64,6 +64,7 @@ public static class MauiProgram
 			services.GetRequiredService<HttpClient>(),
 			$"Narrimo/{AppInfo.VersionString} ( https://github.com/selajo/Narrimo )"));
 		builder.Services.AddSingleton<LocalCoverWriter>();
+		builder.Services.AddSingleton<CoverService>();
 		// Hörbuch-Kapitel zählen nicht für den Jahresrückblick.
 		builder.Services.AddSingleton(services =>
 		{

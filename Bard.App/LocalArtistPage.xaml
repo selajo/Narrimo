@@ -58,7 +58,7 @@
                     <VerticalStackLayout x:Name="Card" Padding="6,6,6,12" Spacing="2">
                         <VerticalStackLayout.Behaviors>
                             <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Card}, x:DataType=VerticalStackLayout}"
-                                                   Command="{Binding OpenCommand}" PressedOpacity="0.6" />
+                                                   Command="{Binding OpenCommand}" LongPressCommand="{Binding ShowActionsCommand}" PressedOpacity="0.6" />
                         </VerticalStackLayout.Behaviors>
 
                         <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" Margin="0,0,0,6"

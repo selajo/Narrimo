@@ -16,7 +16,7 @@
     <Grid RowDefinitions="Auto,*">
         <VerticalStackLayout Padding="16,12,16,4" Spacing="8">
             <Border Style="{StaticResource InputField}">
-                <SearchBar Text="{Binding SearchText}" Placeholder="{x:Static strings:AppResources.CoverSearchPlaceholder}"
+                <SearchBar Text="{Binding SearchText}" Placeholder="{Binding Placeholder}"
                            SearchCommand="{Binding SearchCommand}" />
             </Border>
             <Label Text="{x:Static strings:AppResources.CoverSearchHint}" FontSize="12"

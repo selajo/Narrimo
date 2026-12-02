@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using Bard.App.Controls;
 using Bard.Core.Audiobooks;
+using Bard.Core.Downloads;
 using Bard.Core.Library;
 using Bard.Core.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -10,9 +12,9 @@ using Bard.App.Services;
 namespace Bard.App.ViewModels;
 
 /// <summary>
-/// Ein Hörbuch in der Übersicht. Antippen setzt es an der gespeicherten Stelle fort.
+/// Ein Hörbuch in der Übersicht. Antippen setzt es an der gespeicherten Stelle fort, lange drücken zeigt die Aktionen.
 /// </summary>
-public partial class AudiobookItem(Audiobook book, AudiobookProgress? progress, Func<AudiobookItem, Task> play) : ObservableObject
+public partial class AudiobookItem(Audiobook book, AudiobookProgress? progress, Func<AudiobookItem, Task> play, Func<AudiobookItem, Task> showActions) : ObservableObject
 {
 	private readonly int _trackIndex = progress is null ? -1 : book.IndexOfTrack(progress.TrackId);
 
@@ -47,13 +49,17 @@ public partial class AudiobookItem(Audiobook book, AudiobookProgress? progress, 
 
 	[RelayCommand]
 	private Task PlayAsync() => play(this);
+
+	[RelayCommand]
+	private Task ShowActionsAsync() => showActions(this);
 }
 
 public partial class AudiobooksViewModel(
 	ILocalLibrary library,
 	IFolderCovers folderCovers,
 	IAudiobookProgressStore progressStore,
-	AudiobookProgressTracker tracker) : ObservableObject
+	AudiobookProgressTracker tracker,
+	CoverService covers) : ObservableObject
 {
 	/// <summary>
 	/// Kantenlänge der Vorschaubilder in Pixeln (groß genug für das Cover der Weiterhören-Karte).
@@ -137,6 +143,36 @@ public partial class AudiobooksViewModel(
 		await tracker.PlayAsync(item.Book);
 	}
 
+	/// <summary>
+	/// Lange drücken: Cover im Internet suchen oder ein Bild vom Gerät nehmen, eingebettet in alle Kapitel.
+	/// </summary>
+	private async Task ShowActionsAsync(AudiobookItem item)
+	{
+		var book = item.Book;
+
+		// Autor bzw. Sprecher aus den Tags hebt bei der Suche passende Treffer nach oben.
+		var artist = book.Tracks.FirstOrDefault() is { } first ? first.AlbumArtist ?? first.Artist : null;
+		await covers.ChangeAsync(new CoverTarget(
+			book.Title,
+			artist,
+			book.Tracks.Select(t => t.StreamUri).ToList(),
+			IsAudiobook: true,
+			cover => ShowCover(book, cover)));
+	}
+
+	/// <summary>
+	/// Gleich anzeigen statt auf Androids neues Vorschaubild zu warten; beim Zurückkehren
+	/// baut die Seite die Liste neu auf und nimmt das Cover aus dem Zwischenspeicher.
+	/// </summary>
+	private void ShowCover(Audiobook book, CoverImage cover)
+	{
+		_covers[book.Id] = cover.Data;
+		foreach (var item in Books.Append(ContinueItem).Where(i => i?.Book.Id == book.Id))
+		{
+			item!.Cover = ImageSource.FromStream(() => new MemoryStream(cover.Data));
+		}
+	}
+
 	private async Task ShowBooksAsync()
 	{
 		if (tracker.CurrentBook is not null)
@@ -151,7 +187,7 @@ public partial class AudiobooksViewModel(
 		var items = books
 			.Select(book => (Book: book, Progress: progress.GetValueOrDefault(book.Id)))
 			.OrderByDescending(x => x.Progress?.UpdatedAtUtc ?? DateTime.MinValue)
-			.Select(x => new AudiobookItem(x.Book, x.Progress, PlayAsync))
+			.Select(x => new AudiobookItem(x.Book, x.Progress, PlayAsync, ShowActionsAsync))
 			.ToList();
 
 		ContinueItem = items.FirstOrDefault()?.IsStarted == true ? items[0] : null;

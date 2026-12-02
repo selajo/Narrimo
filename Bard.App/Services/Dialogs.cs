@@ -59,6 +59,32 @@ public static class Dialogs
 		return string.IsNullOrWhiteSpace(result.Result) ? null : result.Result;
 	}
 
+	/// <summary>
+	/// Zeigt eine Sperre mit Ladekreis, solange <paramref name="work"/> läuft. Hinweise danach erst
+	/// nach dem Aufruf zeigen, sonst liegen sie unter bzw. über der Sperre.
+	/// </summary>
+	public static async Task<T> RunBusyAsync<T>(string text, Func<Task<T>> work)
+	{
+		var popup = new BusyPopup(text);
+		var opened = new TaskCompletionSource();
+		popup.Opened += (_, _) => opened.TrySetResult();
+		var options = Options(new RoundRectangle { CornerRadius = 28 });
+		options.CanBeDismissedByTappingOutsideOfPopup = false;
+		var closed = Shell.Current.CurrentPage.ShowPopupAsync(popup, options);
+
+		// Erst schließen können, wenn die Sperre wirklich offen ist.
+		await opened.Task;
+		try
+		{
+			return await work();
+		}
+		finally
+		{
+			await popup.CloseAsync();
+			await closed;
+		}
+	}
+
 	private static PopupOptions Options(Shape shape)
 	{
 		shape.StrokeThickness = 0;

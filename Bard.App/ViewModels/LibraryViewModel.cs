@@ -52,9 +52,9 @@ public partial class TrackItem(Track track, Func<TrackItem, Task> play, Func<Tra
 }
 
 /// <summary>
-/// Ein Album im Raster der Bibliothek und auf der Künstlerseite. Antippen öffnet es.
+/// Ein Album im Raster der Bibliothek und auf der Künstlerseite. Antippen öffnet es, lange drücken ändert das Cover.
 /// </summary>
-public partial class LocalAlbumItem(LocalAlbum album, Func<LocalAlbumItem, Task> open) : ObservableObject
+public partial class LocalAlbumItem(LocalAlbum album, Func<LocalAlbumItem, Task> open, CoverService covers) : ObservableObject
 {
 	public LocalAlbum Album { get; } = album;
 
@@ -72,6 +72,30 @@ public partial class LocalAlbumItem(LocalAlbum album, Func<LocalAlbumItem, Task>
 
 	[RelayCommand]
 	private Task OpenAsync() => open(this);
+
+	/// <summary>
+	/// Cover im Internet suchen oder ein Bild vom Gerät nehmen, eingebettet in alle Titel des Albums.
+	/// </summary>
+	/// <param name="alsoShow">Zusätzlich aufgerufen, z. B. damit die Albumseite das neue Cover gleich zeigt.</param>
+	public Task ChangeCoverAsync(Action<ImageSource>? alsoShow = null) =>
+		covers.ChangeAsync(new CoverTarget(
+			Album.Title,
+			Album.Artist,
+			Album.Tracks.Select(t => t.StreamUri).ToList(),
+			IsAudiobook: false,
+			cover =>
+			{
+				// Gleich anzeigen statt auf Androids neues Vorschaubild zu warten.
+				var source = ImageSource.FromStream(() => new MemoryStream(cover.Data));
+				Cover = source;
+				alsoShow?.Invoke(source);
+			}));
+
+	/// <summary>
+	/// Lange drücken im Album-Raster.
+	/// </summary>
+	[RelayCommand]
+	private Task ShowActionsAsync() => ChangeCoverAsync();
 }
 
 /// <summary>
@@ -127,14 +151,16 @@ public partial class LibraryViewModel : ObservableObject
 	private readonly AudiobookProgressTracker _tracker;
 	private readonly DownloadManager _downloads;
 	private readonly PlaylistService _playlists;
+	private readonly CoverService _covers;
 	private List<TrackItem> _allTracks = [];
 	private List<LocalAlbumItem> _allAlbums = [];
 	private List<LocalArtistItem> _allArtists = [];
 	private CancellationTokenSource? _coverLoading;
 	private bool _loaded;
 
-	public LibraryViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker, DownloadManager downloads, PlaylistService playlists)
+	public LibraryViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker, DownloadManager downloads, PlaylistService playlists, CoverService covers)
 	{
+		_covers = covers;
 		_library = library;
 		_player = player;
 		_tracker = tracker;
@@ -377,7 +403,7 @@ public partial class LibraryViewModel : ObservableObject
 	{
 		var covers = _allAlbums.Where(a => a.Cover is not null).ToDictionary(a => a.Album.Id, a => a.Cover);
 		var albums = LibraryGrouper.GroupAlbums(_allTracks.Select(i => i.Track), LibraryOptions.MergeSingles);
-		_allAlbums = albums.Select(a => new LocalAlbumItem(a, OpenAlbumAsync) { Cover = covers.GetValueOrDefault(a.Id) }).ToList();
+		_allAlbums = albums.Select(a => new LocalAlbumItem(a, OpenAlbumAsync, _covers) { Cover = covers.GetValueOrDefault(a.Id) }).ToList();
 
 		var albumItems = _allAlbums.ToDictionary(a => a.Album.Id);
 		_allArtists = LibraryGrouper.GroupArtists(albums)

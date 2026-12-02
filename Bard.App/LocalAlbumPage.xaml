@@ -15,7 +15,7 @@
     </ContentPage.Resources>
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="{x:Static strings:AppResources.SearchCover}" Command="{Binding SearchCoverCommand}">
+        <ToolbarItem Text="{x:Static strings:AppResources.ChangeCover}" Command="{Binding ChangeCoverCommand}">
             <ToolbarItem.IconImageSource>
                 <!-- Kleiner als der Standard (30): Das Symbol füllt sein Raster ganz aus und wirkt neben den
                      dünnen Linien von "Zur Playlist" sonst deutlich größer. -->

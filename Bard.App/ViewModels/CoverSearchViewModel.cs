@@ -26,17 +26,25 @@ public partial class CoverCandidateItem(CoverCandidate candidate, Func<CoverCand
 }
 
 /// <summary>
-/// Sucht im Internet (MusicBrainz) ein Cover für ein lokales Album. Was mit dem gewählten Cover passiert,
+/// Sucht im Internet (MusicBrainz) ein Cover für ein lokales Album oder Hörbuch. Was mit dem gewählten Cover passiert,
 /// entscheidet die aufrufende Seite über den Parameter "Apply"; liefert der true, geht es zurück.
+/// Mit "Placeholder" und "ApplyMessage" passt sie die Texte an (Standard: Album).
 /// </summary>
 public partial class CoverSearchViewModel(MusicBrainzCoverSearch search, IImageConverter images) : ObservableObject, IQueryAttributable
 {
 	private string? _artist;
+	private string _applyMessage = AppResources.CoverApplyMessage;
 	private Func<CoverImage, Task<bool>>? _apply;
 	private CancellationTokenSource? _searching;
 
 	[ObservableProperty]
 	public partial string SearchText { get; set; } = "";
+
+	/// <summary>
+	/// Platzhalter im Suchfeld, z. B. "Albumtitel" oder "Hörbuchtitel".
+	/// </summary>
+	[ObservableProperty]
+	public partial string Placeholder { get; set; } = AppResources.CoverSearchPlaceholder;
 
 	[ObservableProperty]
 	public partial List<CoverCandidateItem> Results { get; set; } = [];
@@ -73,6 +81,16 @@ public partial class CoverSearchViewModel(MusicBrainzCoverSearch search, IImageC
 
 		SearchText = query.TryGetValue("Album", out var album) ? album as string ?? "" : "";
 		_artist = query.TryGetValue("Artist", out var artist) ? artist as string : null;
+		if (query.TryGetValue("Placeholder", out var placeholder) && placeholder is string placeholderText)
+		{
+			Placeholder = placeholderText;
+		}
+
+		if (query.TryGetValue("ApplyMessage", out var message) && message is string messageText)
+		{
+			_applyMessage = messageText;
+		}
+
 		_apply = query.TryGetValue("Apply", out var apply) ? apply as Func<CoverImage, Task<bool>> : null;
 		SearchCommand.Execute(null);
 	}
@@ -122,7 +140,7 @@ public partial class CoverSearchViewModel(MusicBrainzCoverSearch search, IImageC
 	private async Task ChooseAsync(CoverCandidateItem item)
 	{
 		if (_apply is null || IsSaving
-			|| !await Dialogs.ConfirmAsync(AppResources.CoverApplyTitle, AppResources.CoverApplyMessage, AppResources.CoverApplyAccept))
+			|| !await Dialogs.ConfirmAsync(AppResources.CoverApplyTitle, _applyMessage, AppResources.CoverApplyAccept))
 		{
 			return;
 		}

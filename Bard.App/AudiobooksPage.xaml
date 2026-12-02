@@ -28,7 +28,12 @@
                             <Label Text="{x:Static strings:AppResources.HeaderContinueListening}" Style="{StaticResource SectionHeader}" Margin="4,8,0,8" />
                             <Border Style="{StaticResource Card}">
                                 <VerticalStackLayout Spacing="16">
-                                    <Grid ColumnDefinitions="104,*" ColumnSpacing="16">
+                                    <Grid x:Name="ContinueRow" ColumnDefinitions="104,*" ColumnSpacing="16">
+                                        <Grid.Behaviors>
+                                            <!-- Nur lange drücken (Aktionen); zum Abspielen gibt es den Knopf darunter. -->
+                                            <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference ContinueRow}, x:DataType=Grid}"
+                                                                   LongPressCommand="{Binding ContinueItem.ShowActionsCommand}" PressedOpacity="0.6" />
+                                        </Grid.Behaviors>
                                         <Border WidthRequest="104" HeightRequest="104" StrokeThickness="0" StrokeShape="RoundRectangle 12"
                                                 BackgroundColor="{AppThemeBinding Light={StaticResource Background}, Dark={StaticResource BackgroundDark}}">
                                             <Grid>
@@ -78,7 +83,7 @@
                         <Grid x:Name="Row" Padding="16,8" ColumnDefinitions="64,*" ColumnSpacing="14">
                             <Grid.Behaviors>
                                 <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Row}, x:DataType=Grid}"
-                                                       Command="{Binding PlayCommand}" PressedOpacity="0.6" />
+                                                       Command="{Binding PlayCommand}" LongPressCommand="{Binding ShowActionsCommand}" PressedOpacity="0.6" />
                             </Grid.Behaviors>
 
                             <Border WidthRequest="64" HeightRequest="64" StrokeThickness="0" StrokeShape="RoundRectangle 10"

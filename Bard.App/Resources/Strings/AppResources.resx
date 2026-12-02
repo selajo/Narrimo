@@ -799,7 +799,7 @@
     <value>Album title</value>
   </data>
   <data name="CoverSearchHint" xml:space="preserve">
-    <value>Covers come from MusicBrainz and the Cover Art Archive. The search text and album artist are sent there.</value>
+    <value>Covers come from MusicBrainz and the Cover Art Archive. The search text and artist are sent there.</value>
   </data>
   <data name="CoverSearchNoResults" xml:space="preserve">
     <value>No covers found for “{0}”. Try a shorter or different title.</value>
@@ -833,5 +833,23 @@
   </data>
   <data name="CoverUnsupportedFiles" xml:space="preserve">
     <value>The files of this album do not support embedded covers.</value>
+  </data>
+  <data name="CoverSearchPlaceholderAudiobook" xml:space="preserve">
+    <value>Audiobook title</value>
+  </data>
+  <data name="CoverApplyMessageAudiobook" xml:space="preserve">
+    <value>The cover is saved into all chapters of this audiobook and replaces any existing one. Android may ask whether Narrimo may modify them.</value>
+  </data>
+  <data name="CoverUnsupportedFilesAudiobook" xml:space="preserve">
+    <value>The files of this audiobook do not support embedded covers.</value>
+  </data>
+  <data name="PickCoverImage" xml:space="preserve">
+    <value>Choose cover from image</value>
+  </data>
+  <data name="CoverImageUnreadable" xml:space="preserve">
+    <value>The image could not be read. Choose a JPEG, PNG or WebP image.</value>
+  </data>
+  <data name="CoverSaving" xml:space="preserve">
+    <value>Saving cover…</value>
   </data>
 </root>
