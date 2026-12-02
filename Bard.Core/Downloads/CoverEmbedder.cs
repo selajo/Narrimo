@@ -49,13 +49,14 @@ public static class CoverEmbedder
     /// Schreibt das Cover (JPEG oder PNG) in <paramref name="audio"/> (muss les-, schreib- und suchbar sein)
     /// und ersetzt dabei Bilder in Formaten, die Player nicht anzeigen.
     /// </summary>
-    /// <returns>False, wenn die Datei schon ein Cover hat.</returns>
+    /// <param name="replace">Auch ein vorhandenes Cover ersetzen, z. B. wenn man selbst ein anderes ausgesucht hat.</param>
+    /// <returns>False, wenn die Datei schon ein Cover hat (und <paramref name="replace"/> nicht gesetzt ist).</returns>
     /// <exception cref="UnsupportedFormatException">Format nicht unterstützt.</exception>
     /// <exception cref="CorruptFileException">Datei lässt sich nicht lesen.</exception>
-    public static bool Embed(Stream audio, CoverImage cover)
+    public static bool Embed(Stream audio, CoverImage cover, bool replace = false)
     {
         using var file = Open(audio);
-        if (HasEmbeddableCover(file))
+        if (!replace && HasEmbeddableCover(file))
         {
             return false;
         }

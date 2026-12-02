@@ -623,12 +623,12 @@ public class DownloadManagerTests
     /// <summary>
     /// Kleinstes JPEG-Gerüst; TagLib prüft den Inhalt nicht.
     /// </summary>
-    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 0xFF, 0xD9];
+    internal static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 0xFF, 0xD9];
 
     /// <summary>
     /// Ein paar stumme MPEG-1-Layer-3-Frames (128 kbit/s, 44,1 kHz), damit TagLib die Datei als MP3 erkennt.
     /// </summary>
-    private static byte[] Mp3()
+    internal static byte[] Mp3()
     {
         const int frameLength = 417;
         var bytes = new byte[frameLength * 10];
@@ -648,7 +648,7 @@ public class DownloadManagerTests
     private static SubsonicClient CreateClient(StubHttpHandler http) =>
         new(new HttpClient(http), new SubsonicCredentials(new Uri("https://music.example.com"), "user", "sesame"));
 
-    private sealed class FakeWriter : IMediaFileWriter
+    internal sealed class FakeWriter : IMediaFileWriter
     {
         private readonly HashSet<Uri> _existing = [];
 

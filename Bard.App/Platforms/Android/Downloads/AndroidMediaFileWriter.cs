@@ -77,10 +77,15 @@ public sealed class AndroidMediaFileWriter : IMediaFileWriter
     /// Über einen Dateideskriptor, weil nur der suchbar ist. Solange der Stream offen ist, steht die Datei auf
     /// IS_PENDING; erst beim Schließen liest Android sie neu ein – sonst erwischt es sie mitten im Schreiben
     /// und speichert z. B. keine Dauer.
+    /// IS_PENDING wird vor dem Öffnen gesetzt: Android benennt die Datei dabei um (".pending-…"), und ein
+    /// vorher geöffneter Deskriptor fände sie danach nicht mehr (FileNotFoundException beim ersten Lesen).
+    /// Das geht nur bei eigenen Dateien; fremde (andere Apps, frühere Installation) dürfte die App im
+    /// Zustand "pending" gar nicht öffnen. Die liest Android nach dem Schließen ohne diesen Schutz neu ein.
     /// </summary>
     public Stream OpenReadWrite(Uri uri)
     {
         var androidUri = Android.Net.Uri.Parse(uri.AbsoluteUri)!;
+        var pending = IsOwnFile(androidUri) && TrySetPending(androidUri, true);
         Android.OS.ParcelFileDescriptor descriptor;
         try
         {
@@ -90,10 +95,23 @@ public sealed class AndroidMediaFileWriter : IMediaFileWriter
         catch (Java.Lang.SecurityException ex)
         {
             // Datei aus einer früheren Installation: erst nach RequestWriteAccessAsync änderbar.
+            Release();
             throw new UnauthorizedAccessException(ex.Message, ex);
         }
+        catch
+        {
+            Release();
+            throw;
+        }
 
-        var pending = TrySetPending(androidUri, true);
+        void Release()
+        {
+            if (pending)
+            {
+                TrySetPending(androidUri, false);
+            }
+        }
+
         return new PendingFileStream(
             new SafeFileHandle(descriptor.DetachFd(), ownsHandle: true),
             () =>
@@ -114,6 +132,23 @@ public sealed class AndroidMediaFileWriter : IMediaFileWriter
 
     public Task<bool> RequestWriteAccessAsync(IReadOnlyList<Uri> uris) =>
         SystemWriteRequest.ConfirmAsync([.. uris.Select(u => Android.Net.Uri.Parse(u.AbsoluteUri)!)]);
+
+    /// <summary>
+    /// True, wenn diese Installation der App die Datei angelegt hat.
+    /// </summary>
+    private static bool IsOwnFile(Android.Net.Uri uri)
+    {
+        try
+        {
+            using var cursor = Resolver.Query(uri, [MediaStore.IMediaColumns.OwnerPackageName], null, null, null);
+            return cursor?.MoveToFirst() == true
+                && cursor.GetString(0) == Android.App.Application.Context.PackageName;
+        }
+        catch (Java.Lang.Exception)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// IS_PENDING darf nicht jede App setzen (z. B. bei fremden Dateien trotz Schreib-Erlaubnis);

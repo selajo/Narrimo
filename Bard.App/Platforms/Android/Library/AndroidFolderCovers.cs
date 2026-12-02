@@ -12,7 +12,7 @@ namespace Bard.App.Library;
 /// </summary>
 public sealed class AndroidFolderCovers : IFolderCovers
 {
-    private const int RequestCode = 4712;
+    private const int RequestCode = 4713;
     private const string TreeUriKey = "CoverFolderUri";
     private const string ExternalStorageAuthority = "com.android.externalstorage.documents";
 

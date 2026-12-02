@@ -59,6 +59,11 @@ public static class MauiProgram
 		builder.Services.AddSingleton(_ => new AppBackup(Path.Combine(FileSystem.AppDataDirectory, "bard.db")));
 		builder.Services.AddSingleton<BackupService>();
 		builder.Services.AddSingleton<PlaylistCoverService>();
+		// MusicBrainz verlangt einen User-Agent mit App-Name, Version und Kontakt (hier: die Projektseite).
+		builder.Services.AddSingleton(services => new MusicBrainzCoverSearch(
+			services.GetRequiredService<HttpClient>(),
+			$"Narrimo/{AppInfo.VersionString} ( https://github.com/selajo/Narrimo )"));
+		builder.Services.AddSingleton<LocalCoverWriter>();
 		// Hörbuch-Kapitel zählen nicht für den Jahresrückblick.
 		builder.Services.AddSingleton(services =>
 		{
@@ -99,6 +104,8 @@ public static class MauiProgram
 		builder.Services.AddTransient<LocalArtistPage>();
 		builder.Services.AddTransient<LocalAlbumViewModel>();
 		builder.Services.AddTransient<LocalAlbumPage>();
+		builder.Services.AddTransient<CoverSearchViewModel>();
+		builder.Services.AddTransient<CoverSearchPage>();
 		builder.Services.AddTransient<SubsonicArtistsViewModel>();
 		builder.Services.AddTransient<SubsonicArtistsPage>();
 		builder.Services.AddTransient<SubsonicArtistViewModel>();

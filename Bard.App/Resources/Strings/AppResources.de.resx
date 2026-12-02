@@ -783,4 +783,46 @@
   <data name="QueuedPlayNext" xml:space="preserve">
     <value>„{0}“ wird als Nächstes abgespielt</value>
   </data>
+  <data name="SearchCover" xml:space="preserve">
+    <value>Cover suchen</value>
+  </data>
+  <data name="CoverSearchPlaceholder" xml:space="preserve">
+    <value>Albumtitel</value>
+  </data>
+  <data name="CoverSearchHint" xml:space="preserve">
+    <value>Die Cover stammen von MusicBrainz und dem Cover Art Archive. Dorthin werden Suchtext und Albumkünstler geschickt.</value>
+  </data>
+  <data name="CoverSearchNoResults" xml:space="preserve">
+    <value>Keine Cover für „{0}“ gefunden. Versuch es mit einem kürzeren oder anderen Titel.</value>
+  </data>
+  <data name="CoverSearchFailed" xml:space="preserve">
+    <value>MusicBrainz ist gerade nicht erreichbar. Prüf die Verbindung oder versuch es gleich noch einmal.</value>
+  </data>
+  <data name="CoverApplyTitle" xml:space="preserve">
+    <value>Dieses Cover übernehmen?</value>
+  </data>
+  <data name="CoverApplyMessage" xml:space="preserve">
+    <value>Das Cover wird in alle Dateien dieses Albums geschrieben und ersetzt ein vorhandenes. Android fragt eventuell nach, ob Narrimo sie ändern darf.</value>
+  </data>
+  <data name="CoverApplyAccept" xml:space="preserve">
+    <value>Übernehmen</value>
+  </data>
+  <data name="CoverSaved" xml:space="preserve">
+    <value>Cover gespeichert</value>
+  </data>
+  <data name="CoverNotSavedTitle" xml:space="preserve">
+    <value>Cover nicht gespeichert</value>
+  </data>
+  <data name="CoverDownloadFailed" xml:space="preserve">
+    <value>Das Bild ließ sich nicht laden. Versuch es noch einmal oder wähl ein anderes Cover.</value>
+  </data>
+  <data name="CoverWriteDenied" xml:space="preserve">
+    <value>Narrimo durfte die Dateien nicht ändern.</value>
+  </data>
+  <data name="CoverPartiallySaved" xml:space="preserve">
+    <value>Das Cover wurde in {0} von {1} Dateien gespeichert. Die übrigen durfte Narrimo nicht ändern.</value>
+  </data>
+  <data name="CoverUnsupportedFiles" xml:space="preserve">
+    <value>Die Dateien dieses Albums unterstützen keine eingebetteten Cover.</value>
+  </data>
 </root>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:Bard.App.Resources.Strings"
+             xmlns:vm="clr-namespace:Bard.App.ViewModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:app="clr-namespace:Bard.App"
+             x:Class="Bard.App.CoverSearchPage"
+             x:DataType="vm:CoverSearchViewModel"
+             Title="{x:Static strings:AppResources.SearchCover}">
+
+    <ContentPage.Resources>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="HasText" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <VerticalStackLayout Padding="16,12,16,4" Spacing="8">
+            <Border Style="{StaticResource InputField}">
+                <SearchBar Text="{Binding SearchText}" Placeholder="{x:Static strings:AppResources.CoverSearchPlaceholder}"
+                           SearchCommand="{Binding SearchCommand}" />
+            </Border>
+            <Label Text="{x:Static strings:AppResources.CoverSearchHint}" FontSize="12"
+                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+        </VerticalStackLayout>
+
+        <CollectionView x:Name="ResultList" Grid.Row="1" ItemsSource="{Binding Results}" SelectionMode="None" Margin="10,0">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical" Span="2" />
+            </CollectionView.ItemsLayout>
+
+            <CollectionView.Header>
+                <VerticalStackLayout Padding="32,24" Spacing="12">
+                    <ActivityIndicator IsRunning="{Binding IsSearching}" IsVisible="{Binding IsSearching}"
+                                       Color="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                    <Label Text="{x:Static app:Icons.ImageSearch}" FontFamily="MaterialIcons" FontSize="64" HorizontalOptions="Center"
+                           IsVisible="{Binding EmptyText, Converter={StaticResource HasText}}"
+                           TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+                    <Label Text="{Binding EmptyText}" HorizontalTextAlignment="Center"
+                           IsVisible="{Binding EmptyText, Converter={StaticResource HasText}}"
+                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                </VerticalStackLayout>
+            </CollectionView.Header>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:CoverCandidateItem">
+                    <VerticalStackLayout x:Name="Card" Padding="6,6,6,12" Spacing="2">
+                        <VerticalStackLayout.Behaviors>
+                            <toolkit:TouchBehavior BindingContext="{Binding BindingContext, Source={x:Reference Card}, x:DataType=VerticalStackLayout}"
+                                                   Command="{Binding ChooseCommand}" PressedOpacity="0.6" />
+                        </VerticalStackLayout.Behaviors>
+
+                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" Margin="0,0,0,6"
+                                HeightRequest="{Binding CoverSize, Source={RelativeSource AncestorType={x:Type vm:CoverSearchViewModel}}, x:DataType=vm:CoverSearchViewModel}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource SurfaceDark}}">
+                            <Grid>
+                                <Label Text="{x:Static app:Icons.Album}" FontFamily="MaterialIcons" FontSize="48"
+                                       HorizontalOptions="Center" VerticalOptions="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource Gray400}}" />
+                                <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
+                            </Grid>
+                        </Border>
+
+                        <Label Text="{Binding Candidate.Title}" FontFamily="OpenSansSemibold" FontSize="14" LineBreakMode="TailTruncation" MaxLines="2" />
+                        <Label Text="{Binding Subtitle}" FontSize="12" LineBreakMode="TailTruncation"
+                               IsVisible="{Binding Subtitle, Converter={StaticResource HasText}}"
+                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Während das Cover geladen und eingebettet wird -->
+        <Grid Grid.RowSpan="2" IsVisible="{Binding IsSaving}" BackgroundColor="#80000000">
+            <ActivityIndicator IsRunning="{Binding IsSaving}" HorizontalOptions="Center" VerticalOptions="Center" Color="White" />
+        </Grid>
+    </Grid>
+
+</ContentPage>

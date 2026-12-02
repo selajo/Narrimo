@@ -783,4 +783,46 @@
   <data name="QueuedPlayNext" xml:space="preserve">
     <value>“{0}” will play next</value>
   </data>
+  <data name="SearchCover" xml:space="preserve">
+    <value>Search cover</value>
+  </data>
+  <data name="CoverSearchPlaceholder" xml:space="preserve">
+    <value>Album title</value>
+  </data>
+  <data name="CoverSearchHint" xml:space="preserve">
+    <value>Covers come from MusicBrainz and the Cover Art Archive. The search text and album artist are sent there.</value>
+  </data>
+  <data name="CoverSearchNoResults" xml:space="preserve">
+    <value>No covers found for “{0}”. Try a shorter or different title.</value>
+  </data>
+  <data name="CoverSearchFailed" xml:space="preserve">
+    <value>MusicBrainz cannot be reached right now. Check your connection or try again in a moment.</value>
+  </data>
+  <data name="CoverApplyTitle" xml:space="preserve">
+    <value>Use this cover?</value>
+  </data>
+  <data name="CoverApplyMessage" xml:space="preserve">
+    <value>The cover is saved into all files of this album and replaces any existing one. Android may ask whether Narrimo may modify them.</value>
+  </data>
+  <data name="CoverApplyAccept" xml:space="preserve">
+    <value>Use cover</value>
+  </data>
+  <data name="CoverSaved" xml:space="preserve">
+    <value>Cover saved</value>
+  </data>
+  <data name="CoverNotSavedTitle" xml:space="preserve">
+    <value>Cover not saved</value>
+  </data>
+  <data name="CoverDownloadFailed" xml:space="preserve">
+    <value>The image could not be loaded. Please try again or choose another cover.</value>
+  </data>
+  <data name="CoverWriteDenied" xml:space="preserve">
+    <value>Narrimo was not allowed to modify the files.</value>
+  </data>
+  <data name="CoverPartiallySaved" xml:space="preserve">
+    <value>The cover was saved in {0} of {1} files. Narrimo was not allowed to modify the others.</value>
+  </data>
+  <data name="CoverUnsupportedFiles" xml:space="preserve">
+    <value>The files of this album do not support embedded covers.</value>
+  </data>
 </root>

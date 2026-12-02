@@ -62,4 +62,5 @@ public static class Icons
 	public const string Check = "\ue5ca";
 	public const string Image = "\ue3f4";
 	public const string Lyrics = "\uec0b";
+	public const string ImageSearch = "\ue43f";
 }

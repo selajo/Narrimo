@@ -1,6 +1,7 @@
 using Bard.App.Controls;
 using Bard.App.Services;
 using Bard.Core.Audiobooks;
+using Bard.Core.Downloads;
 using Bard.Core.Library;
 using Bard.Core.Models;
 using Bard.Core.Playback;
@@ -42,9 +43,11 @@ public partial class LocalAlbumTrackItem(Track track, string number, string? art
 /// <summary>
 /// Ein Album aus der lokalen Bibliothek, Titel in Album-Reihenfolge.
 /// </summary>
-public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker, PlaylistService playlists)
+public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, AudiobookProgressTracker tracker, PlaylistService playlists, LocalCoverWriter coverWriter)
 	: ObservableObject, IQueryAttributable
 {
+	private LocalAlbumItem? _item;
+
 	private static string PlayNextAction => AppResources.ActionPlayNext;
 	private static string AddToPlaylistAction => AppResources.AddToPlaylist;
 
@@ -92,6 +95,7 @@ public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, 
 			return;
 		}
 
+		_item = item;
 		var album = item.Album;
 		Title = album.Title;
 		Artist = album.Artist;
@@ -146,6 +150,58 @@ public partial class LocalAlbumViewModel(ILocalLibrary library, IPlayer player, 
 	/// </summary>
 	[RelayCommand]
 	private Task AddAlbumToPlaylistAsync() => playlists.AddToPlaylistAsync(Tracks.Select(t => t.Track).ToList());
+
+	/// <summary>
+	/// Knopf oben rechts: im Internet ein Cover suchen und in die Dateien des Albums einbetten.
+	/// </summary>
+	[RelayCommand]
+	private Task SearchCoverAsync()
+	{
+		if (_item is null)
+		{
+			return Task.CompletedTask;
+		}
+
+		return Shell.Current.GoToAsync(nameof(CoverSearchPage), new Dictionary<string, object>
+		{
+			["Album"] = _item.Album.Title,
+			["Artist"] = _item.Album.Artist,
+			["Apply"] = new Func<CoverImage, Task<bool>>(ApplyCoverAsync),
+		});
+	}
+
+	/// <returns>True, wenn das Cover in mindestens einer Datei gelandet ist.</returns>
+	private async Task<bool> ApplyCoverAsync(CoverImage cover)
+	{
+		var files = Tracks.Select(t => t.Track.StreamUri).ToList();
+		var result = await coverWriter.EmbedAsync(files, cover);
+		if (result.Embedded == 0)
+		{
+			await Dialogs.AlertAsync(
+				AppResources.CoverNotSavedTitle,
+				result.Denied > 0 ? AppResources.CoverWriteDenied : AppResources.CoverUnsupportedFiles);
+			return false;
+		}
+
+		// Gleich anzeigen, hier und im Album-Raster der Bibliothek, statt auf Androids neues Vorschaubild zu warten.
+		var source = ImageSource.FromStream(() => new MemoryStream(cover.Data));
+		Cover = source;
+		if (_item is not null)
+		{
+			_item.Cover = source;
+		}
+
+		if (result.Denied > 0)
+		{
+			await Dialogs.AlertAsync(AppResources.CoverNotSavedTitle, string.Format(AppResources.CoverPartiallySaved, result.Embedded, files.Count));
+		}
+		else
+		{
+			await PlaylistService.ToastAsync(AppResources.CoverSaved);
+		}
+
+		return true;
+	}
 
 	private async Task ShowActionsAsync(LocalAlbumTrackItem item)
 	{
