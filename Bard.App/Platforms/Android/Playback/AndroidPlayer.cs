@@ -154,8 +154,8 @@ public sealed class AndroidPlayer : IPlayer
             return;
         }
 
-        // Das Java-Objekt ist unveränderlich und darf von einem anderen Thread gelesen werden.
-        _ = Task.Run(() => CopyArtwork(metadata.ArtworkData)).ContinueWith(
+        var copyArtwork = ArtworkCopier(metadata.ArtworkData);
+        _ = Task.Run(copyArtwork).ContinueWith(
             copy => MainThread.BeginInvokeOnMainThread(() =>
             {
                 if (version != _artworkVersion || !copy.IsCompletedSuccessfully || SameBytes(Artwork, copy.Result))
@@ -173,33 +173,49 @@ public sealed class AndroidPlayer : IPlayer
         a is null || b is null ? a == b : a.AsSpan().SequenceEqual(b);
 
     /// <summary>
-    /// Die Bindung liefert das Cover als IList&lt;byte&gt; über einem Java-Array. LINQ-ToArray holt darauf jedes Byte
-    /// einzeln über JNI (bei 330 KB gut 0,3 s). Stattdessen das ganze Array auf einmal kopieren.
+    /// Bereitet auf dem UI-Thread die Kopie des Covers vor; die zurückgegebene Funktion kopiert im Hintergrund und muss
+    /// genau einmal laufen. Die Bindung liefert das Cover als IList&lt;byte&gt; über einem Java-Array. LINQ-ToArray holt
+    /// darauf jedes Byte einzeln über JNI (bei 330 KB gut 0,3 s), deshalb das ganze Array auf einmal kopieren.
+    /// <para>
+    /// Der Wrapper der Bindung ist dafür ungeeignet: Für dasselbe Java-Array liefert sie dasselbe Objekt (Peer-Tabelle),
+    /// und bei einem Titelwechsel laufen zwei Kopien gleichzeitig (MediaItemTransition und MediaMetadataChanged). Gibt die
+    /// eine den Wrapper frei, während die andere noch kopiert, oder sammelt die GC ihn ein, stürzt GetByteArrayRegion mit
+    /// einem Null-Zeiger ab (SIGSEGV, nur im Release-Build; 1.0 und 1.2). Deshalb bekommt jede Kopie eine eigene globale
+    /// Referenz, die nur sie freigibt.
+    /// </para>
     /// </summary>
-    private static byte[]? CopyArtwork(IList<byte>? data) => data switch
+    private static Func<byte[]?> ArtworkCopier(IList<byte>? data)
     {
-        null => null,
-        byte[] bytes => bytes,
-        Android.Runtime.IJavaObject javaArray => CopyJavaArray(javaArray),
-        _ => [.. data],
-    };
+        if (data is not Android.Runtime.IJavaObject javaArray)
+        {
+            return () => data switch
+            {
+                null => null,
+                byte[] bytes => bytes,
+                _ => [.. data],
+            };
+        }
 
-    /// <summary>
-    /// Nach dem Lesen von Handle wird der Wrapper sonst nicht mehr benutzt: Im Release-Build darf die GC ihn dann schon
-    /// während GetArray einsammeln und die Java-Referenz freigeben – GetByteArrayRegion stürzt mit einem Null-Zeiger ab
-    /// (SIGSEGV, im Debug-Build nicht zu sehen). Deshalb bis nach dem Kopieren festhalten und danach gleich freigeben.
-    /// </summary>
-    private static byte[]? CopyJavaArray(Android.Runtime.IJavaObject javaArray)
-    {
-        try
+        var handle = javaArray.Handle;
+        var ownRef = handle == IntPtr.Zero ? IntPtr.Zero : Android.Runtime.JNIEnv.NewGlobalRef(handle);
+        GC.KeepAlive(javaArray);
+
+        return () =>
         {
-            return javaArray.Handle == IntPtr.Zero ? null : Android.Runtime.JNIEnv.GetArray<byte>(javaArray.Handle);
-        }
-        finally
-        {
-            GC.KeepAlive(javaArray);
-            javaArray.Dispose();
-        }
+            if (ownRef == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            try
+            {
+                return Android.Runtime.JNIEnv.GetArray<byte>(ownRef);
+            }
+            finally
+            {
+                Android.Runtime.JNIEnv.DeleteGlobalRef(ownRef);
+            }
+        };
     }
 
     public event EventHandler? StateChanged;

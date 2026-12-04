@@ -84,6 +84,7 @@ Nach **jedem** Testfall gilt zusätzlich: `ui.ps1 crashes` meldet nichts und `ui
 | P-12 | P2 | A | Im Player „Player schließen“ (Pfeil nach unten) | Die Player-Seite klappt zu, die Wiedergabe läuft weiter, der Mini-Player ist da. |
 | P-13 | P1 | A | Wiedergabe läuft, App per `am force-stop` beenden, neu starten | Die Warteschlange und der letzte Titel sind wieder da. |
 | P-14 | P1 | A | Titel abspielen, dessen Datei fehlt: Ein kleines Album herunterladen, in der Bibliothek anzeigen lassen, den Download löschen und den Titel z. B. aus der Warteschlange oder einer Playlist mit einem weiteren Titel danach abspielen | Hinweis „„…“ lässt sich nicht abspielen“, danach springt der Player zum nächsten Titel. Ist es der letzte, bleibt er stehen, ohne endlos zu wiederholen (auch mit „Alle wiederholen“). |
+| P-15 | P1 | A | Album mit eingebetteten Covern abspielen und mindestens 20× „Weiter“ tippen (auch schnell hintereinander), danach 2 Titelwechsel am Titelende abwarten | Titel und Cover wechseln jedes Mal. **Kein SIGSEGV in `GetByteArrayRegion`** (`adb logcat -b crash`), Regression aus 1.0 und 1.2. |
 
 ## 4. Hörbücher
 
